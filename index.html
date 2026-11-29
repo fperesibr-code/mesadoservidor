@@ -264,6 +264,24 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
 @media(max-width:1100px){.hmain .tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.today{border-left:0!important;border-top:1px solid var(--line)!important;padding:18px 0 0!important}}
 @media(max-width:600px){.hmain .tools{grid-template-columns:minmax(0,1fr)}.hmain .tool{flex-direction:row}}
+
+/* identidade: papel, pontilhado, faixa azul-marinho e âmbar */
+:root{--navy:#14305a;--amb:#f0b23a;--bg:light-dark(#f6f3ec,#191816);--card:light-dark(#ffffff,#22211e);--line:light-dark(#e6e0d3,#34322d);--soft2:light-dark(#efebe2,#1e1d1a);--chip:light-dark(#efebe3,#2b2a26)}
+body{background-color:var(--bg);background-image:radial-gradient(light-dark(rgba(20,48,90,.10),rgba(255,255,255,.055)) 1.1px,transparent 1.2px);background-size:22px 22px;background-attachment:fixed}
+.top{background:var(--navy)!important;border-bottom:0!important;box-shadow:inset 0 3px 0 var(--amb)}
+.top .brand{color:#fff}.top .brand b{color:#fff}.top .brand small{color:#c5d3e8}
+.top .brand svg>rect:first-child{fill:#22477f}
+#tab-inicio{position:relative}
+#tab-inicio::before{content:"";position:absolute;left:50%;transform:translateX(-50%);top:-60px;width:100vw;height:236px;z-index:-1;background:var(--navy) radial-gradient(rgba(255,255,255,.12) 1.2px,transparent 1.3px) 0 0/22px 22px}
+main.wrap{position:relative;z-index:0}
+#tab-inicio .hh{color:#fff;position:relative;padding-left:14px}
+#tab-inicio .hh::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--amb)}
+#tab-inicio .hsub{color:#c5d3e8}
+#tab-inicio .tool{box-shadow:0 10px 24px -18px rgba(10,20,40,.55)}
+.today{margin-top:196px}
+footer{background:var(--soft2)!important}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)!important}.today{margin-top:24px}#tab-inicio::before{height:250px}}
+@media(max-width:600px){#tab-inicio::before{height:215px}}
 </style>
 </head>
 <body>
@@ -533,7 +551,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 18h28.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 18h35.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
