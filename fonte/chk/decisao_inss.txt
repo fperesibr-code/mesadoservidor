@@ -1,0 +1,263 @@
+${brasao.goias}
+PODER JUDICIÁRIO
+TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS
+Comarca de Hidrolândia
+1ª Vara Judicial - Família e Sucessões, Infância e Juventude, Cível e Juizado Especial Cível
+Rua Airton Gonzaga esq. c/ Rua Olavo Teves, s/nº, Bairro Nazaré, Hidrolândia/GO CEP: 75340-000
+Balcão Virtual (62) 3611-1116 | Gabinete Virtual (62) 3611-2678
+
+AUTOS N.	 ${processo.numero}
+SERVENTIA	 ${serventia.nome}
+PROCEDIMENTO	 ${processo.classe.cnj.final}
+POLO ATIVO	 ${processo.polosativos.inicio}${processo.poloativo.nome}
+ ${processo.polosativos.fim}
+POLO PASSIVO	 ${processo.polospassivos.inicio}${processo.polopassivo.nome}
+ ${processo.polospassivos.fim}
+D E C I S Ã O
+COM FORÇA DE MANDADO, OFÍCIO E ALVARÁ1
+
+Trata-se de ação de concessão de auxílio-acidente proposta por ${processo.poloativo.nome} contra o Instituto Nacional do Seguro Social (INSS).
+
+Na inicial, narra a parte autora que, mesmo tendo recebido alta médica do serviço pericial do INSS, encerrando o seu auxílio doença acidentário, ela ficou com sequelas permanentes, ensejando a redução da capacidade laborativa. Assim, entendendo ser devido auxílio-acidente, pugna pela condenação da autarquia à concessão do benefício previdenciário.
+
+Requer ainda a concessão dos benefícios da gratuidade da justiça.
+
+Pois bem.
+
+Primeiramente, considerando as disposições legais aplicáveis à espécie, notadamente o art. 129 da Lei nº 8.213/91 e o enunciado de Súmula 110 do STJ, as quais isentam o segurado do pagamento de custas e verbas sucumbenciais, DEFIRO à parte autora a referida isenção.
+
+Nos termos do art. 300, do Código de Processo Civil, são requisitos da tutela de urgência a existência de elementos que evidenciem a probabilidade do direito e o perigo de dano ou o risco ao resultado útil do processo. Além disso, não se pode correr o risco da irreversibilidade da medida, conforme o §3º, do já mencionado art. 300, do CPC.
+
+No caso dos autos, não se vislumbra prova inequívoca da plausibilidade do direito invocado e perigo na demora, uma vez que os elementos constantes da inicial não indicam, de maneira inequívoca, a alegada incapacidade permanente do promovente após consolidação das lesões. Saliento ainda que há risco de irreversibilidade inversa, envolvendo a benesse verba alimentar irrepetível, razão pela qual, em caso de insucesso ao final, os valores despendidos não retornarão ao erário.
+
+Em casos tais, o Tribunal de Justiça de Goiás já decidiu que:
+
+AGRAVO DE INSTRUMENTO. AÇÃO ORDINÁRIA. RESTABELECIMENTO DE AUXÍLIO DOENÇA. ANTECIPAÇÃO DOS EFEITOS DA TUTELA. REQUISITOS NÃO PREENCHIDOS. MEDIDA INDEFERIDA NO 1º GRAU. DECISÃO MANTIDA. I- O ilustre juiz a quo, na decisão recorrida, considerando a necessidade de realização de perícia médica, indeferiu a tutela de urgência pleiteada no sentido de ser concedido o benefício de auxílio-doença ao recorrente. II- Para a concessão da tutela de urgência, o artigo 300 do Código de Processo Civil exige a presença de elementos que evidenciem a probabilidade do direito e o perigo de dano ou o risco ao resultado útil do processo. III- Ademais, nos termos do artigo 300, § 3º da Lei Adjetiva Civil, "a tutela de urgência de natureza antecipada não será concedida quando houver perigo de irreversibilidade dos efeitos da decisão". IVNão obstante os documentos particulares juntados aos autos pelo agravante, ou seja, de forma unilateral, no sentido de comprovar a incapacidade laborativa alegada, deve ser realizada perícia médica a ser produzida no curso do processo, com a participação de ambas as partes, a fim de ensejar a concessão/restabelecimento do benefício. V- Pende em desfavor da pretensão a irreversibilidade da medida postulada, haja vista a natureza alimentar da verba pretendida obstar a sua repetição acaso ao final reste sucumbente o agravante. Decisão agravada que se mantém. Agravo conhecido e desprovido.” (TJGO, Agravo de Instrumento (CPC) 5162900- 86.2018.8.09.0000, Rel. Luiz Eduardo de Sousa, 1ª Câmara Cível, julgado em 05/10/2018, DJe de 05/10/2018).
+
+Assim, INDEFIRO a tutela provisória de urgência requerida.
+
+Com fundamento na Portaria Conjunta TJGO/PFGO nº 15/2024, que regulamenta o rito especial para ações de natureza acidentária, a qual adoto integralmente, DETERMINO o seguinte:
+
+1. Deliberações iniciais - Perícia médica
+
+ENCAMINHEM-SE os autos à Junta Médica Oficial do TJGO para realização de perícia médica, com vistas a verificar eventual redução da capacidade laborativa decorrente de acidente de trabalho.
+
+A perícia deverá observar os quesitos constantes do Anexo II da Portaria Conjunta TJGO/PFGO nº 15/2024, os quais ficam desde já adotados. Faculto às partes a apresentação de quesitos suplementares e a indicação de assistentes técnicos, no prazo de 05 (cinco) dias úteis após a ciência do ato.
+
+Havendo indicação de profissional pela Junta Médica, fica este desde já nomeado como perito do Juízo. A Secretaria deverá intimá-lo para:
+
+a) Manifestar-se quanto à aceitação;
+
+b) Indicar local, data e horário para realização da perícia.
+
+O laudo deverá ser apresentado em até 20 (vinte) dias após a realização do exame.
+
+Em caso de recusa, expeça-se novo ofício à Junta Médica para nova indicação, sem necessidade de nova conclusão.
+
+Informada a data da perícia, INTIME-SE a parte autora para comparecimento.
+
+Com a juntada do laudo, INTIME-SE a parte autora para manifestação no prazo de 15 (quinze) dias úteis.
+
+2. Honorários periciais
+
+Honorários periciais: Nos termos do art. 1º do Decreto Judiciário nº 1.194/2022, fixo os honorários periciais médicos em R$ 877,50, a serem pagos pela Junta Médica do TJGO após a entrega do laudo e requerimento do perito, observando-se a disponibilidade orçamentária. Eventual majoração dependerá de justificativa fundamentada da Junta.
+
+3. Laudo pericial totalmente desfavorável ao autor - Dispensa da citação
+
+Se o laudo for totalmente desfavorável à parte autora, fica dispensada a citação do Instituto Nacional do Seguro Social – INSS. Nesse caso, deverá ser intimada a parte autora para manifestação (cinco dias) e, após, conclusos para sentença.
+
+4. Laudo pericial total ou parcialmente favorável ao autor - Com citação
+
+Após a manifestação do autor quanto ao laudo, INTIME-SE o Instituto Nacional do Seguro Social – INSS, por meio da Procuradoria Federal no Estado de Goiás, para apresentar contestação ou proposta de acordo, no prazo de 30 (trinta) dias úteis.
+
+A resposta deverá vir acompanhada do processo administrativo, dossiê previdenciário e documentação médica pertinente.
+
+Com a contestação, intime-se a parte autora para impugnação, no prazo de 15 (quinze) dias úteis.
+
+5. Casos de dispensa de intimação do INSS
+
+Deverá a Secretaria se atentar aos casos de dispensa de intimação do INSS, nos termos do art. 5º da Portaria Conjunta TJGO/PFGO nº 15/2024. Assim, fica DISPENSADA a intimação da do INSS/PFGO para os seguintes atos:
+
+i) para manifestação sobre a nomeação do perito;
+
+ii) para indicação de quesitos à perícia;
+
+iii) para manifestação sobre o laudo pericial;
+
+iv) para apresentação de contrarrazões ao recurso de apelação, quando a sentença for de improcedência ou de extinção do processo sem resolução de mérito;
+
+v) para intimação de perícia reaberta por requerimento da parte autora com fundamento em fundamentação tecnicamente inconsistente ou incompleta;
+
+vi) para manifestação em caso de apresentação de laudo complementar ou esclarecimentos pelo perito judicial;
+
+vii) para ciência de sentenças homologatórias de acordo;
+
+viii) para ciência de sentença de improcedência ou de extinção do processo sem resolução do mérito;
+
+ix) para ciência de sentença com julgamento antecipado de improcedência, conforme o art. 355, I, do CPC, diante de laudo pericial desfavorável.
+
+Proceda-se conforme o determinado.
+
+Atribuo a esta decisão força de mandado citatório e intimatório, ofício e alvará judicial, nos moldes do art. 136 do Código de Normas e Procedimentos do Foro Judicial do Poder Judiciário do Estado de Goiás. A escrivania promoverá o imediato cumprimento das determinações e expedirá as vias físicas necessárias com a respectiva autenticação por código alfanumérico, dispensada a confecção de expedientes apartados.
+
+Cumpra-se.
+
+${serventia.endereco.cidade}, nesta data.
+
+Eduardo Perez Oliveira
+Juiz de Direito
+
+______________________
+1 Provimento nº 48 de 28 de janeiro de 2021. Institui o Código de Normas e Procedimentos do Foro Judicial do Poder Judiciário do Estado de Goiás. [...]. CAPÍTULO V – DO USO DO DESPACHO-MANDADO. Art. 136. Fica autorizada a adoção do despacho-mandado pelos magistrados, o qual consiste na prolação de ato decisório cujo teor sirva automaticamente de instrumento de citação, intimação, ofício ou alvará judicial, com exceção do alvará de soltura, por incompatibilidade com a Resolução n.º 417/2021 do Conselho Nacional de Justiça e com o Código de Processo Penal. Art. 137. Além da determinação do ato a ser praticado e da consignação de que o próprio despacho servirá como mandado, dele constarão os requisitos legais alusivos ao respectivo mandado, além da identificação do juízo, qualificação, endereço das partes e tipificação da lide. Art. 138. Para cada ato judicial proferido deverá expressamente constar, em sua parte superior, a autorização de que servirá, também, como mandado citatório, intimatório, ofício, alvará ou outro ato especificado. Art. 139. O ato judicial proferido como despacho-mandado, gerado no âmbito do sistema do Processo Judicial Digital, será impresso em, no mínimo, duas (02) vias, as quais conterão um conjunto de caracteres alfanuméricos que os identifiquem, denominado hash. [...].
+
+AUTOS N.: ${processo.numero}
+VALOR DA CAUSA: ${processo.acao.valor}
+PROCEDIMENTO: ${processo.classe.cnj.final}
+POLO ATIVO
+${processo.polosativos.inicio}${processo.poloativo.nome} | Endereço: ${processo.poloativo.endereco.logradouro}, ${processo.poloativo.endereco.numero}, ${processo.poloativo.endereco.bairro}, ${processo.poloativo.endereco.cidade}, ${processo.poloativo.endereco.estado}, CEP ${processo.poloativo.endereco.cep}
+${processo.polosativos.fim}
+POLO PASSIVO
+${processo.polospassivos.inicio}${processo.polopassivo.nome} | Endereço: ${processo.polopassivo.endereco.logradouro}, ${processo.polopassivo.endereco.numero}, ${processo.polopassivo.endereco.bairro}, ${processo.polopassivo.endereco.cidade}, ${processo.polopassivo.endereco.estado}, CEP ${processo.polopassivo.endereco.cep}
+${processo.polospassivos.fim}
+
+ANEXO II - ROL DE QUESITOS (PORTARIA CONJUNTA TJGO/PFGO Nº 15/2024)
+
+1. Qual o diagnóstico da parte autora? Indique o(s) código(s) da CID-10.
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+2. Qual a causa provável do diagnóstico? Assinale com um “X” a alternativa mais adequada e justifique:
+
+( ) Congênita ( ) Degenerativa ( ) Hereditária ( ) Adquirida ( ) Inerente à faixa etária
+( ) Acidente de qualquer natureza ( ) Acidente de trabalho, doença profissional ou equiparadas
+
+Justificativa:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+3. Qual a data provável de início da doença, moléstia ou lesão? Justifique com base em dados objetivos e/ou documentos médicos.
+Resposta:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+4. A(s) patologia(s) constatada(s) enquadram o periciando em qual das seguintes situações? (Assinale com um “X”):
+( ) Capacidade plena para a atividade habitual
+( ) Redução da capacidade sem impedimento para o exercício
+( ) Incapacidade para o exercício da atividade habitual
+( ) Incapacidade pretérita fora do período de benefício
+Se marcada a última, indicar o(s) período(s):
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+5. A redução de capacidade ou incapacidade é:
+( ) Temporária  ( ) Permanente
+
+6. Qual a data de início da redução ou incapacidade, ainda que estimada? Justifique:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+7. Havendo incapacidade temporária, estime prazo para cessação ou nova avaliação. Justifique:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+8. Havendo incapacidade permanente para a atividade habitual, indique:
+( ) Não há potencial de reabilitação profissional
+( ) Há potencial de reabilitação profissional
+
+8.1. Alguma função anterior é compatível com a limitação atual?
+( ) Sim ( ) Não
+Se sim, detalhe:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+8.2. Indique movimentos, posturas ou funções incompatíveis com a limitação atual:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+9. Caso haja incapacidade permanente para toda e qualquer atividade, a partir de quando? Justifique:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+10. Houve período(s) de incapacidade temporária anterior à permanente?
+( ) Não  ( ) Sim. Indique:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+11. Há necessidade de acompanhamento de terceiros para atividades da vida diária?
+( ) Não  ( ) Sim. Indique a data e justifique:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+12. Em caso de limitação permanente decorrente de acidente, qual a data de consolidação da lesão/sequela? Justifique:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+13. A profissiografia foi analisada? Quais documentos foram considerados?
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+Descreva as funções exercidas e exigências físicas:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+14. Quais as repercussões da incapacidade na atividade habitual?
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+15. A limitação impede o trabalho doméstico?
+( ) Não  ( ) Sim  É: ( ) Temporária ( ) Permanente
+
+16. Há divergência em relação ao laudo administrativo? Fundamente tecnicamente:
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+17. A parte autora tem capacidade para exprimir vontade e administrar seus bens?
+( ) Sim  ( ) Não
+
+18. A incapacidade decorre de alguma das doenças previstas na Portaria Interministerial MTP/MS nº 22/2022?
+( ) Não  ( ) Sim. Qual?
+
+_________________________________________________________________________________
+
+_________________________________________________________________________________
+
+19. A parte autora é ou foi paciente do perito?
+( ) Sim  ( ) Não
+
+Data da realização da perícia: ________/________/________.
+
+Assinatura do perito: ________________________________.
+
+CRM/RQE ou equivalente: ____________________________.

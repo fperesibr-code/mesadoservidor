@@ -1,0 +1,49 @@
+import json,re,sys,unicodedata
+sys.path.insert(0,'scripts')
+from curated import CUR,EXTRA_J,J
+p=json.load(open('data/projudi.json'));t={r['code']:r for r in json.load(open('data/tpu.json'))}
+def norm(s): return unicodedata.normalize('NFD',s.lower()).encode('ascii','ignore').decode()
+def path(c):
+  out=[]
+  while c in t:
+    out.append(t[c]['name']); par=t[c]['parent']; c=int(par) if par.isdigit() else None
+  return ' › '.join(reversed(out))
+def clean(g):
+  g=re.sub(r'\s+',' ',g).strip()
+  return g if len(g)<=700 else g[:690].rsplit(' ',1)[0]+' […]'
+out=[];miss=[]
+for x in p:
+  i=x['id']; n=x['nome']
+  if i in CUR: gr,k,d=CUR[i]
+  elif n.startswith('Juntada -> Petição -> '):
+    tail=n.split('-> ')[-1]; gr=J
+    k=[norm(tail),'juntar '+norm(tail),'juntada de '+norm(tail)]
+    d=f'Juntada de petição do tipo “{tail}”.'
+  else: miss.append((i,n)); continue
+  if i in EXTRA_J: k=k+EXTRA_J[i]
+  if i==144: d='Duplicado de “Exceção de Incompetência” (id 1009), que tem a grafia correta. Prefira o 1009.'
+  if i==176: pass
+  nn=norm(n)
+  pol='neg' if re.search(r'\bnao\b|infrutif|devolvido nao',nn) else ('par' if 'em parte' in nn else '')
+  r=t.get(x['cnj'],{})
+  pt = n.startswith('Juntada -> Petição') or i in (46,260,264)
+  if pt and i not in (264,):
+    gr='Petições das partes'
+    d=d+' É movimento de peça da parte: o peticionamento eletrônico já o gera sozinho; lance à mão só ao juntar peça recebida por outro meio (e-mail, balcão, ofício).'
+  out.append(dict(id=i,n=n,c=x['cnj'],p=path(x['cnj']),g=clean(r.get('gloss','')),gr=gr,k=k,d=d,pol=pol,pt=int(pt)))
+print('missing curated:',miss); print(len(out))
+html=open('scripts/template.html',encoding='utf-8').read().replace('/*DATA*/[]',json.dumps(out,ensure_ascii=False)).replace('/*DESC*/',open('scripts/desc.js',encoding='utf-8').read())
+cl=open('cace/cace_logic.js',encoding='utf-8').read().replace('/*BRASAO*/""',json.dumps(re.search(r'<img src="(data:image/png;base64,[^"]+)"',open('cace/modelo_vara.html',encoding='utf-8').read()).group(1))).replace('/*CACE_T*/""',json.dumps(open('cace/cace_src.html',encoding='utf-8').read(),ensure_ascii=False))
+ui=open('cace/cace_ui.js',encoding='utf-8').read()
+html=html.replace('/*CACE_HTML*/',open('cace/cace_ui.html',encoding='utf-8').read()).replace('/*CACE_JS*/',cl+'\n'+ui)
+ex=open('chk/decisao_inss.txt',encoding='utf-8').read()
+ex=ex[:ex.index('Cumpra-se.')+len('Cumpra-se.')]
+html=html.replace('/*CHK_HTML*/',open('chk/chk_ui.html',encoding='utf-8').read()).replace('/*CHK_JS*/','const DK_EXAMPLE='+json.dumps(ex,ensure_ascii=False)+';\n'+open('chk/chk_logic.js',encoding='utf-8').read()+'\n'+open('chk/chk_ui.js',encoding='utf-8').read())
+html=html.replace('/*PZ_HTML*/',open('prazo/prazo_ui.html',encoding='utf-8').read()).replace('/*PZ_JS*/',open('prazo/prazo_logic.js',encoding='utf-8').read().replace('/*PZDATA*/{}',open('prazo/data.json',encoding='utf-8').read())+'\n'+open('prazo/prazo_ui.js',encoding='utf-8').read())
+html=html.replace('/*LOC_HTML*/',open('loc/loc_ui.html',encoding='utf-8').read()).replace('/*LOC_JS*/',open('loc/loc_ui.js',encoding='utf-8').read().replace('/*LOCROWS*/[]',open('loc/rows.json',encoding='utf-8').read()))
+html=html.replace('/*CT_HTML*/',open('ct/ct_ui.html',encoding='utf-8').read().replace('/*CTPOS*/','30/10/2026')).replace('/*CT_JS*/',open('ct/ct_ui.js',encoding='utf-8').read().replace('/*CTDATA*/[]',open('ct/data.json',encoding='utf-8').read()).replace('/*CT_SHEET*/""',json.dumps(open('ct/sheet_url.txt').read().strip())))
+html=html.replace('/*CLS_HTML*/',open('cls/cls_ui.html',encoding='utf-8').read()).replace('/*CLS_JS*/',open('cls/cls_ui.js',encoding='utf-8').read().replace('/*CLSDATA*/[]',open('cls/classes.json',encoding='utf-8').read()))
+import datetime,zoneinfo
+_n=datetime.datetime.now(zoneinfo.ZoneInfo('America/Sao_Paulo'))
+html=html.replace('/*BUILD*/',_n.strftime('%d/%m/%Y, às %Hh%M'))
+open('central.html','w',encoding='utf-8').write(html)

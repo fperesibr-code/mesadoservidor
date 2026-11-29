@@ -1,0 +1,1267 @@
+[
+{
+"id": 12130,
+"nome": "Acompanhamento de Medida Protetiva de Urgência - Lei Maria da Penha",
+"cnj": 15730
+},
+{
+"id": 794,
+"nome": "Aguardando Digitalização para Distribuição no 2º Grau",
+"cnj": 581
+},
+{
+"id": 27,
+"nome": "Alvará Expedido",
+"cnj": 60
+},
+{
+"id": 790,
+"nome": "Alvará de Soltura Cancelado",
+"cnj": 581
+},
+{
+"id": 786,
+"nome": "Alvará de Soltura Expedido",
+"cnj": 60
+},
+{
+"id": 268,
+"nome": "Apensado ao Processo",
+"cnj": 135
+},
+{
+"id": 287,
+"nome": "Arquivado Definitivamente",
+"cnj": 246
+},
+{
+"id": 10195,
+"nome": "Arquivamento Provisório - Aguardando Captura de Réu Condenado",
+"cnj": 14997
+},
+{
+"id": 10196,
+"nome": "Arquivamento Provisório - Menor em Conflito com a Lei Aguardando Apreensão",
+"cnj": 14998
+},
+{
+"id": 348,
+"nome": "Arquivo em Guarda Intermediária",
+"cnj": 866
+},
+{
+"id": 349,
+"nome": "Arquivo em Guarda Permanente",
+"cnj": 867
+},
+{
+"id": 830,
+"nome": "Ato Ordinatório",
+"cnj": 11383
+},
+{
+"id": 337,
+"nome": "Atualização de Conta",
+"cnj": 480
+},
+{
+"id": 21,
+"nome": "Autos Conclusos",
+"cnj": 51
+},
+{
+"id": 44,
+"nome": "Autos Conclusos Para Decisão",
+"cnj": 51
+},
+{
+"id": 45,
+"nome": "Autos Conclusos Para Sentença",
+"cnj": 51
+},
+{
+"id": 351,
+"nome": "Autos Eliminados",
+"cnj": 870
+},
+{
+"id": 10316,
+"nome": "Auxiliar da Justiça -> Juiz Leigo -> Conciliação -> Frutífera",
+"cnj": 12533
+},
+{
+"id": 10315,
+"nome": "Auxiliar da Justiça -> Juiz Leigo -> Decisão",
+"cnj": 12529
+},
+{
+"id": 253,
+"nome": "Baixa Definitiva",
+"cnj": 22
+},
+{
+"id": 387,
+"nome": "Cadastramento de Bens Apreendidos",
+"cnj": 1055
+},
+{
+"id": 10250,
+"nome": "Cancelada",
+"cnj": 12170
+},
+{
+"id": 10257,
+"nome": "Cancelada",
+"cnj": 12177
+},
+{
+"id": 10240,
+"nome": "Cancelamento -> De Liquidação, Cumprimento de Sentença ou Execução por Nulidade da Fase de Conhecimento",
+"cnj": 15168
+},
+{
+"id": 393,
+"nome": "Carta Precatória Cumprida",
+"cnj": 581
+},
+{
+"id": 394,
+"nome": "Carta Precatória Não Cumprida",
+"cnj": 581
+},
+{
+"id": 222,
+"nome": "Certidão Expedida",
+"cnj": 60
+},
+{
+"id": 12125,
+"nome": "Cientificação sobre Ausência de Localização do Devedor ou de seus Bens",
+"cnj": 15725
+},
+{
+"id": 12126,
+"nome": "Citação -> Citação Expedida",
+"cnj": 15726
+},
+{
+"id": 12127,
+"nome": "Citação -> Citação Não Realizada",
+"cnj": 15727
+},
+{
+"id": 12124,
+"nome": "Citação -> Citação Realizada",
+"cnj": 15721
+},
+{
+"id": 10537,
+"nome": "Citação -> Eletrônica -> Erro/Falha na Citação",
+"cnj": 15548
+},
+{
+"id": 60,
+"nome": "Citação Efetivada",
+"cnj": 12288
+},
+{
+"id": 197,
+"nome": "Citação Expedida",
+"cnj": 12287
+},
+{
+"id": 176,
+"nome": "Citação Não Efetivada",
+"cnj": 581
+},
+{
+"id": 10165,
+"nome": "Conversão de Autos Físicos em Eletrônicos",
+"cnj": 14732
+},
+{
+"id": 10243,
+"nome": "Cooperação Judiciária",
+"cnj": 15186
+},
+{
+"id": 336,
+"nome": "Cálculo de Custas",
+"cnj": 479
+},
+{
+"id": 335,
+"nome": "Cálculo de Liquidaçao ( Cpc e Clt )",
+"cnj": 478
+},
+{
+"id": 551,
+"nome": "Cálculo de Tributos",
+"cnj": 481
+},
+{
+"id": 269,
+"nome": "Desapensado do Processo",
+"cnj": 137
+},
+{
+"id": 832,
+"nome": "Desmembramento de Feitos",
+"cnj": 11008
+},
+{
+"id": 386,
+"nome": "Destinação Parcial de Bens Apreendidos",
+"cnj": 1054
+},
+{
+"id": 385,
+"nome": "Destinação de Bens Apreendidos",
+"cnj": 1053
+},
+{
+"id": 12,
+"nome": "Devolução Sem Leitura",
+"cnj": 581
+},
+{
+"id": 10074,
+"nome": "Distribuidor -> Cancelamento de Distribuição",
+"cnj": 488
+},
+{
+"id": 12136,
+"nome": "Distribuidor -> Processo Desmembrado",
+"cnj": 15789
+},
+{
+"id": 350,
+"nome": "Entrega Definitiva Dos Autos",
+"cnj": 869
+},
+{
+"id": 780,
+"nome": "Entrega em carga/vista",
+"cnj": 493
+},
+{
+"id": 10254,
+"nome": "Enviada ao Tribunal/Ente Devedor",
+"cnj": 12174
+},
+{
+"id": 10075,
+"nome": "Escrivão -> Cancelamento de Distribuição",
+"cnj": 12186
+},
+{
+"id": 10534,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Cancelamento -> Movimentação processual",
+"cnj": 12291
+},
+{
+"id": 10180,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Comunicação eletrônica -> Erro ou Recusa na Comunicação",
+"cnj": 14961
+},
+{
+"id": 10528,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Finalizada Tramitação Interna do PIC no MP",
+"cnj": 15531
+},
+{
+"id": 10527,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Iniciada Tramitação Interna do PIC do MP",
+"cnj": 15530
+},
+{
+"id": 10175,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Perícia -> Agendada",
+"cnj": 14904
+},
+{
+"id": 10177,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Perícia -> Cancelada",
+"cnj": 14906
+},
+{
+"id": 10174,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Perícia -> Determinada/Designada",
+"cnj": 14903
+},
+{
+"id": 10179,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Perícia -> Não Realizada",
+"cnj": 14908
+},
+{
+"id": 10178,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Perícia -> Reagendada",
+"cnj": 14907
+},
+{
+"id": 10176,
+"nome": "Escrivão/Diretor de Secretaria/Secretário Jurídico -> Perícia -> Realizada",
+"cnj": 14905
+},
+{
+"id": 10168,
+"nome": "Exclusão do Juízo 100% Digital",
+"cnj": 14737
+},
+{
+"id": 844,
+"nome": "Execução/Cumprimento de Sentença Iniciada (o)",
+"cnj": 11385
+},
+{
+"id": 257,
+"nome": "Expedição de Documento",
+"cnj": 60
+},
+{
+"id": 10198,
+"nome": "Finalizada Tramitação Direta entre MP e Autoridade Policial",
+"cnj": 15000
+},
+{
+"id": 973,
+"nome": "Inclusão do processo para julgamento eletrônico",
+"cnj": 12116
+},
+{
+"id": 10167,
+"nome": "Inclusão no Juízo 100% Digital",
+"cnj": 14736
+},
+{
+"id": 10197,
+"nome": "Iniciada Tramitação Direta entre MP e Autoridade Policial",
+"cnj": 14999
+},
+{
+"id": 10536,
+"nome": "Intimação -> Eletrônica -> Erro/Falha na Intimação",
+"cnj": 15547
+},
+{
+"id": 12129,
+"nome": "Intimação -> Intimação Expedida",
+"cnj": 15729
+},
+{
+"id": 12128,
+"nome": "Intimação -> Intimação Realizada",
+"cnj": 15728
+},
+{
+"id": 178,
+"nome": "Intimação Efetivada",
+"cnj": 12266
+},
+{
+"id": 725,
+"nome": "Intimação Efetivada a Ser Publicada No Diário Eletrônico Nos Próximos 2 (Dois) Dias Úteis",
+"cnj": 12266
+},
+{
+"id": 5,
+"nome": "Intimação Expedida",
+"cnj": 12265
+},
+{
+"id": 4,
+"nome": "Intimação Lida",
+"cnj": 12266
+},
+{
+"id": 177,
+"nome": "Intimação Não Efetivada",
+"cnj": 581
+},
+{
+"id": 2,
+"nome": "Intimação Realizada em Cartório/Audiência",
+"cnj": 12268
+},
+{
+"id": 831,
+"nome": "Início do Cumprimento da Transação Penal",
+"cnj": 11003
+},
+{
+"id": 260,
+"nome": "Juntada -> Petição",
+"cnj": 85
+},
+{
+"id": 20,
+"nome": "Juntada -> Petição -> Adjudicação Requerida",
+"cnj": 85
+},
+{
+"id": 970,
+"nome": "Juntada -> Petição -> Agravo (inominado/ legal)",
+"cnj": 85
+},
+{
+"id": 986,
+"nome": "Juntada -> Petição -> Agravo de Instrumento em Agravo de Petição",
+"cnj": 85
+},
+{
+"id": 988,
+"nome": "Juntada -> Petição -> Agravo de Instrumento em Recurso Ordinário",
+"cnj": 85
+},
+{
+"id": 989,
+"nome": "Juntada -> Petição -> Agravo de Instrumento em Recurso Ordinário para o STF",
+"cnj": 85
+},
+{
+"id": 987,
+"nome": "Juntada -> Petição -> Agravo de Instrumento em Recurso de Revista",
+"cnj": 85
+},
+{
+"id": 990,
+"nome": "Juntada -> Petição -> Agravo de Petição",
+"cnj": 85
+},
+{
+"id": 991,
+"nome": "Juntada -> Petição -> Agravo em recurso especial",
+"cnj": 85
+},
+{
+"id": 992,
+"nome": "Juntada -> Petição -> Agravo em recurso extraordinário",
+"cnj": 85
+},
+{
+"id": 993,
+"nome": "Juntada -> Petição -> Agravo retido",
+"cnj": 85
+},
+{
+"id": 994,
+"nome": "Juntada -> Petição -> Alegações finais",
+"cnj": 85
+},
+{
+"id": 995,
+"nome": "Juntada -> Petição -> Antecipação de Tutela",
+"cnj": 85
+},
+{
+"id": 996,
+"nome": "Juntada -> Petição -> Apelação",
+"cnj": 85
+},
+{
+"id": 997,
+"nome": "Juntada -> Petição -> Arguição de Inconstitucionalidade",
+"cnj": 85
+},
+{
+"id": 28,
+"nome": "Juntada -> Petição -> Arquivamento Requerido",
+"cnj": 85
+},
+{
+"id": 31,
+"nome": "Juntada -> Petição -> Arresto Requerido",
+"cnj": 85
+},
+{
+"id": 49,
+"nome": "Juntada -> Petição -> Avaliação Requerida",
+"cnj": 85
+},
+{
+"id": 65,
+"nome": "Juntada -> Petição -> Contestação",
+"cnj": 85
+},
+{
+"id": 999,
+"nome": "Juntada -> Petição -> Contraminuta",
+"cnj": 85
+},
+{
+"id": 998,
+"nome": "Juntada -> Petição -> Contrarrazões",
+"cnj": 85
+},
+{
+"id": 68,
+"nome": "Juntada -> Petição -> Desistencia Requerida",
+"cnj": 85
+},
+{
+"id": 70,
+"nome": "Juntada -> Petição -> Diligencia Requerida",
+"cnj": 85
+},
+{
+"id": 140,
+"nome": "Juntada -> Petição -> Embargo à Adjudicação",
+"cnj": 85
+},
+{
+"id": 141,
+"nome": "Juntada -> Petição -> Embargo à Arrematação",
+"cnj": 85
+},
+{
+"id": 1001,
+"nome": "Juntada -> Petição -> Embargos",
+"cnj": 85
+},
+{
+"id": 1006,
+"nome": "Juntada -> Petição -> Embargos Infringentes na Execução Fiscal",
+"cnj": 85
+},
+{
+"id": 1003,
+"nome": "Juntada -> Petição -> Embargos de declaração",
+"cnj": 85
+},
+{
+"id": 1004,
+"nome": "Juntada -> Petição -> Embargos de divergência",
+"cnj": 85
+},
+{
+"id": 10009,
+"nome": "Juntada -> Petição -> Embargos em Ação Penal Militar",
+"cnj": 85
+},
+{
+"id": 1005,
+"nome": "Juntada -> Petição -> Embargos infringentes",
+"cnj": 85
+},
+{
+"id": 139,
+"nome": "Juntada -> Petição -> Embargos à Execução",
+"cnj": 85
+},
+{
+"id": 1002,
+"nome": "Juntada -> Petição -> Embargos à ação monitória",
+"cnj": 85
+},
+{
+"id": 144,
+"nome": "Juntada -> Petição -> Exceçao de Incompetência",
+"cnj": 85
+},
+{
+"id": 1007,
+"nome": "Juntada -> Petição -> Exceção de Impedimento",
+"cnj": 85
+},
+{
+"id": 1009,
+"nome": "Juntada -> Petição -> Exceção de Incompetência",
+"cnj": 85
+},
+{
+"id": 10010,
+"nome": "Juntada -> Petição -> Exceção de Suspeição",
+"cnj": 85
+},
+{
+"id": 1008,
+"nome": "Juntada -> Petição -> Exceção de pré-executividade",
+"cnj": 85
+},
+{
+"id": 235,
+"nome": "Juntada -> Petição -> Execução / Cumprimento de Sentença",
+"cnj": 85
+},
+{
+"id": 81,
+"nome": "Juntada -> Petição -> Habilitação Requerida",
+"cnj": 85
+},
+{
+"id": 86,
+"nome": "Juntada -> Petição -> Impugnação",
+"cnj": 85
+},
+{
+"id": 142,
+"nome": "Juntada -> Petição -> Impugnação ao Valor da Causa",
+"cnj": 85
+},
+{
+"id": 10014,
+"nome": "Juntada -> Petição -> Impugnação ao cumprimento de sentença",
+"cnj": 85
+},
+{
+"id": 10016,
+"nome": "Juntada -> Petição -> Impugnação aos Embargos na Execução Fiscal",
+"cnj": 85
+},
+{
+"id": 10015,
+"nome": "Juntada -> Petição -> Impugnação aos embargos",
+"cnj": 85
+},
+{
+"id": 52,
+"nome": "Juntada -> Petição -> Impugnação do Cálculo",
+"cnj": 85
+},
+{
+"id": 10011,
+"nome": "Juntada -> Petição -> Impugnação à Adjudicação",
+"cnj": 85
+},
+{
+"id": 10012,
+"nome": "Juntada -> Petição -> Impugnação à Arrematação",
+"cnj": 85
+},
+{
+"id": 10013,
+"nome": "Juntada -> Petição -> Impugnação à Remição",
+"cnj": 85
+},
+{
+"id": 10017,
+"nome": "Juntada -> Petição -> Incidente de Desconsideração de Personalidade Jurídica",
+"cnj": 85
+},
+{
+"id": 143,
+"nome": "Juntada -> Petição -> Incidente de Falsidade",
+"cnj": 85
+},
+{
+"id": 10018,
+"nome": "Juntada -> Petição -> Incidente de uniformização de jurisprudência",
+"cnj": 85
+},
+{
+"id": 10019,
+"nome": "Juntada -> Petição -> Memoriais",
+"cnj": 85
+},
+{
+"id": 93,
+"nome": "Juntada -> Petição -> Nulidades Argüida",
+"cnj": 85
+},
+{
+"id": 10020,
+"nome": "Juntada -> Petição -> Parecer",
+"cnj": 85
+},
+{
+"id": 10021,
+"nome": "Juntada -> Petição -> Parecer Falta de Interesse (MP)",
+"cnj": 85
+},
+{
+"id": 10022,
+"nome": "Juntada -> Petição -> Parecer de Mérito (MP)",
+"cnj": 85
+},
+{
+"id": 10023,
+"nome": "Juntada -> Petição -> Parecer sobre a admissibilidade de incidente ou recurso para estabelecer precedente qualificado (MP)",
+"cnj": 85
+},
+{
+"id": 10026,
+"nome": "Juntada -> Petição -> Pedido de Instauração de IAC",
+"cnj": 85
+},
+{
+"id": 10027,
+"nome": "Juntada -> Petição -> Pedido de Instauração de IRDR",
+"cnj": 85
+},
+{
+"id": 10024,
+"nome": "Juntada -> Petição -> Pedido de assistência litisconsorcial",
+"cnj": 85
+},
+{
+"id": 10025,
+"nome": "Juntada -> Petição -> Pedido de assistência simples",
+"cnj": 85
+},
+{
+"id": 10028,
+"nome": "Juntada -> Petição -> Pedido de reconsideração",
+"cnj": 85
+},
+{
+"id": 76,
+"nome": "Juntada -> Petição -> Perícia Requerida",
+"cnj": 85
+},
+{
+"id": 10007,
+"nome": "Juntada -> Petição -> Petição Inicial",
+"cnj": 85
+},
+{
+"id": 10029,
+"nome": "Juntada -> Petição -> Procuração/substabelecimento com reserva de poderes",
+"cnj": 85
+},
+{
+"id": 10030,
+"nome": "Juntada -> Petição -> Procuração/substabelecimento sem reserva de poderes",
+"cnj": 85
+},
+{
+"id": 10031,
+"nome": "Juntada -> Petição -> Razões de apelação criminal",
+"cnj": 85
+},
+{
+"id": 10032,
+"nome": "Juntada -> Petição -> Razões de recurso em sentido estrito",
+"cnj": 85
+},
+{
+"id": 10033,
+"nome": "Juntada -> Petição -> Razões finais",
+"cnj": 85
+},
+{
+"id": 10034,
+"nome": "Juntada -> Petição -> Reconvenção",
+"cnj": 85
+},
+{
+"id": 98,
+"nome": "Juntada -> Petição -> Recurso Interposto",
+"cnj": 85
+},
+{
+"id": 10035,
+"nome": "Juntada -> Petição -> Recurso adesivo",
+"cnj": 85
+},
+{
+"id": 10036,
+"nome": "Juntada -> Petição -> Recurso de Multa",
+"cnj": 85
+},
+{
+"id": 10037,
+"nome": "Juntada -> Petição -> Recurso de Revista",
+"cnj": 85
+},
+{
+"id": 10038,
+"nome": "Juntada -> Petição -> Recurso de sentença (JEF)",
+"cnj": 85
+},
+{
+"id": 10039,
+"nome": "Juntada -> Petição -> Recurso em sentido estrito",
+"cnj": 85
+},
+{
+"id": 10040,
+"nome": "Juntada -> Petição -> Recurso especial",
+"cnj": 85
+},
+{
+"id": 10041,
+"nome": "Juntada -> Petição -> Recurso extraordinário",
+"cnj": 85
+},
+{
+"id": 10042,
+"nome": "Juntada -> Petição -> Recurso inominado",
+"cnj": 85
+},
+{
+"id": 10043,
+"nome": "Juntada -> Petição -> Recurso ordinário",
+"cnj": 85
+},
+{
+"id": 190,
+"nome": "Juntada -> Petição -> Redistribuição Requerida",
+"cnj": 85
+},
+{
+"id": 145,
+"nome": "Juntada -> Petição -> Renúncia Requerida",
+"cnj": 85
+},
+{
+"id": 10008,
+"nome": "Juntada -> Petição -> Renúncia de Prazo",
+"cnj": 85
+},
+{
+"id": 10044,
+"nome": "Juntada -> Petição -> Renúncia de mandato",
+"cnj": 85
+},
+{
+"id": 10046,
+"nome": "Juntada -> Petição -> Resposta",
+"cnj": 85
+},
+{
+"id": 10047,
+"nome": "Juntada -> Petição -> Resposta à acusação",
+"cnj": 85
+},
+{
+"id": 10045,
+"nome": "Juntada -> Petição -> Réplica",
+"cnj": 85
+},
+{
+"id": 10006,
+"nome": "Juntada -> Petição -> Sustentação Oral Gravada",
+"cnj": 85
+},
+{
+"id": 10048,
+"nome": "Juntada -> Petição -> Tutela Antecipada Incidental",
+"cnj": 85
+},
+{
+"id": 10049,
+"nome": "Juntada -> Petição -> Tutela Cautelar Incidental",
+"cnj": 85
+},
+{
+"id": 10050,
+"nome": "Juntada -> Petição -> Tutela de Evidência",
+"cnj": 85
+},
+{
+"id": 339,
+"nome": "Juntada de Documento",
+"cnj": 581
+},
+{
+"id": 46,
+"nome": "Juntada de Petição",
+"cnj": 85
+},
+{
+"id": 10573,
+"nome": "Juntada de laudo pericial",
+"cnj": 581
+},
+{
+"id": 301,
+"nome": "Leilão Ou Praça",
+"cnj": 311
+},
+{
+"id": 10327,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Ação Coletiva",
+"cnj": 15414
+},
+{
+"id": 10193,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Ação de Controle Concentrado de Constitucionalidade - STF",
+"cnj": 14982
+},
+{
+"id": 10192,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Controvérsia",
+"cnj": 14981
+},
+{
+"id": 10188,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Decisão do Presidente do STF - SIRDR",
+"cnj": 14977
+},
+{
+"id": 10189,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Decisão do Presidente do STJ - SIRDR",
+"cnj": 14978
+},
+{
+"id": 10191,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Grupo de Representativos",
+"cnj": 14980
+},
+{
+"id": 10190,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Incidente de Assunção de Competência - IAC",
+"cnj": 14979
+},
+{
+"id": 123129,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento Determinada por Recurso Especial com Relevância da Questão Federal Reconhecida",
+"cnj": 15794
+},
+{
+"id": 10194,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento por Incidente de Resolução de Demandas Repetitivas",
+"cnj": 14985
+},
+{
+"id": 10187,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento por Recurso Especial Repetitivo",
+"cnj": 14976
+},
+{
+"id": 10186,
+"nome": "Levantamento da Causa Suspensiva ou de Sobrestamento -> Suspensão/Sobrestamento por Recurso Extraordinário com Repercussão Geral",
+"cnj": 14975
+},
+{
+"id": 843,
+"nome": "Liquidação iniciada",
+"cnj": 11384
+},
+{
+"id": 91,
+"nome": "Mandado Cumprido",
+"cnj": 106
+},
+{
+"id": 17,
+"nome": "Mandado Cumprido em Parte",
+"cnj": 106
+},
+{
+"id": 150,
+"nome": "Mandado Devolvido Não Cumprido",
+"cnj": 106
+},
+{
+"id": 90,
+"nome": "Mandado Expedido",
+"cnj": 60
+},
+{
+"id": 18,
+"nome": "Mandado Não Cumprido",
+"cnj": 106
+},
+{
+"id": 660,
+"nome": "Mandado de Prisão Cumprido",
+"cnj": 106
+},
+{
+"id": 10328,
+"nome": "Migração de Sistema Eletrônico",
+"cnj": 15417
+},
+{
+"id": 10063,
+"nome": "Mudança de Assunto Processual",
+"cnj": 12143
+},
+{
+"id": 208,
+"nome": "Nota de Foro Expedida",
+"cnj": 60
+},
+{
+"id": 399,
+"nome": "Ofício Efetivado",
+"cnj": 112
+},
+{
+"id": 401,
+"nome": "Ofício Efetivado em Parte",
+"cnj": 112
+},
+{
+"id": 402,
+"nome": "Ofício Não Efetivado",
+"cnj": 112
+},
+{
+"id": 216,
+"nome": "Ofício Não Respondido",
+"cnj": 112
+},
+{
+"id": 152,
+"nome": "Ofício Respondido",
+"cnj": 112
+},
+{
+"id": 262,
+"nome": "Ofício Respondido em Parte",
+"cnj": 112
+},
+{
+"id": 113,
+"nome": "Ofício(s) Expedido(s)",
+"cnj": 60
+},
+{
+"id": 10249,
+"nome": "Paga",
+"cnj": 12169
+},
+{
+"id": 10256,
+"nome": "Paga",
+"cnj": 12176
+},
+{
+"id": 10329,
+"nome": "Pauta -> Retirada",
+"cnj": 12309
+},
+{
+"id": 213,
+"nome": "Penhora Não Realizada",
+"cnj": 581
+},
+{
+"id": 212,
+"nome": "Penhora Realizada",
+"cnj": 581
+},
+{
+"id": 134,
+"nome": "Prazo Decorrido",
+"cnj": 1051
+},
+{
+"id": 10246,
+"nome": "Precatório",
+"cnj": 12166
+},
+{
+"id": 10247,
+"nome": "Precatório Enviado ao Tribunal",
+"cnj": 12167
+},
+{
+"id": 10248,
+"nome": "Preparada para Envio",
+"cnj": 12168
+},
+{
+"id": 10255,
+"nome": "Preparada para Envio",
+"cnj": 12175
+},
+{
+"id": 403,
+"nome": "Processo Arquivado Provisoriamente",
+"cnj": 245
+},
+{
+"id": 356,
+"nome": "Processo Desarquivado",
+"cnj": 893
+},
+{
+"id": 168,
+"nome": "Processo Distribuído",
+"cnj": 26
+},
+{
+"id": 683,
+"nome": "Processo Enviado Para Conciliação Cejusc",
+"cnj": 12614
+},
+{
+"id": 678,
+"nome": "Processo Enviado Para Conciliação Cejusc Dpvat",
+"cnj": 12614
+},
+{
+"id": 684,
+"nome": "Processo Enviado Para Mediação Cejusc",
+"cnj": 12614
+},
+{
+"id": 346,
+"nome": "Processo Reativado",
+"cnj": 849
+},
+{
+"id": 685,
+"nome": "Processo Retornado da Conciliação/Mediação Cejusc",
+"cnj": 12619
+},
+{
+"id": 264,
+"nome": "Protocolizada Petição",
+"cnj": 118
+},
+{
+"id": 10577,
+"nome": "Realização Frutífera de Procedimentos Restaurativos",
+"cnj": 15712
+},
+{
+"id": 10578,
+"nome": "Realização Infrutífera de Procedimentos Restaurativos",
+"cnj": 15713
+},
+{
+"id": 373,
+"nome": "Recebido",
+"cnj": 981
+},
+{
+"id": 10584,
+"nome": "Recebido na Justiça Restaurativa",
+"cnj": 15719
+},
+{
+"id": 375,
+"nome": "Recebido o Mandado Para Cumprimento",
+"cnj": 985
+},
+{
+"id": 376,
+"nome": "Recebido o Ofício Para Entrega",
+"cnj": 987
+},
+{
+"id": 266,
+"nome": "Recebidos os Autos",
+"cnj": 132
+},
+{
+"id": 371,
+"nome": "Recebidos os Autos Pela Contadoria",
+"cnj": 979
+},
+{
+"id": 369,
+"nome": "Recebimento Pelo Arquivo",
+"cnj": 977
+},
+{
+"id": 861,
+"nome": "Recebimento de Câmara de Conciliação/Mediação",
+"cnj": 12623
+},
+{
+"id": 858,
+"nome": "Recebimento do CEJUSC",
+"cnj": 12619
+},
+{
+"id": 859,
+"nome": "Recebimento no CEJUSC",
+"cnj": 12621
+},
+{
+"id": 8,
+"nome": "Recurso Autuado",
+"cnj": 132
+},
+{
+"id": 255,
+"nome": "Redistribuído",
+"cnj": 581
+},
+{
+"id": 370,
+"nome": "Remessa do Arquivo Para \"Destino\"",
+"cnj": 978
+},
+{
+"id": 10051,
+"nome": "Remessa em grau de recurso",
+"cnj": 581
+},
+{
+"id": 860,
+"nome": "Remessa para Câmara de Conciliação/Mediação",
+"cnj": 12622
+},
+{
+"id": 10583,
+"nome": "Remessa para a Justiça Restaurativa",
+"cnj": 15718
+},
+{
+"id": 801,
+"nome": "Remessa para o CEJUSC",
+"cnj": 12614
+},
+{
+"id": 265,
+"nome": "Remetido o Processo",
+"cnj": 581
+},
+{
+"id": 372,
+"nome": "Remetidos os Autos da Contadoria",
+"cnj": 980
+},
+{
+"id": 374,
+"nome": "Remetidos os Autos da Distribuição",
+"cnj": 581
+},
+{
+"id": 360,
+"nome": "Republicado \"Ato Republicado\" em \"Data\".",
+"cnj": 928
+},
+{
+"id": 10259,
+"nome": "Requisição de Pagamento -> Pequeno Valor -> Suspensão",
+"cnj": 12179
+},
+{
+"id": 10252,
+"nome": "Requisição de Pagamento -> Precatório -> Suspensão",
+"cnj": 12172
+},
+{
+"id": 10258,
+"nome": "Retificada",
+"cnj": 12178
+},
+{
+"id": 10251,
+"nome": "Retificada",
+"cnj": 12171
+},
+{
+"id": 10228,
+"nome": "Sessão Restaurativa",
+"cnj": 15102
+},
+{
+"id": 10580,
+"nome": "Sessão Restaurativa - Encontro",
+"cnj": 15715
+},
+{
+"id": 10579,
+"nome": "Sessão Restaurativa - Pré-Encontro",
+"cnj": 15714
+},
+{
+"id": 10581,
+"nome": "Sessão Restaurativa Pós-Encontro",
+"cnj": 15716
+},
+{
+"id": 345,
+"nome": "Transitado em Julgado",
+"cnj": 848
+}
+]

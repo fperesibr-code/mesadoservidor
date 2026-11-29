@@ -1,0 +1,22 @@
+<section id="tab-locomocoes" class="tab" hidden>
+  <h2 class="t2">Locomoções por tipo de mandado</h2>
+  <p class="lead">Quantas locomoções a guia precisa ter para o mandado ser expedido, conforme a tabela homologada pela Corregedoria-Geral da Justiça.</p>
+  <div class="box">
+    <label class="fl" for="lc_q">Tipo de mandado</label>
+    <input class="in" id="lc_q" type="search" autocomplete="off" placeholder="Ex.: citação execução, hora certa, reintegração, busca e apreensão de veículo">
+    <div class="lcg" id="lc_g" role="group" aria-label="Filtrar por grupo"></div>
+  </div>
+  <p class="small" id="lc_n"></p>
+  <div id="lc_out" class="lcl"></div>
+  <div class="box lcx">
+    <h3>Como ler a tabela</h3>
+    <ul>
+      <li><b>Mínimo</b> é a quantidade de locomoções que o sistema exige na guia para liberar a expedição do mandado. Abaixo dela, o mandado fica bloqueado.</li>
+      <li><b>Máximo por guia</b> é o limite que a parte pode recolher numa mesma guia, se quiser adiantar mais deslocamentos. Esse número não limita as diligências do oficial de justiça.</li>
+      <li>Se as diligências feitas passarem do valor recolhido, a Central gera o pagamento do valor disponível e emite <b>guia complementar</b>, que volta à Secretaria para intimar a parte a recolher a diferença (Observação III da tabela).</li>
+      <li>No mandado de execução, o oficial cita para pagamento em três dias e depois volta para penhorar. Por isso o mínimo é maior (Observação II).</li>
+      <li>O bloqueio vale para a parte que <b>não</b> é beneficiária da justiça gratuita. O valor de cada locomoção depende da localidade de cumprimento (art. 22, § 3º, da Lei Estadual nº 14.376/2002, Regimento de Custas e Emolumentos).</li>
+    </ul>
+    <p class="small">Fonte: Decisão/Ofício Circular nº 301/2023 da Corregedoria-Geral da Justiça, de 30/08/2023 (PROAD 202110000299218), que homologou a tabela do evento 96. Os números aqui são os da coluna "Sugestão", que foi a homologada. Se o sistema exigir outra quantidade, vale o que o sistema mostrar, e vale avisar para a página ser corrigida.</p>
+  </div>
+</section>

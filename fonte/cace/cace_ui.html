@@ -1,0 +1,98 @@
+<section id="tab-cace" class="tab" hidden>
+  <h2 class="t2">Gerador de certidão CACE</h2>
+  <p class="lead">Monte a certidão PEDIDO CACE já no formato que o robô da Central lê, ou cole uma certidão pronta para conferir antes de enviar. O código gerado parte do código-fonte da CACE e só altera os campos preenchidos.</p>
+
+  <div class="launch">
+    <p class="lt">Como lançar no Projudi</p>
+    <div class="lg">
+      <div><span>Tipo movimentação</span><b>Certidão Expedida</b></div>
+      <div><span>Descrição</span><b>PEDIDO CACE</b><button class="mini" data-copy="PEDIDO CACE">Copiar</button></div>
+      <div><span>Tipo de arquivo</span><b>Certidão</b> <small>id 13</small></div>
+      <div><span>Pendência</span><b>PEDIDO CACE</b></div>
+    </div>
+    <p class="small">A descrição deve ser exatamente <b>PEDIDO CACE</b>, em maiúsculas e sem nada a mais. "Remessa à CACE" ou "Pedido CACE - Sisbajud" impedem o robô de achar a certidão.</p>
+  </div>
+
+  <div class="seg" role="tablist">
+    <button type="button" class="on" data-mode="gen" role="tab">Montar certidão</button>
+    <button type="button" data-mode="chk" role="tab">Conferir certidão</button>
+  </div>
+
+  <div id="m-chk" hidden>
+    <label class="fl" for="chkin">Cole aqui a certidão (o código HTML do editor ou o texto copiado da tela)</label>
+    <textarea id="chkin" class="ta" placeholder="Cole a certidão PEDIDO CACE"></textarea>
+    <div class="g2">
+      <div><label class="fl" for="chkt">Tipo de movimentação usado (opcional)</label><input id="chkt" class="in" placeholder="Certidão Expedida"></div>
+      <div><label class="fl" for="chkd">Descrição usada (opcional)</label><input id="chkd" class="in" placeholder="PEDIDO CACE"></div>
+    </div>
+    <div class="row"><button type="button" class="btn" id="dochk">Conferir</button><button type="button" class="btn ghost" id="tofix" hidden>Corrigir no gerador</button></div>
+    <div id="chkout"></div>
+  </div>
+
+  <div id="m-gen">
+    <details class="box" id="cabbox">
+      <summary>Cabeçalho e fecho <small>preencha uma vez; fica salvo neste navegador</small></summary>
+      <p class="small">Colado direto no editor, o código não passa pelas variáveis do Projudi (nome da serventia, telefone, data, nome e cargo de quem assina). Por isso o gerador grava esses dados como texto fixo.</p>
+      <label class="fl">Bloco do robô quando não há bloqueio</label>
+      <div class="rd"><label><input type="radio" name="bloco" value="vazio"> Vazio, como no modelo do PROAD</label><label><input type="radio" name="bloco" value="modelo"> Intacto, como no código-fonte (CPF1; VALOR1)</label></div>
+      <label class="ck"><input type="checkbox" id="c_bras"> Incluir o brasão (imagem embutida no próprio código, sem depender de variável do Projudi)</label>
+      <div class="g2">
+        <div><label class="fl" for="c_serv">Nome da serventia no cabeçalho</label><input class="in" id="c_serv"></div>
+        <div><label class="fl" for="c_tel">Telefone (em branco, a linha sai do cabeçalho)</label><input class="in" id="c_tel"></div>
+      </div>
+      <label class="fl">Fecho</label>
+      <div class="rd"><label><input type="radio" name="fecho" value="dig"> "Datado e assinado digitalmente."</label><label><input type="radio" name="fecho" value="full"> Cidade, data e assinante</label></div>
+      <div class="g3" id="c_full">
+        <div><label class="fl" for="c_cid">Cidade</label><input class="in" id="c_cid"></div>
+        <div><label class="fl" for="c_nome">Nome</label><input class="in" id="c_nome"></div>
+        <div><label class="fl" for="c_cargo">Cargo</label><input class="in" id="c_cargo"></div>
+      </div>
+      <p class="small">A data e o assinante continuam registrados no rodapé que o Projudi gera em toda página assinada.</p>
+    </details>
+
+    <details class="box" id="decbox">
+      <summary>1. Ler a decisão <small>opcional: preenche o formulário a partir do texto</small></summary>
+      <textarea id="decin" class="ta" placeholder="Cole o trecho da decisão ou do despacho que deferiu as diligências"></textarea>
+      <div class="row"><button type="button" class="btn" id="dodec">Preencher a partir da decisão</button></div>
+      <div id="decout" class="small"></div>
+    </details>
+
+    <div class="box">
+      <p class="bt">2. Executados</p>
+      <div id="exs"></div>
+      <button type="button" class="btn ghost" id="addex">Adicionar executado</button>
+    </div>
+
+    <div class="box">
+      <p class="bt">3. Bloqueio de valores no Sisbajud</p>
+      <label class="ck"><input type="checkbox" id="bloq"> Há ordem de bloqueio de valores (penhora on-line)</label>
+      <p class="small">Só o bloqueio vai no bloco do robô. Sem bloqueio, o bloco sai vazio, como no modelo oficial do PROAD 202406000525116: "CPF/CNPJ: ;" e "Valor do Bloqueio: R$ ;". Pesquisas no Sisbajud (endereço, saldo, contas) ficam na lista de consultas.</p>
+      <div id="bloqf"></div>
+    </div>
+
+    <div class="box">
+      <p class="bt">4. Consultas e restrições nos sistemas conveniados</p>
+      <label class="ck"><input type="checkbox" id="auto" checked> Incluir nome e CPF/CNPJ dos executados no "outro/obs." de cada sistema marcado</label>
+      <div id="syss"></div>
+    </div>
+
+    <div class="box res">
+      <p class="bt">5. Conferência e código</p>
+      <div id="genchk"></div>
+      <div class="row">
+        <button type="button" class="btn" id="cphtml">Copiar HTML</button>
+        <button type="button" class="btn ghost" id="pvbtn">Ver como vai ficar</button>
+        <button type="button" class="btn ghost" id="clr">Limpar tudo</button>
+      </div>
+      <div id="pv" hidden></div>
+      <details class="gl"><summary>Ver o código HTML</summary><textarea id="html" class="ta code" readonly></textarea></details>
+      <ol class="small steps">
+        <li>No Projudi, em Movimentar Processo, escolha <b>Certidão Expedida</b> e escreva a descrição <b>PEDIDO CACE</b>.</li>
+        <li>No Editor on-line, clique em <b>Html</b> (código-fonte), apague tudo o que houver e cole o código copiado.</li>
+        <li>Volte ao modo normal e confira; não edite o bloco em negrito (CPF/CNPJ, valor e teimosinha). Não use o campo Modelo do Projudi junto: o código colado já é a certidão inteira.</li>
+        <li>Assine e gere a pendência <b>PEDIDO CACE</b>.</li>
+        <li>Se o pedido envolver bloqueio, confira se há planilha atualizada do débito nos autos (art. 130, LII, do Código de Normas).</li>
+      </ol>
+    </div>
+  </div>
+</section>

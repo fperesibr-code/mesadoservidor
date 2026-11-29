@@ -1,0 +1,60 @@
+<section id="tab-prazos" class="tab" hidden>
+  <h2 class="t2">Calculadora de prazos</h2>
+  <p class="lead">Informe a comarca, o meio de intimação e a data. A página aplica o CPC, o calendário de feriados do TJGO, os feriados municipais da comarca e as suspensões nacionais, e mostra cada dia pulado com o fundamento.</p>
+  <div class="box">
+    <div class="g2">
+      <div><label class="fl" for="pz_com">Comarca</label><input class="in" id="pz_com" list="pz_coms" autocomplete="off"><datalist id="pz_coms"></datalist></div>
+      <div><label class="fl">Regime de contagem</label><div class="rd"><label><input type="radio" name="pz_reg" value="uteis" checked> Dias úteis (CPC e JEC)</label><label><input type="radio" name="pz_reg" value="eca"> Dias corridos (ECA)</label></div></div>
+    </div>
+    <p class="small" id="pz_cominfo"></p>
+  </div>
+  <div class="seg" role="tablist" id="pz_seg">
+    <button type="button" class="on" data-pm="um">Um prazo</button>
+    <button type="button" data-pm="tj">Trânsito em julgado</button>
+    <button type="button" data-pm="cal">Feriados e suspensões</button>
+  </div>
+  <div id="pz_um">
+    <div class="box">
+      <div class="g2">
+        <div><label class="fl" for="pz_meio">Meio de intimação ou citação</label><select class="in" id="pz_meio"></select></div>
+        <div><label class="fl" for="pz_data" id="pz_dlab">Data</label><input class="in" type="date" id="pz_data"></div>
+      </div>
+      <p class="small" id="pz_hint" style="margin:8px 0 0"></p>
+      <div class="g2">
+        <div><label class="fl" for="pz_dias">Prazo (em dias)</label><input class="in" type="number" min="1" max="365" id="pz_dias" value="15"></div>
+        <div><label class="fl" for="pz_dobra">Prazo em dobro</label><select class="in" id="pz_dobra"><option value="nao">Não</option><option value="mp">Ministério Público (art. 180 do CPC)</option><option value="faz">Fazenda Pública (art. 183 do CPC)</option><option value="dp">Defensoria Pública (art. 186 do CPC)</option></select></div>
+      </div>
+    </div>
+    <div id="pz_out"></div>
+  </div>
+  <div id="pz_tj" hidden>
+    <div class="box">
+      <p class="small" style="margin-top:0">Liste todos os intimados da sentença. O prazo de cada um é contado em separado (art. 231, § 2º, do CPC), e o trânsito se certifica pela data mais tardia.</p>
+      <div id="tj_rows"></div>
+      <button type="button" class="btn ghost" id="tj_add">Adicionar intimado</button>
+    </div>
+    <div id="tj_out"></div>
+  </div>
+  <div id="pz_cal" hidden>
+    <div class="box">
+      <div class="g2"><div><label class="fl" for="cal_ano">Ano</label><select class="in" id="cal_ano"></select></div><div></div></div>
+      <div id="cal_list"></div>
+    </div>
+    <div class="box">
+      <p class="bt">Acrescentar suspensão ou feriado</p>
+      <p class="small" style="margin-top:0">Para portarias de suspensão por indisponibilidade do Projudi e atos parecidos. Fica salvo só neste navegador; mande o ato ao gestor para que entre na página de todos.</p>
+      <div class="g3">
+        <div><label class="fl" for="lc_a">De</label><input class="in" type="date" id="lc_a"></div>
+        <div><label class="fl" for="lc_b">Até</label><input class="in" type="date" id="lc_b"></div>
+        <div><label class="fl" for="lc_k">Tipo</label><select class="in" id="lc_k"><option value="suspensao">Suspensão de prazos</option><option value="naoutil">Dia sem expediente</option></select></div>
+      </div>
+      <div class="g2">
+        <div><label class="fl" for="lc_d">Descrição</label><input class="in" id="lc_d" placeholder="Indisponibilidade do Projudi"></div>
+        <div><label class="fl" for="lc_f">Fundamento</label><input class="in" id="lc_f" placeholder="Decreto Judiciário nº ..."></div>
+      </div>
+      <label class="ck"><input type="checkbox" id="lc_c"> Só para a comarca selecionada</label>
+      <div class="row"><button type="button" class="btn" id="lc_add">Acrescentar</button></div>
+      <div id="lc_list"></div>
+    </div>
+  </div>
+</section>
