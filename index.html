@@ -326,7 +326,9 @@ html,body{overflow-x:clip}
 .cad{font-size:14.5px;border-radius:10px;padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);background:var(--card)}.cad.no{border-left:4px solid #c4472b}.cad.ok{border-left:4px solid #2e8b57}
 .cltip{margin:10px 0 0;max-width:70ch}
 .tab>.lead{font-size:15.5px;margin:6px 0 16px}
-.tpu{margin:22px 0 0!important;font-size:13.5px!important}
+.tpu{margin:28px 0 0!important;font-size:13px!important;max-width:none!important;color:var(--soft)!important;background:none!important;border-left:0!important;border-top:1px solid var(--line);border-radius:0!important;padding:14px 0 0!important}
+.tpu+.small{margin-top:6px;font-size:13px}
+#cl_out:empty,#out:empty{display:none}
 textarea{font-size:16.5px!important;min-height:96px!important}
 .chips .chip{font-size:13.5px;padding:7px 12px;min-height:34px}
 </style>
@@ -450,11 +452,10 @@ textarea{font-size:16.5px!important;min-height:96px!important}
 
 <section id="tab-classes" class="tab" hidden>
   <h2 class="t2">Qual é a classe correta?</h2>
-  <p class="lead">Cole o pedido da inicial ou o relatório de uma decisão. A página indica a classe conforme a TPU do CNJ e mostra as outras possíveis.</p>
+  <p class="lead">Cole o pedido da inicial ou o relatório de uma decisão. O nome que o advogado dá à ação nem sempre corresponde à classe: a página indica a classe conforme a TPU do CNJ e mostra as outras possíveis.</p>
   <label for="cl_q" style="position:absolute;left:-9999px">Trecho do processo</label>
   <textarea id="cl_q" placeholder="Ex.: cumprimento de sentença de alimentos, pelo rito da prisão do art. 528 do CPC"></textarea>
   <div class="chips" id="cl_ex"><span>Exemplos:</span></div>
-  <p class="small cltip">O nome que o advogado dá à ação nem sempre corresponde à classe. Na dúvida, a leitura dos pedidos decide.</p>
   <section id="cl_out" aria-live="polite"></section>
   <p class="tpu">Classe e movimento corretos alimentam a estatística do CNJ e do TJGO. As Tabelas Processuais Unificadas (<a href="https://www.cnj.jus.br/wp-content/uploads/2011/02/rescnj_46.pdf" target="_blank" rel="noopener">Resolução CNJ nº 46/2007</a>) padronizam a classificação em todo o Judiciário, e um lançamento errado distorce os números e a produtividade da serventia.</p>
   <p class="small">Fonte: classes disponíveis no Projudi do TJGO, com os códigos da <a href="https://www.cnj.jus.br/sgt/consulta_publica_classes.php" target="_blank" rel="noopener">consulta pública de classes do CNJ</a>. A sugestão é um ponto de partida: na dúvida, vale a leitura do pedido e a consulta à tabela.</p>
@@ -618,7 +619,7 @@ textarea{font-size:16.5px!important;min-height:96px!important}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 19h15.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 19h17.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -744,7 +745,7 @@ function wireDesc(){const ds=document.getElementById("ds"),cnt=document.getEleme
   ds.addEventListener("input",up);document.getElementById("cpds").addEventListener("click",()=>{if(ds.value.trim())copy(ds.value.trim())})}
 function render(){
   const v=q.value.trim();
-  if(v.length<3){out.innerHTML=`<div class="empty">Descreva o ato acima ou toque em um exemplo.</div>`;return}
+  if(v.length<3){out.innerHTML="";return}
   const r=score(v);
   if(!r.length){out.innerHTML=`<div class="empty">Não encontrei um movimento claro. Tente outras palavras (por exemplo, o nome do documento e o que aconteceu com ele) ou consulte a lista completa abaixo.</div>`;return}
   const top=r[0].v,gap=r[1]?top-r[1].v:top;
@@ -1483,11 +1484,11 @@ const NOTAS={
  188:'Procedimento Comum Cível é a classe residual: use quando não houver classe específica para o pedido.'
 };
 const q=document.getElementById('cl_q'),out=document.getElementById('cl_out'),ex=document.getElementById('cl_ex');
-['cumprimento de sentença de alimentos pelo rito da prisão (art. 528)','divórcio consensual com partilha de bens','execução de nota promissória','busca e apreensão de veículo, alienação fiduciária','avó pede a guarda; criança em situação de risco','adolescente representado por ato infracional','alvará para levantar o FGTS do pai falecido','ação de indenização por danos morais no Juizado (Lei 9.099)'].forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.onclick=()=>{q.value=t;draw();q.focus()};ex.appendChild(b)});
+['alimentos pelo rito da prisão (art. 528)','divórcio consensual com partilha','execução de nota promissória','reintegração de posse c/c cobrança de aluguéis','adolescente representado por ato infracional'].forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.onclick=()=>{q.value=t;draw();q.focus()};ex.appendChild(b)});
 function card(r,main,conf){const c=r.c;const nota=NOTAS[c.id];
   if(main)return `<article class="best"><span class="tag">${conf}</span><h3>${E(c.leaf)}</h3><div class="meta"><span>Área <b>${E(c.area)}</b></span><span>Código CNJ <b>${c.cnj}</b></span><span>Código no Projudi <b>${c.cod}</b></span></div><p class="path">${E(c.path.slice(0,-1).join(' › '))}</p>${r.w.length?`<p class="tip"><b>Por quê:</b> ${E(r.w.join('; '))}.</p>`:''}${nota?`<p class="tip">${E(nota)}</p>`:''}<p class="path">Confira a classe cadastrada no Projudi. Se estiver diferente, corrija no cadastro do processo.</p></article>`;
   return `<li><b>${E(c.leaf)}</b><span>${E(c.area)} · CNJ ${c.cnj}${r.w.length?' · '+E(r.w.join('; ')):''}</span>${nota?`<span>${E(nota)}</span>`:''}</li>`}
-function draw(){const t=q.value.trim();if(t.length<4){out.innerHTML='<div class="empty">Cole um trecho do processo acima ou toque em um exemplo.</div>';return}
+function draw(){const t=q.value.trim();if(t.length<4){out.innerHTML='';return}
   const L=analisa(t);
   if(!L.length){out.innerHTML='<div class="empty">Não encontrei sinais suficientes para indicar a classe. Cole o pedido da inicial ou escreva o tipo de ação (por exemplo, "ação de alimentos", "cumprimento de sentença", "usucapião").</div>';return}
   const top=L[0].s,gap=top-(L[1]?L[1].s:0);
