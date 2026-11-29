@@ -523,7 +523,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 15h59.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 16h02.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1267,8 +1267,9 @@ const R=[["00.066.670","BEM - DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTD
 const N=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const PRI={'Banco Múltiplo':3,'Banco do Brasil - Banco Múltiplo':4,'Caixa Econômica Federal':4,'Banco Comercial':3,'Banco Múltiplo Cooperativo':3,'Instituição de Pagamento':2,'Cooperativa de crédito':1};
 const AL=[[/^nu /,'nubank'],[/^banco do brasil/,'bb'],[/^caixa economica federal/,'cef caixa'],[/^banco c6/,'c6bank'],[/^itau|itau unibanco/,'itau'],[/^banco bradesco/,'bradesco'],[/^banco santander/,'santander'],[/^banco inter/,'inter'],[/^banco do estado do rio grande do sul/,'banrisul'],[/^facebook.*\(whatsapp\)/,'zap meta'],[/^facebook/,'meta'],[/^twitter/,'x']];
-const D=R.map(r=>{const[c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src]=r;const nn=N(n);let al='';AL.forEach(([re,a])=>{if(re.test(nn))al+=' '+a});const dom=(em.split('@')[1]||'')+' '+w.replace(/^https?:\/\//,'').replace(/^www\./,'');return{c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src,nn,al:' '+al+' ',h:nn+al+' '+N(dom)+' '+N(oj.map(z=>z[0]).join(' '))+' '+c.replace(/\D/g,'')+' '+N(m)+' '+N(u),pr:(PRI[s]||0)+(oj.length?1.5:0)}});
-const CAT=s=>/^(Tecnologia|Telefonia)/.test(s)?'tec':/^Cooperativa|Cooperativo/.test(s)?'coop':/^(Junta comercial|Seguros|Órgão)/.test(s)?'org':'fin';
+const MK=r=>{const[c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src]=r;const nn=N(n);let al='';AL.forEach(([re,a])=>{if(re.test(nn))al+=' '+a});const dom=(em.split('@')[1]||'')+' '+w.replace(/^https?:\/\//,'').replace(/^www\./,'');return{c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src,nn,al:' '+al+' ',h:nn+al+' '+N(dom)+' '+N(oj.map(z=>z[0]).join(' '))+' '+c.replace(/\D/g,'')+' '+N(m)+' '+N(u),pr:(PRI[s]||0)+(oj.length?1.5:0)+(src==='P'?2:0)}};
+const D=R.map(MK);
+const CAT=s=>/^(Tecnologia|Telefonia)/i.test(s)?'tec':/^Cooperativa|Cooperativo/i.test(s)?'coop':/^(Banco|Financeira|Instituição de Pagamento|Sociedade|Administradora|Agência de Fomento|Caixa|Companhia Hipotecária|Associação de Poupança|BNDES)/i.test(s)?'fin':'org';
 D.forEach(d=>d.cat=CAT(d.s));
 const CATS=[['','Todos'],['fin','Bancos e financeiras'],['coop','Cooperativas de crédito'],['tec','Telefonia e tecnologia'],['org','Órgãos e outros']];
 let CA='';
@@ -1301,13 +1302,35 @@ function render0(M){
 function render(){
   out.innerHTML=L.map((o,i)=>{const f=o.tx||fone(o.d,o.t),st=site(o.w),en=ender(o);
 const ojh=o.oj.map(z=>`<a href="mailto:${esc(z[0])}">${esc(z[0])}</a>${z[1]?` <small>(${esc(z[1])})</small>`:''} <button type="button" class="ctc" data-cp="${esc(z[0])}">Copiar</button>`).join('<br>');
-const fonte=o.src==='T'?'Rede de Pesquisa Patrimonial (TST)':o.src==='BT'?'Banco Central e Rede de Pesquisa Patrimonial (TST)':'Banco Central';
+const fonte=[o.src.includes('P')?'planilha da Mesa do Servidor':'',o.src.includes('B')?'Banco Central':'',o.src.includes('T')?'Rede de Pesquisa Patrimonial (TST)':''].filter(Boolean).join(', ');
 return `<div class="cti${o.oj.length?' ctj':''}"><div class="cth"><b>${esc(o.n)}</b><span>${esc(o.s)}${o.c?` · CNPJ${o.c.length<=10?' (raiz)':''} ${esc(o.c)}`:''}</span></div>
-<dl class="ctd">${ojh?`<dt>E-mail para ofícios judiciais</dt><dd class="ojd">${ojh}</dd>`:''}${o.pt?`<dt>Portal para requisições</dt><dd><a href="${esc(o.pt)}" target="_blank" rel="noopener">${esc(o.pt.replace(/^https?:\/\//,'').replace(/\/.*$/,''))}</a></dd>`:''}${o.em?`<dt>${ojh?'E-mail cadastrado no Banco Central':'E-mail'}</dt><dd><a href="mailto:${esc(o.em)}">${esc(o.em)}</a> <button type="button" class="ctc" data-cp="${esc(o.em)}">Copiar</button></dd>`:''}${f?`<dt>Telefone</dt><dd>${esc(f)}</dd>`:''}${en?`<dt>Endereço${o.src==='T'?'':' da sede'}</dt><dd>${esc(en)}</dd>`:''}${st?`<dt>Site</dt><dd><a href="${esc(st)}" target="_blank" rel="noopener">${esc(o.w.replace(/^https?:\/\//,''))}</a></dd>`:''}${o.nt?`<dt>Observação</dt><dd>${esc(o.nt)}</dd>`:''}</dl>
+<dl class="ctd">${ojh?`<dt>E-mail para ofícios judiciais</dt><dd class="ojd">${ojh}</dd>`:''}${o.pt?`<dt>Portal para requisições</dt><dd><a href="${esc(o.pt)}" target="_blank" rel="noopener">${esc(o.pt.replace(/^https?:\/\//,'').replace(/\/.*$/,''))}</a></dd>`:''}${o.em?`<dt>${ojh?'E-mail cadastrado no Banco Central':'E-mail'}</dt><dd><a href="mailto:${esc(o.em)}">${esc(o.em)}</a> <button type="button" class="ctc" data-cp="${esc(o.em)}">Copiar</button></dd>`:''}${f?`<dt>Telefone</dt><dd>${esc(f)}</dd>`:''}${en?`<dt>Endereço${o.src.includes('B')?' da sede':''}</dt><dd>${esc(en)}</dd>`:''}${st?`<dt>Site</dt><dd><a href="${esc(st)}" target="_blank" rel="noopener">${esc(o.w.replace(/^https?:\/\//,''))}</a></dd>`:''}${o.nt?`<dt>Observação</dt><dd>${esc(o.nt)}</dd>`:''}</dl>
 <div class="ctf">${en||o.oj.length||o.em?`<button type="button" class="ctc ctall" data-i="${i}">Copiar dados para o ofício</button>`:''}<span>Fonte: ${fonte}</span></div></div>`}).join('');
 }
 function cp(t,b){const ok=()=>{const o=b.textContent;b.textContent='Copiado';setTimeout(()=>b.textContent=o,1400)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,()=>{});else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}}
 out.addEventListener('click',e=>{const b=e.target.closest('button.ctc');if(!b)return;if(b.dataset.cp){cp(b.dataset.cp,b);return}const o=L[+b.dataset.i];const f=o.tx||fone(o.d,o.t);const ems=o.oj.length?o.oj.map(z=>z[0]).join(' / '):o.em;cp([o.n,o.c?'CNPJ'+(o.c.length<=10?' (raiz)':'')+': '+o.c:'',ender(o),ems?'E-mail: '+ems:'',f?'Telefone: '+f:''].filter(Boolean).join('\n'),b)});
+
+const SHEET="";
+function csv(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);R.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);R.push(row)}return R}
+const dig=s=>(s||'').replace(/\D/g,'');
+function fromSheet(txt){
+  const T=csv(txt).filter(r=>r.some(x=>x.trim()));if(!T.length)return 0;
+  const H=T[0].map(x=>N(x.trim()));const col=n=>H.indexOf(N(n));
+  const g=(r,n)=>{const i=col(n);return i<0?'':(r[i]||'').trim()};
+  let k=0;
+  T.slice(1).forEach(r=>{
+    if(N(g(r,'Publicar'))!=='sim')return;const nome=g(r,'Instituição');if(!nome)return;
+    const setor=g(r,'Setor ou assunto'),ems=g(r,'E-mail').split(/[\s;,\/]+/).filter(x=>x.includes('@')),cn=g(r,'CNPJ'),cf=g(r,'Conferido em'),ob=g(r,'Observação');
+    const oj=ems.map(x=>[x.toLowerCase(),setor]);
+    const nota=[ob&&!/[.!?]$/.test(ob)?ob+'.':ob,cf?'Conferido em '+cf+'.':''].filter(Boolean).join(' ');
+    const alvo=cn&&D.find(d=>d.c&&dig(d.c).slice(0,8)===dig(cn).slice(0,8)&&d.src!=='P');
+    if(alvo){if(oj.length){alvo.oj=oj.concat(alvo.oj.filter(z=>!ems.includes(z[0])));alvo.h+=' '+N(ems.join(' '))}if(nota)alvo.nt=[alvo.nt,nota].filter(Boolean).join(' ');alvo.src+='P';k++;return}
+    const o=MK([cn,nome+(setor?' ('+setor+')':''),g(r,'Grupo')||'Órgão público',g(r,'Endereço'),'','','',g(r,'Município'),g(r,'UF'),'','','','',oj,g(r,'Portal'),nota,g(r,'Telefone'),'P']);
+    o.cat=CAT(o.s);D.push(o);k++;
+  });
+  return k;
+}
+if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){gEl.querySelectorAll('button').forEach(b=>{const c=b.dataset.c;b.querySelector('small').textContent=cnt(c).toLocaleString('pt-BR')});draw()}}).catch(()=>{})}
 q.addEventListener('input',draw);draw();
 })();
 
