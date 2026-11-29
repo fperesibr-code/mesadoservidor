@@ -63,7 +63,7 @@ function arq(d,f,q){const id=d.id;
   if(id===12126){k=f.meio&&f.meio.includes("Edital")?35:f.meio&&f.meio.includes("Oficial de Justiça")?33:2}
   if(id===12129){k=f.meio&&f.meio.includes("Correio")?151:f.meio&&f.meio.includes("Edital")?35:f.meio&&f.meio.includes("Oficial de Justiça")?33:f.meio&&f.meio.includes("DJE")?190:5}
   if(id===257){const e=one(f,"exp");const X={"Carta Precatória":32,"Formal de Partilha":201,"Carta de Adjudicação":31,"Carta de Arrematação":204,"Edital":35,"Termo de Curador":133,"Termo de Guarda":132,"Termo de Compromisso de Inventariante":137,"Termo de Compromisso":136,"Termo de Depósito":131};k=X[e]||142}
-  if(id===339){if(f.pesq&&f.pesq.includes("Infojud"))k=202;else if(f.pesq&&f.pesq.includes("Renajud"))k=135;else if(f.doc&&f.doc[0]==="AR")k=f.mand&&f.mand[0]==="Intimação"?11:10;else if(f.doc&&f.doc.includes("Comprovante de Endereço"))k=29;else k=1}
+  if(id===339){if(f.pesq&&f.pesq.includes("Infojud"))k=202;else if(f.pesq&&f.pesq.includes("Renajud"))k=135;else if(f.doc&&f.doc[0]==="AR")k=f.mand&&f.mand[0]==="Intimação"?11:10;else if(f.doc&&f.doc.includes("Comprovante de Endereço"))k=29;else if(/oficio/.test(nrm(q)))k=36;else k=1}
   if(id===301&&f.neg)k=/\b(2|segundo)\b/.test(nrm(q))?129:128;
   if(!k&&d.pt)k=16;
   return k?{id:k,n:ARQ[k]}:null}

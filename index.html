@@ -351,6 +351,7 @@ details.allmv{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
 details.allmv>summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--hot);list-style:none}
 details.allmv>summary::before{content:"▸ ";color:var(--soft)}details.allmv[open]>summary::before{content:"▾ "}
 details.allmv .lead{font-size:14px;margin:8px 0 10px}
+.clar{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amb,#f0b23a);border-radius:12px;padding:12px 14px;margin:0 0 14px}.clar b{display:block;font-size:15px;margin-bottom:8px}.clar div{display:flex;flex-wrap:wrap;gap:8px}.clar .chip{font-size:13.5px;padding:7px 12px;min-height:34px;text-align:left}
 </style>
 </head>
 <body>
@@ -640,7 +641,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 19h19.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 19h39.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -738,7 +739,7 @@ function arq(d,f,q){const id=d.id;
   if(id===12126){k=f.meio&&f.meio.includes("Edital")?35:f.meio&&f.meio.includes("Oficial de Justiça")?33:2}
   if(id===12129){k=f.meio&&f.meio.includes("Correio")?151:f.meio&&f.meio.includes("Edital")?35:f.meio&&f.meio.includes("Oficial de Justiça")?33:f.meio&&f.meio.includes("DJE")?190:5}
   if(id===257){const e=one(f,"exp");const X={"Carta Precatória":32,"Formal de Partilha":201,"Carta de Adjudicação":31,"Carta de Arrematação":204,"Edital":35,"Termo de Curador":133,"Termo de Guarda":132,"Termo de Compromisso de Inventariante":137,"Termo de Compromisso":136,"Termo de Depósito":131};k=X[e]||142}
-  if(id===339){if(f.pesq&&f.pesq.includes("Infojud"))k=202;else if(f.pesq&&f.pesq.includes("Renajud"))k=135;else if(f.doc&&f.doc[0]==="AR")k=f.mand&&f.mand[0]==="Intimação"?11:10;else if(f.doc&&f.doc.includes("Comprovante de Endereço"))k=29;else k=1}
+  if(id===339){if(f.pesq&&f.pesq.includes("Infojud"))k=202;else if(f.pesq&&f.pesq.includes("Renajud"))k=135;else if(f.doc&&f.doc[0]==="AR")k=f.mand&&f.mand[0]==="Intimação"?11:10;else if(f.doc&&f.doc.includes("Comprovante de Endereço"))k=29;else if(/oficio/.test(nrm(q)))k=36;else k=1}
   if(id===301&&f.neg)k=/\b(2|segundo)\b/.test(nrm(q))?129:128;
   if(!k&&d.pt)k=16;
   return k?{id:k,n:ARQ[k]}:null}
@@ -764,18 +765,44 @@ function bestCard(d,conf){const S=sug(d,q.value);return `<article class="best">
 function wireDesc(){const ds=document.getElementById("ds"),cnt=document.getElementById("cnt");if(!ds)return;
   const up=()=>{const n=ds.value.length;cnt.textContent=n+"/80"+(n>80?" · reduza o texto":"");cnt.classList.toggle("over",n>80)};up();
   ds.addEventListener("input",up);document.getElementById("cpds").addEventListener("click",()=>{if(ds.value.trim())copy(ds.value.trim())})}
+/* perguntas para afunilar casos vagos: [quando, não quando, pergunta, opções [rótulo, novo texto, id]] */
+const CLAR=[
+ [/oficio/,/respost|respond|entreg|oficial|juntad|junte|juntar|expedi|expedir|envia|mandar|efetivad/,"Que ofício chegou?",[
+   ["Resposta a um ofício que a Secretaria enviou","resposta de ofício enviado pela Secretaria",152],
+   ["Ofício de outro órgão ou juízo, recebido por e-mail ou malote (vai ser juntado)","juntada de ofício de outro órgão",339,"Juntada de Ofício -> "],
+   ["Ofício físico para o oficial de justiça entregar","ofício recebido para o oficial de justiça entregar",376]]],
+ [/e ?mail|malote|correio eletronico/,/oficio|peticao|juntad|junte|juntar|respost/,"O que chegou?",[
+   ["Resposta a um ofício que a Secretaria enviou","resposta de ofício enviado pela Secretaria",152],
+   ["Ofício, laudo ou informação de órgão ou terceiro (vai ser juntado)","juntada de documento de órgão ou terceiro",339],
+   ["Petição de uma das partes (vai ser juntada)","juntada de petição da parte",46]]],
+ [/mandado/,/cumprid|negativ|positiv|nao cumpr|em parte|expedi|expedir|prisao|receb.{0,20}para cumpr/,"Como o mandado voltou?",[
+   ["Cumprido","mandado cumprido",91],["Cumprido em parte","mandado cumprido em parte",17],["Não cumprido","mandado não cumprido, devolvido sem cumprimento",18]]],
+ [/(^|[^a-z])ar([^a-z]|$)|aviso de recebimento/,/positiv|negativ|assinad|recebid por|mudou|desconhecid|ausente|recusad/,"Como o AR voltou?",[
+   ["Positivo, era citação","citação realizada por AR",12124,"Citação Realizada -> AR Positivo"],["Negativo, era citação","citação não realizada, AR negativo",12127,"Citação Não Realizada -> AR Negativo"],
+   ["Positivo, era intimação","intimação realizada por AR",12128,"Intimação Realizada -> AR Positivo"],["Negativo, era intimação","intimação não efetivada, AR negativo",177,"Intimação Não Efetivada -> AR Negativo"]]],
+ [/sisbajud|bacenjud|renajud/,/positiv|negativ|desbloque|transfer|bloqueado|sem saldo|nada encontr|penhor/,"Qual foi o resultado?",[
+   ["Encontrou valores ou bens (positivo)","bloqueio positivo",212,"Penhora Realizada -> Bloqueio Positivo"],["Não encontrou nada (negativo)","bloqueio negativo, sem saldo",213,"Penhora Não Realizada -> Bloqueio Negativo"]]],
+];
+let FORCE=null;
+function clarHTML(v){const n=nrm(v);const c=CLAR.find(([a,b])=>a.test(n)&&!b.test(n));if(!c)return"";
+  return `<div class="clar"><b>${ESC(c[2])}</b><div>${c[3].map(([l,t,id,ds])=>`<button type="button" class="chip" data-clar="${id}" data-t="${ESC(t)}" data-ds="${ESC(ds||"")}">${ESC(l)}</button>`).join("")}</div></div>`}
 function render(){
   const v=q.value.trim();
   if(v.length<3){out.innerHTML="";return}
+  if(FORCE&&FORCE.q===v){const d=DATA.find(x=>x.id==FORCE.id);if(d){out.innerHTML=bestCard(d,"Movimento indicado");if(FORCE.ds){const x=document.getElementById("ds");if(x)x.value=FORCE.ds}wireDesc();return}}
+  FORCE=null;
+  const ask=clarHTML(v);
+  if(ask){out.innerHTML=ask;return}
   const r=score(v);
-  if(!r.length){out.innerHTML=`<div class="empty">Não encontrei um movimento claro. Tente outras palavras (por exemplo, o nome do documento e o que aconteceu com ele) ou consulte a lista completa abaixo.</div>`;return}
+  if(!r.length){out.innerHTML=ask||`<div class="empty">Não encontrei um movimento claro. Tente outras palavras (por exemplo, o nome do documento e o que aconteceu com ele) ou consulte a lista completa abaixo.</div>`;return}
   const top=r[0].v,gap=r[1]?top-r[1].v:top;
   const conf=top>14&&gap>3?"Movimento indicado":top>8?"Movimento mais provável, confira as alternativas":"Indicação incerta, confira as alternativas";
-  out.innerHTML=bestCard(r[0].d,conf)+(r.length>1?`<div class="clalt"><h4>Outras possíveis</h4><ul class="mvalt">${r.slice(1).map(x=>`<li><button type="button" data-pick="${x.d.id}"><b>${ESC(x.d.n)}</b><span>id ${x.d.id} · CNJ ${x.d.c} · ${ESC(x.d.d)}</span></button></li>`).join("")}</ul></div>`:"");
+  out.innerHTML=ask+bestCard(r[0].d,ask?"Palpite inicial: responda a pergunta acima para confirmar":conf)+(r.length>1?`<div class="clalt"><h4>Outras possíveis</h4><ul class="mvalt">${r.slice(1).map(x=>`<li><button type="button" data-pick="${x.d.id}"><b>${ESC(x.d.n)}</b><span>id ${x.d.id} · CNJ ${x.d.c} · ${ESC(x.d.d)}</span></button></li>`).join("")}</ul></div>`:"");
   wireDesc();
 }
 function showOne(id){const d=DATA.find(x=>x.id==id);if(!d)return;out.innerHTML=bestCard(d,"Movimento selecionado");out.scrollIntoView({behavior:"smooth",block:"start"});wireDesc()}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);return}
+  const k=e.target.closest("[data-clar]");if(k){FORCE={q:k.dataset.t,id:+k.dataset.clar,ds:k.dataset.ds};q.value=k.dataset.t;render();return}
   const p=e.target.closest("[data-pick]");if(p){showOne(p.dataset.pick)}});
 let tm;q.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(render,160);try{localStorage.setItem("mov_q",q.value)}catch(e){}});
 document.getElementById("f").addEventListener("submit",e=>{e.preventDefault();render()});
