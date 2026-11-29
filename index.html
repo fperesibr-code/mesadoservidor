@@ -425,7 +425,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
   <div class="launch">
     <p class="lt">Como lançar no Projudi</p>
     <div class="lg">
-      <div><span>Tipo movimentação</span><b>Certidão Expedida</b><button class="mini" data-copy="Certidão Expedida">Copiar</button></div>
+      <div><span>Tipo movimentação</span><b>Certidão Expedida</b></div>
       <div><span>Descrição</span><b>PEDIDO CACE</b><button class="mini" data-copy="PEDIDO CACE">Copiar</button></div>
       <div><span>Tipo de arquivo</span><b>Certidão</b> <small>id 13</small></div>
       <div><span>Pendência</span><b>PEDIDO CACE</b></div>
@@ -530,7 +530,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 18h12.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 18h13.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -643,9 +643,9 @@ function bestCard(d,conf){const S=sug(d,q.value);return `<article class="best">
   <div class="meta"><span>Id no Projudi <b>${d.id}</b></span><span>Código CNJ <b>${d.c}</b></span><span>Grupo <b>${ESC(d.gr)}</b></span></div>
   <p class="tip">${ESC(d.d)}</p>
   <div class="fill">
-    <div><span class="lbl">Tipo movimentação</span><b>${ESC(d.n)}</b><button class="mini" data-copy="${ESC(d.n)}">Copiar</button></div>
+    <div><span class="lbl">Tipo movimentação</span><b>${ESC(d.n)}</b></div>
     <div><span class="lbl">Descrição</span><input id="ds" maxlength="120" value="${ESC(S.s)}"><button class="mini" id="cpds" type="button">Copiar</button><div class="count" id="cnt"></div></div>
-    <div><span class="lbl">Tipo de arquivo</span>${S.arq?`<b>${ESC(S.arq.n)}</b> <small>id ${S.arq.id}</small><button class="mini" data-copy="${ESC(S.arq.n)}">Copiar</button>`:`<small>Sem sugestão; escolha conforme o documento gerado ou juntado.</small>`}</div>
+    <div><span class="lbl">Tipo de arquivo</span>${S.arq?`<b>${ESC(S.arq.n)}</b> <small>id ${S.arq.id}</small>`:`<small>Sem sugestão; escolha conforme o documento gerado ou juntado.</small>`}</div>
   </div>
   ${S.done?"":`<p class="path">Complete a descrição depois da seta com o detalhe concreto (quem, qual sistema, qual órgão).</p>`}
   ${d.p?`<p class="path">Na TPU: ${ESC(d.p)}</p>`:""}
