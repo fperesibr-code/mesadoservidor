@@ -14,8 +14,8 @@
    LAYOUT: coluna única de 860px; pergunta, resultado principal, alternativas, depois a tabela completa por grupo. */
 :root{color-scheme:light dark;
 --navy:#0f2747;
---bg:light-dark(#ffffff,#0f1722);--ink:light-dark(#1f2a37,#e5ebf3);--soft:light-dark(#5b6778,#9eacbf);--soft2:light-dark(#f5f7fa,#131d2b);
---card:light-dark(#ffffff,#162232);--line:light-dark(#e1e6ed,#26344a);--hot:light-dark(#1351b4,#6ea0f0);--hotink:light-dark(#0c3d8c,#9cbff6);--chip:light-dark(#edf3fc,#1c2b40);--tint:light-dark(#dbe8fb,#1d3354)}
+--bg:light-dark(#ffffff,#131415);--ink:light-dark(#1f2328,#e8e8e6);--soft:light-dark(#5f6670,#a3a7ad);--soft2:light-dark(#f6f7f8,#18191b);
+--card:light-dark(#ffffff,#1c1d20);--line:light-dark(#e3e5e8,#2d2f33);--hot:light-dark(#1351b4,#7aa7f0);--hotink:light-dark(#0c3d8c,#a9c6f7);--chip:light-dark(#f1f2f4,#26282c);--tint:light-dark(#e3ecfb,#1f2b3d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
@@ -49,7 +49,7 @@ details.gl summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32
 :root[data-theme=dark] .btn,:root:not([data-theme=light]) .btn{}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#2f6bd0}}:root[data-theme=dark] .btn{background:#2f6bd0}
 .btn:hover{filter:brightness(1.12)}
-.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.ghost{background:transparent!important;color:var(--ink);border:2px solid var(--line)}
 .fill{display:grid;gap:10px;margin:14px 0 12px;padding:14px;border-radius:12px;background:var(--bg)}
 .fill>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .fill .lbl{flex:0 0 9.5em;font-size:13px;color:var(--soft);font-weight:600}
@@ -530,7 +530,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 18h13.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 18h15.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
