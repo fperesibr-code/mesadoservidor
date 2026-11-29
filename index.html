@@ -238,45 +238,52 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
 .ctj{border-left:4px solid var(--hot)}.ojd{font-weight:600;line-height:1.9}.ojd small{font-weight:400;color:var(--soft)}
 .ctf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ctf span{font-size:12px;color:var(--soft)}
 @media(max-width:600px){.ctd{grid-template-columns:1fr}.ctd dt{margin-top:6px}}
+
+/* página inicial enxuta */
+.hgrid{grid-template-columns:minmax(0,1fr) 310px!important;gap:32px!important}
+.hmain .tool{flex-direction:column;gap:10px!important}
+.top .hd{justify-content:flex-start}
+.hh{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+.hsub{color:var(--soft);font-size:14.5px;margin:4px 0 18px}
+.hmain .tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.tool{padding:16px!important;gap:12px!important;border-radius:10px;background:var(--card)}
+.tool .ic{width:auto!important;height:auto!important;background:none!important;border-radius:0!important;color:var(--hot);padding-top:1px}
+.tool b{font:600 16px/1.3 "Public Sans",system-ui,sans-serif!important;color:var(--ink)!important;margin-bottom:3px!important}
+.tool .tb>span{font-size:13.5px!important;line-height:1.4;color:var(--soft)}
+.tool:hover b,.tool:focus-visible b{color:var(--hot)!important}
+.novo{font:700 10.5px/1 "Public Sans",system-ui,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.04em;color:var(--hot);background:var(--tint);border-radius:999px;padding:3px 7px;margin-left:8px;vertical-align:2px}
+.today{position:static!important;background:transparent!important;border:0!important;border-left:1px solid var(--line)!important;border-radius:0!important;padding:4px 0 4px 24px!important}
+.tdl time{color:var(--soft)!important}
+.tdl li{grid-template-columns:96px minmax(0,1fr)!important}
+.hlinks{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:34px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+.hlinks span{color:var(--soft);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+.hlinks a{color:var(--hot);text-decoration:none;font-weight:500}.hlinks a:hover{text-decoration:underline}
+@media(max-width:1100px){.hmain .tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.today{border-left:0!important;border-top:1px solid var(--line)!important;padding:18px 0 0!important}}
+@media(max-width:600px){.hmain .tools{grid-template-columns:minmax(0,1fr)}.hmain .tool{flex-direction:row}}
 </style>
 </head>
 <body>
 <header class="top"><div class="hd">
   <a class="brand" href="#inicio" aria-label="Início"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1351b4"/><path d="M9 11h16M9 17h11M9 23h7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24.5" cy="22.5" r="3.5" fill="#9cc3ff"/></svg><span><b>Mesa do Servidor</b><small>Ferramentas de apoio para secretarias judiciais</small></span></a>
-  <nav class="tabs" aria-label="Ferramentas"><a href="#inicio" data-tab="inicio">Início</a><a href="#movimentos" data-tab="movimentos">Movimentos</a><a href="#decisao" data-tab="decisao">Checklist</a><a href="#prazos" data-tab="prazos">Prazos</a><a href="#locomocoes" data-tab="locomocoes">Locomoções</a><a href="#cace" data-tab="cace">CACE</a><a href="#contatos" data-tab="contatos">Contatos</a></nav>
 </div></header>
 <main class="wrap">
 <section id="tab-inicio" class="tab">
   <div class="hgrid">
     <div class="hmain">
-      <span class="bar0"></span>
-      <h2 class="t2">Ferramentas para a rotina da Secretaria</h2>
-      <p class="lead">Sem login e sem enviar dados a lugar nenhum: tudo funciona no próprio navegador.</p>
-      <div class="tools"><a class="tool" href="#movimentos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 17l2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Qual movimento lançar</b><span>Movimento do Projudi, descrição e tipo de arquivo a partir do que você vai fazer.</span></span></a><a class="tool" href="#decisao"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h2M14 14h2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Checklist da decisão</b><span>Cada providência da decisão separada: agora, depois, prazos e dispensas.</span></span></a><a class="tool" href="#prazos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 14h3v3H8z" fill="currentColor"/></svg></span><span class="tb"><b>Contador de prazos</b><span>Termo final com calendário do TJGO, feriados da comarca e suspensões.</span></span></a><a class="tool" href="#locomocoes"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg></span><span class="tb"><b>Locomoções do mandado</b><span>Mínimo e máximo de locomoções na guia, por tipo de mandado, segundo a tabela da Corregedoria.</span></span></a><a class="tool" href="#cace"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Pedido à CACE</b><span>Certidão PEDIDO CACE no formato do robô, com conferência antes do envio.</span></span></a><a class="tool" href="#contatos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 6.5l8.5 6 8.5-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span><span class="tb"><b>Contatos de instituições</b><span>E-mail, telefone, endereço e canal de ofícios de bancos, operadoras e empresas de tecnologia: escreva o nome e os dados aparecem.</span></span></a></div>
+      <h2 class="hh">Ferramentas</h2>
+      <p class="hsub">Sem login e sem enviar dados a lugar nenhum: tudo funciona no próprio navegador.</p>
+      <div class="tools"><a class="tool" href="#movimentos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 17l2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Qual movimento lançar</b><span>Movimento do Projudi, descrição e tipo de arquivo.</span></span></a><a class="tool" href="#decisao"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h2M14 14h2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Checklist da decisão</b><span>As providências da decisão, separadas e em ordem.</span></span></a><a class="tool" href="#prazos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 14h3v3H8z" fill="currentColor"/></svg></span><span class="tb"><b>Calculadora de prazos</b><span>Termo final pelo calendário do TJGO e da comarca.</span></span></a><a class="tool" href="#locomocoes"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg></span><span class="tb"><b>Locomoções do mandado<em class=novo data-ate=2026-12-31>Novo</em></b><span>Quantas locomoções a guia precisa ter.</span></span></a><a class="tool" href="#cace"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Gerador de certidão CACE</b><span>Certidão PEDIDO CACE no formato do robô.</span></span></a><a class="tool" href="#contatos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 6.5l8.5 6 8.5-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span><span class="tb"><b>Contatos de instituições<em class=novo data-ate=2026-12-31>Novo</em></b><span>E-mail, telefone e canal de ofícios.</span></span></a></div>
     </div>
     <aside class="today" aria-label="Expediente">
       <div class="tdh"><span>Expediente</span><label class="tdc">Comarca <input id="hm_com" list="pz_coms" autocomplete="off"></label></div>
       <div id="hm_today"></div>
-      <p class="tdt">Próximos dias sem expediente ou com prazos suspensos</p>
+      <p class="tdt">Próximos dias sem expediente</p>
       <ul id="hm_next" class="tdl"></ul>
-      <a class="tdlink" href="#prazos">Abrir o contador de prazos ›</a>
+      <a class="tdlink" href="#prazos">Calcular um prazo ›</a>
     </aside>
   </div>
-  <div class="hrow">
-    <div class="hbox"><h3>Novidades</h3><ul class="news">
-      <li><time>29/11/2026</time>Contatos de instituições: 1.739 instituições financeiras pela relação do Banco Central (posição de 30/10/2026), com os canais de ofícios judiciais, operadoras de telefonia e empresas de tecnologia da Rede de Pesquisa Patrimonial do TST.</li>
-      <li><time>29/11/2026</time>Locomoções do mandado: mínimo e máximo por guia para cada tipo de mandado, pela tabela homologada pela Corregedoria (Ofício Circular nº 301/2023).</li>
-      <li><time>29/11/2026</time>Contador de prazos com os decretos judiciários de 2024 a 2026 e com a contagem da intimação expedida no Projudi (DJEN).</li>
-      <li><time>29/11/2026</time>Pedido à CACE: gerador da certidão no formato do robô e conferência de certidões já prontas.</li>
-      <li><time>29/11/2026</time>Checklist da decisão e sugestão de descrição e tipo de arquivo em "Qual movimento lançar".</li>
-    </ul></div>
-    <div class="hbox"><h3>Links úteis</h3><ul class="links">
-      <li><a href="https://projudi.tjgo.jus.br/" target="_blank" rel="noopener">Projudi TJGO</a></li>
-      <li><a href="https://comunica.pje.jus.br/" target="_blank" rel="noopener">Diário de Justiça Eletrônico Nacional (DJEN)</a></li>
-      <li><a href="https://corregedoria.tjgo.jus.br/cap/" target="_blank" rel="noopener">CAP: Central de Atendimento da Corregedoria</a></li>
-      <li><a href="https://www.cnj.jus.br/sgt/consulta_publica_movimentos.php" target="_blank" rel="noopener">Tabelas Processuais Unificadas do CNJ</a></li>
-    </ul></div>
-  </div>
+  <p class="hlinks"><span>Links úteis</span><a href="https://projudi.tjgo.jus.br/" target="_blank" rel="noopener">Projudi TJGO</a><a href="https://comunica.pje.jus.br/" target="_blank" rel="noopener">DJEN</a><a href="https://corregedoria.tjgo.jus.br/cap/" target="_blank" rel="noopener">CAP da Corregedoria</a><a href="https://www.cnj.jus.br/sgt/consulta_publica_movimentos.php" target="_blank" rel="noopener">Tabelas Processuais do CNJ</a></p>
 </section>
 <section id="tab-movimentos" class="tab" hidden>
   <h2 class="t2">Qual movimento lançar?</h2>
@@ -305,7 +312,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
 </section>
 
 <section id="tab-prazos" class="tab" hidden>
-  <h2 class="t2">Contador de prazos</h2>
+  <h2 class="t2">Calculadora de prazos</h2>
   <p class="lead">Informe a comarca, o meio de intimação e a data. A página aplica o CPC, o calendário de feriados do TJGO, os feriados municipais da comarca e as suspensões nacionais, e mostra cada dia pulado com o fundamento.</p>
   <div class="box">
     <div class="g2">
@@ -412,7 +419,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
 </section>
 
 <section id="tab-cace" class="tab" hidden>
-  <h2 class="t2">Pedido à CACE</h2>
+  <h2 class="t2">Gerador de certidão CACE</h2>
   <p class="lead">Monte a certidão PEDIDO CACE já no formato que o robô da Central lê, ou cole uma certidão pronta para conferir antes de enviar. O código gerado parte do código-fonte da CACE e só altera os campos preenchidos.</p>
 
   <div class="launch">
@@ -523,7 +530,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 16h41.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 18h12.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1354,19 +1361,20 @@ function draw(){const c=$("hm_com").value.trim();const x=P.dia(today,c,{});
   const cls=x.k==="util"?"":x.k==="suspensao"?" sus":" no";
   const tit=x.k==="util"?"Dia útil":x.k==="reduzido"?"Expediente reduzido":x.k==="suspensao"?"Prazos suspensos":"Sem expediente";
   $("hm_today").innerHTML=`<div class="tdbig${cls}"><b>Hoje, ${P.DOW[P.dow(today)]}, ${P.br(today)}</b><small>${tit}${rs.length?": "+E(rs.map(r=>r.t).join("; ")):""}</small></div>`;
-  const L=[];let d=P.add(today,1);for(let i=0;i<150&&L.length<5;i++){const y=P.dia(d,c,{});const r=y.r.filter(q=>q.k!=="aviso"&&!/^(Sábado|Domingo)$/.test(q.t));
+  const L=[];let d=P.add(today,1);for(let i=0;i<150&&L.length<4;i++){const y=P.dia(d,c,{});const r=y.r.filter(q=>q.k!=="aviso"&&!/^(Sábado|Domingo)$/.test(q.t));
     if(r.length){const rec=r.some(q=>/Suspensão dos prazos de 20\/12|Recesso/.test(q.t));const key=rec?"Recesso forense e suspensão dos prazos":r.map(q=>q.t).join("; ");const last=L[L.length-1];if(last&&last.key===key&&(P.add(last.b,1)>=d||(rec&&[1,2,3,4].some(n=>P.add(last.b,n)===d)))){last.b=d}else L.push({a:d,b:d,key,f:rec?"Art. 220 do CPC e art. 123 do RITJGO":r[0].f})}
     d=P.add(d,1)}
-  $("hm_next").innerHTML=L.map(l=>`<li><time>${P.br(l.a).slice(0,5)}${l.b!==l.a?" a "+P.br(l.b).slice(0,5):""}</time><span>${E(l.key)}<small>${E(l.f)}</small></span></li>`).join("")||"<li>Nenhum nos próximos meses.</li>"}
+  $("hm_next").innerHTML=L.map(l=>`<li><time>${P.br(l.a).slice(0,5)}${l.b!==l.a?" a "+P.br(l.b).slice(0,5):""}</time><span>${E(l.key)}</span></li>`).join("")||"<li>Nenhum nos próximos meses.</li>"}
 $("hm_com").addEventListener("change",()=>{P.setCom($("hm_com").value.trim());draw()});
 draw();}
 }
 </script>
 <script>
 {
-const NM={"movimentos": "Qual movimento lançar", "decisao": "Checklist da decisão", "prazos": "Contador de prazos", "locomocoes": "Locomoções do mandado", "cace": "Pedido à CACE", "contatos": "Contatos de instituições"};
+const NM={"movimentos": "Qual movimento lançar", "decisao": "Checklist da decisão", "prazos": "Calculadora de prazos", "locomocoes": "Locomoções do mandado", "cace": "Gerador de certidão CACE", "contatos": "Contatos de instituições"};
 const tabs=["inicio","movimentos","decisao","prazos","locomocoes","cace","contatos"];
 function route(){window.scrollTo(0,0);const h=(location.hash||"").slice(1);const cur=tabs.includes(h)?h:"inicio";tabs.forEach(n=>{const s=document.getElementById("tab-"+n);if(s)s.hidden=n!==cur;const a=document.querySelector(`.tabs a[data-tab="${n}"]`);if(a){a.classList.toggle("on",n===cur);a.setAttribute("aria-current",n===cur?"page":"false");if(n===cur){const nv=a.parentElement;nv.scrollLeft=a.offsetLeft-(nv.clientWidth-a.offsetWidth)/2}}if(s&&n===cur&&n!=="inicio"&&!s.querySelector(".crumb"))s.insertAdjacentHTML("afterbegin",`<nav class="crumb" aria-label="Você está em"><a href="#inicio">‹ Início</a><span>/</span><span>${NM[n]}</span></nav>`)})}
+document.querySelectorAll(".novo[data-ate]").forEach(e=>{if(new Date().toISOString().slice(0,10)>e.dataset.ate)e.remove()});
 window.addEventListener("hashchange",route);route();
 }
 </script>
