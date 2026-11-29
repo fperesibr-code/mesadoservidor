@@ -523,7 +523,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 16h02.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 16h04.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1310,7 +1310,7 @@ return `<div class="cti${o.oj.length?' ctj':''}"><div class="cth"><b>${esc(o.n)}
 function cp(t,b){const ok=()=>{const o=b.textContent;b.textContent='Copiado';setTimeout(()=>b.textContent=o,1400)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,()=>{});else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}}
 out.addEventListener('click',e=>{const b=e.target.closest('button.ctc');if(!b)return;if(b.dataset.cp){cp(b.dataset.cp,b);return}const o=L[+b.dataset.i];const f=o.tx||fone(o.d,o.t);const ems=o.oj.length?o.oj.map(z=>z[0]).join(' / '):o.em;cp([o.n,o.c?'CNPJ'+(o.c.length<=10?' (raiz)':'')+': '+o.c:'',ender(o),ems?'E-mail: '+ems:'',f?'Telefone: '+f:''].filter(Boolean).join('\n'),b)});
 
-const SHEET="";
+const SHEET="https://docs.google.com/spreadsheets/d/e/2PACX-1vTqjTLo_e-HFfo2sSZ0JTXtxzNbeoIYGvxISndgx1Wo3T1LfP37KSPS-s-zIY1WhUCIUsBxQTdGXvTa/pub?output=csv";
 function csv(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);R.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);R.push(row)}return R}
 const dig=s=>(s||'').replace(/\D/g,'');
 function fromSheet(txt){
