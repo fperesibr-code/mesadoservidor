@@ -394,7 +394,8 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
   <div class="box">
     <label class="fl" for="ct_q">Instituição</label>
     <input class="in" id="ct_q" type="search" autocomplete="off" placeholder="Ex.: Caixa, Nubank, Sicredi, Vivo, WhatsApp, Google, 00.360.305">
-    <p class="small" id="ct_n" style="margin:8px 0 0"></p>
+    <div class="lcg" id="ct_g" role="group" aria-label="Filtrar por tipo de instituição"></div>
+    <p class="small" id="ct_n" style="margin:10px 0 0"></p>
   </div>
   <div id="ct_out" class="ctl"></div>
   <div class="box lcx">
@@ -522,7 +523,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 15h55.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 15h59.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1267,20 +1268,37 @@ const N=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const PRI={'Banco Múltiplo':3,'Banco do Brasil - Banco Múltiplo':4,'Caixa Econômica Federal':4,'Banco Comercial':3,'Banco Múltiplo Cooperativo':3,'Instituição de Pagamento':2,'Cooperativa de crédito':1};
 const AL=[[/^nu /,'nubank'],[/^banco do brasil/,'bb'],[/^caixa economica federal/,'cef caixa'],[/^banco c6/,'c6bank'],[/^itau|itau unibanco/,'itau'],[/^banco bradesco/,'bradesco'],[/^banco santander/,'santander'],[/^banco inter/,'inter'],[/^banco do estado do rio grande do sul/,'banrisul'],[/^facebook.*\(whatsapp\)/,'zap meta'],[/^facebook/,'meta'],[/^twitter/,'x']];
 const D=R.map(r=>{const[c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src]=r;const nn=N(n);let al='';AL.forEach(([re,a])=>{if(re.test(nn))al+=' '+a});const dom=(em.split('@')[1]||'')+' '+w.replace(/^https?:\/\//,'').replace(/^www\./,'');return{c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src,nn,al:' '+al+' ',h:nn+al+' '+N(dom)+' '+N(oj.map(z=>z[0]).join(' '))+' '+c.replace(/\D/g,'')+' '+N(m)+' '+N(u),pr:(PRI[s]||0)+(oj.length?1.5:0)}});
+const CAT=s=>/^(Tecnologia|Telefonia)/.test(s)?'tec':/^Cooperativa|Cooperativo/.test(s)?'coop':/^(Junta comercial|Seguros|Órgão)/.test(s)?'org':'fin';
+D.forEach(d=>d.cat=CAT(d.s));
+const CATS=[['','Todos'],['fin','Bancos e financeiras'],['coop','Cooperativas de crédito'],['tec','Telefonia e tecnologia'],['org','Órgãos e outros']];
+let CA='';
 const $=i=>document.getElementById(i),q=$('ct_q'),out=$('ct_out'),nEl=$('ct_n');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fone=(d,t)=>{if(!t)return'';const tt=t.length>4?t.slice(0,-4)+'-'+t.slice(-4):t;if(/^(800|8000|300|3000|4020)$/.test(d))return(d.length===3?'0'+d:d)+' '+tt;return(d?'('+d+') ':'')+tt};
 const ender=o=>[o.e,o.x,o.b,o.p?'CEP '+o.p:'',o.m&&(o.m+(o.u?'/'+o.u:''))].filter(Boolean).join(', ');
 const site=w=>w?(/^https?:/.test(w)?w:'https://'+w):'';
 let L=[];
+const gEl=$('ct_g');
+const cnt=c=>D.filter(d=>!c||d.cat===c).length;
+gEl.innerHTML=CATS.map(([k,l])=>`<button type="button" class="chip${k===''?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');
+gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CA=b.dataset.c;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw();q.focus()});
 function draw(){
   const v=N(q.value).replace(/[.\-\/]/g,m=>m==='/'?' ':'').trim();
   const ws=v.split(/\s+/).filter(w=>w.length>0&&!['de','da','do','e','s.a','sa','ltda'].includes(w));
-  if(!ws.length||v.length<2){out.innerHTML='';nEl.textContent=D.length.toLocaleString('pt-BR')+' instituições na base.';return}
-  const M=D.filter(d=>ws.every(w=>d.h.includes(w)));
+  const B=D.filter(d=>!CA||d.cat===CA);let M;
+  if(!ws.length||v.length<2){
+    if(!CA||B.length>40){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+(CA?' neste grupo':' na base')+'. Comece a escrever o nome.';return}
+    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M;nEl.textContent=M.length+' instituições neste grupo.';render();return}
+  M=B.filter(d=>ws.every(w=>d.h.includes(w)));
   M.forEach(d=>{d.sc=ws.reduce((a,w)=>a+(d.al.includes(' '+w+' ')?7:d.nn.startsWith(w)?6:(new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(d.nn)?4:(d.nn.includes(w)?2:0))),0)+d.pr-d.nn.length/80});
   M.sort((a,b)=>b.sc-a.sc);L=M.slice(0,15);
-  nEl.textContent=M.length?(M.length>15?`${M.length} resultados; mostrando os 15 primeiros. Escreva mais para afinar.`:`${M.length} resultado${M.length>1?'s':''}.`):'Nenhuma instituição encontrada. Confira a grafia ou tente só uma palavra do nome.';
+  render0(M);
+}
+function render0(M){
+  nEl.textContent=M.length?(M.length>15?`${M.length} resultados; mostrando os 15 primeiros. Escreva mais para afinar.`:`${M.length} resultado${M.length>1?'s':''}.`):(CA?'Nada neste grupo. Experimente o filtro "Todos".':'Nenhuma instituição encontrada. Confira a grafia ou tente só uma palavra do nome.');
+  render();
+}
+function render(){
   out.innerHTML=L.map((o,i)=>{const f=o.tx||fone(o.d,o.t),st=site(o.w),en=ender(o);
 const ojh=o.oj.map(z=>`<a href="mailto:${esc(z[0])}">${esc(z[0])}</a>${z[1]?` <small>(${esc(z[1])})</small>`:''} <button type="button" class="ctc" data-cp="${esc(z[0])}">Copiar</button>`).join('<br>');
 const fonte=o.src==='T'?'Rede de Pesquisa Patrimonial (TST)':o.src==='BT'?'Banco Central e Rede de Pesquisa Patrimonial (TST)':'Banco Central';
