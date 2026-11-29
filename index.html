@@ -106,7 +106,7 @@ details.gl summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32
 .tabs a:hover{color:var(--hot)}
 .tabs a.on{color:var(--hot);border-bottom-color:var(--hot)}
 .tabs a:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
-.t2{font-size:clamp(28px,4vw,38px);font-weight:700;margin:0;letter-spacing:-.015em}
+.t2{font-size:clamp(24px,3vw,30px);font-weight:700;margin:0;letter-spacing:-.015em}
 .foot{background:var(--soft2);color:var(--soft);font-size:14px;margin-top:48px;border-top:1px solid var(--line)}.foot .wrap{padding-top:32px;padding-bottom:28px}.foot b{color:var(--ink)}
 .fgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:28px}
 .fgrid h4{margin:0 0 8px;font:700 14px "Public Sans",system-ui,sans-serif;color:var(--ink)}.fgrid p{margin:0 0 8px}
@@ -324,7 +324,11 @@ html,body{overflow-x:clip}
 @media(max-width:1000px){.hfull .tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.hfull .tools{grid-template-columns:minmax(0,1fr)}.hfull .tool{flex-direction:row}}
 .cad{font-size:14.5px;border-radius:10px;padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);background:var(--card)}.cad.no{border-left:4px solid #c4472b}.cad.ok{border-left:4px solid #2e8b57}
-.cltip{margin:-6px 0 14px;max-width:70ch}
+.cltip{margin:10px 0 0;max-width:70ch}
+.tab>.lead{font-size:15.5px;margin:6px 0 16px}
+.tpu{margin:22px 0 0!important;font-size:13.5px!important}
+textarea{font-size:16.5px!important;min-height:96px!important}
+.chips .chip{font-size:13.5px;padding:7px 12px;min-height:34px}
 </style>
 </head>
 <body>
@@ -358,14 +362,14 @@ html,body{overflow-x:clip}
 </section>
 <section id="tab-movimentos" class="tab" hidden>
   <h2 class="t2">Qual movimento lançar?</h2>
-  <p class="lead">Escreva, do seu jeito, o que você vai fazer no processo. A página indica o tipo de movimentação do Projudi conforme a Tabela Processual Unificada do CNJ e já sugere a descrição e o tipo de arquivo para copiar.</p>
-  <p class="tpu">Movimento e classe corretos alimentam a estatística do CNJ e do TJGO. As Tabelas Processuais Unificadas (<a href="https://www.cnj.jus.br/wp-content/uploads/2011/02/rescnj_46.pdf" target="_blank" rel="noopener">Resolução CNJ nº 46/2007</a>) padronizam a classificação em todo o Judiciário, e um lançamento errado distorce os números e a produtividade da serventia.</p>
+  <p class="lead">Descreva o que você vai fazer no processo. A página indica o movimento conforme a TPU do CNJ, com descrição e tipo de arquivo.</p>
   <form id="f" autocomplete="off">
     <label for="q" style="position:absolute;left:-9999px">O que você vai fazer?</label>
     <textarea id="q" placeholder="Ex.: o mandado de citação voltou negativo, o oficial não achou o réu"></textarea>
   </form>
   <div class="chips" id="chips"><span>Exemplos:</span></div>
   <section id="out" aria-live="polite"></section>
+  <p class="tpu">Movimento e classe corretos alimentam a estatística do CNJ e do TJGO. As Tabelas Processuais Unificadas (<a href="https://www.cnj.jus.br/wp-content/uploads/2011/02/rescnj_46.pdf" target="_blank" rel="noopener">Resolução CNJ nº 46/2007</a>) padronizam a classificação em todo o Judiciário, e um lançamento errado distorce os números e a produtividade da serventia.</p>
 
   <h2>Todos os movimentos</h2>
   <p class="lead" style="margin-bottom:0">Os 253 tipos disponíveis para a Secretaria no Projudi, agrupados por assunto. As petições das partes ficam em grupo próprio, porque o peticionamento eletrônico já as lança.</p>
@@ -446,13 +450,13 @@ html,body{overflow-x:clip}
 
 <section id="tab-classes" class="tab" hidden>
   <h2 class="t2">Qual é a classe correta?</h2>
-  <p class="lead">Cole um trecho da inicial, da decisão inicial ou do pedido de cumprimento de sentença, ou descreva o caso com suas palavras. A página indica a classe processual do Projudi, conforme a Tabela Processual Unificada do CNJ, e mostra as outras possíveis.</p>
-  <p class="tpu">Classe e movimento corretos alimentam a estatística do CNJ e do TJGO. As Tabelas Processuais Unificadas (<a href="https://www.cnj.jus.br/wp-content/uploads/2011/02/rescnj_46.pdf" target="_blank" rel="noopener">Resolução CNJ nº 46/2007</a>) padronizam a classificação em todo o Judiciário, e um lançamento errado distorce os números e a produtividade da serventia.</p>
-  <p class="small cltip">Para um resultado melhor, cole o relatório de uma decisão que descreva os pedidos, ou o pedido final da inicial. O nome que o advogado dá à ação nem sempre corresponde à classe: uma "reintegração de posse c/c cobrança" de bem locado, por exemplo, segue o procedimento comum. Quando o texto não for suficiente, a leitura dos pedidos decide, e a página é só um apoio.</p>
+  <p class="lead">Cole o pedido da inicial ou o relatório de uma decisão. A página indica a classe conforme a TPU do CNJ e mostra as outras possíveis.</p>
   <label for="cl_q" style="position:absolute;left:-9999px">Trecho do processo</label>
   <textarea id="cl_q" placeholder="Ex.: cumprimento de sentença de alimentos, pelo rito da prisão do art. 528 do CPC"></textarea>
   <div class="chips" id="cl_ex"><span>Exemplos:</span></div>
+  <p class="small cltip">O nome que o advogado dá à ação nem sempre corresponde à classe. Na dúvida, a leitura dos pedidos decide.</p>
   <section id="cl_out" aria-live="polite"></section>
+  <p class="tpu">Classe e movimento corretos alimentam a estatística do CNJ e do TJGO. As Tabelas Processuais Unificadas (<a href="https://www.cnj.jus.br/wp-content/uploads/2011/02/rescnj_46.pdf" target="_blank" rel="noopener">Resolução CNJ nº 46/2007</a>) padronizam a classificação em todo o Judiciário, e um lançamento errado distorce os números e a produtividade da serventia.</p>
   <p class="small">Fonte: classes disponíveis no Projudi do TJGO, com os códigos da <a href="https://www.cnj.jus.br/sgt/consulta_publica_classes.php" target="_blank" rel="noopener">consulta pública de classes do CNJ</a>. A sugestão é um ponto de partida: na dúvida, vale a leitura do pedido e a consulta à tabela.</p>
 </section>
 
@@ -614,7 +618,7 @@ html,body{overflow-x:clip}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 19h14.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 19h15.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
