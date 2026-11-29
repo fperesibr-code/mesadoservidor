@@ -523,7 +523,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 16h13.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 16h16.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1271,6 +1271,7 @@ const MK=r=>{const[c,n,s,e,x,b,p,m,u,d,t,em,w,oj,pt,nt,tx,src]=r;const nn=N(n);l
 const D=R.map(MK);
 const CAT=s=>/^(Tecnologia|Telefonia)/i.test(s)?'tec':/^Cooperativa|Cooperativo/i.test(s)?'coop':/^(Banco|Financeira|Instituição de Pagamento|Sociedade|Administradora|Agência de Fomento|Caixa|Companhia Hipotecária|Associação de Poupança|BNDES)/i.test(s)?'fin':'org';
 D.forEach(d=>d.cat=CAT(d.s));
+const GCAT=gr=>{const n=N(gr).trim();if(!n||/^orgaos e outros|^outros/.test(n))return'org';if(/^bancos e financeiras/.test(n))return'fin';if(/^cooperativas de credito/.test(n))return'coop';if(/^telefonia e tecnologia/.test(n))return'tec';return'g:'+gr.trim()};
 const CATS=[['','Todos'],['fin','Bancos e financeiras'],['coop','Cooperativas de crédito'],['tec','Telefonia e tecnologia'],['org','Órgãos e outros']];
 let CA='';
 const $=i=>document.getElementById(i),q=$('ct_q'),out=$('ct_out'),nEl=$('ct_n');
@@ -1281,7 +1282,9 @@ const site=w=>w?(/^https?:/.test(w)?w:'https://'+w):'';
 let L=[];
 const gEl=$('ct_g');
 const cnt=c=>D.filter(d=>!c||d.cat===c).length;
-gEl.innerHTML=CATS.map(([k,l])=>`<button type="button" class="chip${k===''?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');
+function chips(){const ex=[...new Set(D.map(d=>d.cat).filter(c=>c.startsWith('g:')))].sort((a,b)=>a.localeCompare(b,'pt'));const L2=CATS.slice(0,4).concat(ex.map(c=>[c,c.slice(2)]),CATS.slice(4));
+gEl.innerHTML=L2.map(([k,l])=>`<button type="button" class="chip${k===''?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');gEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===CA))}
+chips();
 gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CA=b.dataset.c;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw();q.focus()});
 function draw(){
   const v=N(q.value).replace(/[.\-\/]/g,m=>m==='/'?' ':'').trim();
@@ -1289,7 +1292,7 @@ function draw(){
   const B=D.filter(d=>!CA||d.cat===CA);let M;
   if(!ws.length||v.length<2){
     if(!CA||B.length>40){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+(CA?' neste grupo':' na base')+'. Comece a escrever o nome.';return}
-    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M;nEl.textContent=M.length+' instituições neste grupo.';render();return}
+    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M;nEl.textContent=M.length+(M.length===1?' instituição':' instituições')+' neste grupo.';render();return}
   M=B.filter(d=>ws.every(w=>d.h.includes(w)));
   M.forEach(d=>{d.sc=ws.reduce((a,w)=>a+(d.al.includes(' '+w+' ')?7:d.nn.startsWith(w)?6:(new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(d.nn)?4:(d.nn.includes(w)?2:0))),0)+d.pr-d.nn.length/80});
   M.sort((a,b)=>b.sc-a.sc);L=M.slice(0,15);
@@ -1325,16 +1328,16 @@ function fromSheet(txt){
     const nota=[ob&&!/[.!?]$/.test(ob)?ob+'.':ob,cf?'Conferido em '+cf+'.':''].filter(Boolean).join(' ');
     const pt=g(r,'Portal');
     const ap=a=>{if(oj.length){a.oj0=a.oj0||a.oj;a.ojp=(a.ojp||[]).concat(oj);const ps=a.ojp.map(z=>z[0]);a.oj=a.ojp.concat(a.oj0.filter(z=>!ps.includes(z[0])));a.h+=' '+N(ems.join(' '))}if(pt)a.pt=pt;if(nota&&!(a.nt||'').includes(nota))a.nt=[a.nt,nota].filter(Boolean).join(' ');if(!a.src.includes('P'))a.src+='P'};
-    if(cn.startsWith('@')){const dm=cn.toLowerCase();const al=D.filter(d=>d.src!=='P'&&d.em&&d.em.endsWith(dm));al.forEach(ap);const o=MK(['',nome,g(r,'Grupo'),'','','','','','','','','','',oj,pt,nota,g(r,'Telefone'),'P']);o.cat=CAT(o.s);D.push(o);k++;return}
+    if(cn.startsWith('@')){const dm=cn.toLowerCase();const al=D.filter(d=>d.src!=='P'&&d.em&&d.em.endsWith(dm));al.forEach(ap);const o=MK(['',nome,g(r,'Grupo'),'','','','','','','','','','',oj,pt,nota,g(r,'Telefone'),'P']);o.cat=GCAT(o.s);D.push(o);k++;return}
     let dc=dig(cn);if(dc)dc=dc.length<=8?dc.padStart(8,'0'):dc.padStart(14,'0');
     const alvo=dc&&D.find(d=>d.c&&d.src!=='P'&&dig(d.c).slice(0,8)===dc.slice(0,8));
     if(alvo){ap(alvo);k++;return}
     const o=MK([dc&&dc.length===14?dc.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5'):cn,nome+(setor?' ('+setor+')':''),g(r,'Grupo')||'Órgão público',g(r,'Endereço'),'','','',g(r,'Município'),g(r,'UF'),'','','','',oj,g(r,'Portal'),nota,g(r,'Telefone'),'P']);
-    o.cat=CAT(o.s);D.push(o);k++;
+    o.cat=GCAT(o.s);D.push(o);k++;
   });
   return k;
 }
-if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){gEl.querySelectorAll('button').forEach(b=>{const c=b.dataset.c;b.querySelector('small').textContent=cnt(c).toLocaleString('pt-BR')});draw()}}).catch(()=>{})}
+if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){chips();draw()}}).catch(()=>{})}
 q.addEventListener('input',draw);draw();
 })();
 
