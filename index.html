@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='#14305a'/><rect x='11' y='22' width='42' height='7' rx='3.5' fill='#fff'/><rect x='16' y='29' width='6' height='19' rx='3' fill='#fff'/><rect x='42' y='29' width='6' height='19' rx='3' fill='#fff'/><circle cx='32' cy='14.5' r='4.5' fill='#f0b23a'/></svg>">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='15' fill='#1a3d73'/><rect x='8' y='23' width='48' height='9' rx='4.5' fill='#ffffff'/><rect x='13' y='31' width='8.5' height='20' rx='4.25' fill='#ffffff'/><rect x='42.5' y='31' width='8.5' height='20' rx='4.25' fill='#ffffff'/><circle cx='32' cy='13.5' r='6.4' fill='#f0b23a'/></svg>">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <meta name="description" content="Ferramentas gratuitas para secretarias judiciais do TJGO: movimentos do Projudi, checklist da decisão, calculadora de prazos, certidão CACE, locomoções e contatos de instituições.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mesa do Servidor">
@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://mesadoservidor.com.br/">
 <meta property="og:title" content="Mesa do Servidor">
 <meta property="og:description" content="Ferramentas de apoio para secretarias judiciais: movimentos do Projudi, prazos, certidão CACE, locomoções e contatos. Sem login.">
-<meta property="og:image" content="https://mesadoservidor.com.br/og.png?v=1">
+<meta property="og:image" content="https://mesadoservidor.com.br/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Mesa do Servidor: ferramentas de apoio para secretarias judiciais">
@@ -282,7 +282,7 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
 body{background-color:var(--bg);background-image:radial-gradient(light-dark(rgba(20,48,90,.10),rgba(255,255,255,.055)) 1.1px,transparent 1.2px);background-size:22px 22px;background-attachment:fixed}
 .top{background:var(--navy)!important;border-bottom:0!important;box-shadow:inset 0 3px 0 var(--amb)}
 .top .brand{color:#fff}.top .brand b{color:#fff}.top .brand small{color:#c5d3e8}
-.top .brand svg>rect:first-child{fill:#22477f}
+
 #tab-inicio .hh{color:#fff;position:relative;padding-left:14px}
 #tab-inicio .hh::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--amb)}
 #tab-inicio .hsub{color:#c5d3e8}
@@ -308,11 +308,12 @@ html,body{overflow-x:clip}
 .hlabel{font-size:13px!important;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)!important;margin:0 0 10px!important;font-weight:700;padding:0!important}
 .hlabel::before{display:none!important}
 .tdh>span{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);font-weight:700}
+.top .brand svg{border-radius:9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.28)}
 </style>
 </head>
 <body>
 <header class="top"><div class="hd">
-  <a class="brand" href="#inicio" aria-label="Início"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#14305a"/><rect x="11" y="22" width="42" height="7" rx="3.5" fill="#fff"/><rect x="16" y="29" width="6" height="19" rx="3" fill="#fff"/><rect x="42" y="29" width="6" height="19" rx="3" fill="#fff"/><circle cx="32" cy="14.5" r="4.5" fill="#f0b23a"/></svg><span><b>Mesa do Servidor</b><small>Ferramentas de apoio para secretarias judiciais</small></span></a>
+  <a class="brand" href="#inicio" aria-label="Início"><svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1a3d73"/><rect x="8" y="23" width="48" height="9" rx="4.5" fill="#ffffff"/><rect x="13" y="31" width="8.5" height="20" rx="4.25" fill="#ffffff"/><rect x="42.5" y="31" width="8.5" height="20" rx="4.25" fill="#ffffff"/><circle cx="32" cy="13.5" r="6.4" fill="#f0b23a"/></svg><span><b>Mesa do Servidor</b><small>Ferramentas de apoio para secretarias judiciais</small></span></a>
 </div></header>
 <main class="wrap">
 <section id="tab-inicio" class="tab">
@@ -581,7 +582,7 @@ html,body{overflow-x:clip}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 29/11/2026, às 18h44.</p>
+  <p class="upd">Última atualização: 29/11/2026, às 18h52.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
