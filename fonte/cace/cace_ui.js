@@ -8,7 +8,7 @@ try{const a=localStorage.getItem("cace_ag");if(a)ST.ag=a}catch(e){}
 try{const c=JSON.parse(localStorage.getItem("cace_cab")||"null");if(c)ST.cab=Object.assign({},CAB0,c)}catch(e){}
 const keep=()=>({ag:ST.ag,cab:ST.cab});const restore=k=>{ST.ag=dig(ST.ag)?ST.ag:k.ag;ST.cab=k.cab};
 function drawCab(){const c=ST.cab;$("c_bras").checked=c.brasao!==false;$("c_serv").value=c.serv;$("c_tel").value=c.tel;$("c_cid").value=c.cidade;$("c_nome").value=c.nome;$("c_cargo").value=c.cargo;
-  document.querySelectorAll('input[name=fecho]').forEach(r=>r.checked=r.value===c.fecho);document.querySelectorAll('input[name=bloco]').forEach(r=>r.checked=r.value===(c.bloco||"vazio"));$("c_full").hidden=c.fecho!=="full"}
+  $("cabbox").querySelectorAll('input[name=fecho]').forEach(r=>r.checked=r.value===c.fecho);$("cabbox").querySelectorAll('input[name=bloco]').forEach(r=>r.checked=r.value===(c.bloco||"vazio"));$("c_full").hidden=c.fecho!=="full"}
 $("cabbox").addEventListener("input",e=>{const m={c_serv:"serv",c_tel:"tel",c_cid:"cidade",c_nome:"nome",c_cargo:"cargo"};const k=m[e.target.id];if(k)ST.cab[k]=e.target.value;if(e.target.id==="c_bras")ST.cab.brasao=e.target.checked;if(e.target.name==="bloco")ST.cab.bloco=e.target.value;if(e.target.name==="fecho"){ST.cab.fecho=e.target.value;$("c_full").hidden=ST.cab.fecho!=="full"}
   try{localStorage.setItem("cace_cab",JSON.stringify(ST.cab))}catch(x){}out()});
 function issuesHtml(list,okMsg){if(!list.length)return`<div class="ok">${okMsg}</div>`;
@@ -44,7 +44,7 @@ function out(){const iss=check(ST);const h=gen(ST);$("html").value=h;
   if(pvOn)preview(h)}
 function preview(h){const box=$("pv");box.hidden=false;let sh=box.shadowRoot||box.attachShadow({mode:"open"});
   const body=h.replace(/\$\{brasao\}/g,"[brasão]").replace(/\$\{serventia\.nome\}/g,"[nome da serventia]").replace(/\$\{serventia\.endereco\.telefone\}/g,"[telefone]").replace(/\$\{serventia\.comarca\}/g,"[comarca]").replace(/\$\{data\}/g,"[data]").replace(/\$\{usuario\.nome\}/g,"[seu nome]").replace(/\$\{usuario\.cargo\}/g,"[seu cargo]");
-  sh.innerHTML=`<style>:host{display:block;background:#fff;color:#000;border-radius:10px;padding:18px;overflow:auto;max-height:560px}table{max-width:100%!important;width:100%!important}</style>${body}`}
+  sh.innerHTML=`<style>:host{display:block}.pvfolha{display:block;background:#fff;color:#000;border-radius:10px;padding:18px;overflow:auto;max-height:560px;font-family:Verdana,system-ui,sans-serif}table{max-width:100%!important;width:100%!important}</style><div class="pvfolha">${body}</div>`}
 /* eventos */
 $("exs").addEventListener("input",e=>{const r=e.target.closest(".exr");if(!r)return;const i=+r.dataset.i,f=e.target.dataset.f;if(!f||f==="nodoc")return;ST.ex[i][f]=e.target.value;
   if(f==="doc"){const lab=e.target.previousElementSibling;if(lab)lab.innerHTML="CPF/CNPJ "+docBadge(e.target.value)}out()});
@@ -83,6 +83,6 @@ $("dochk").addEventListener("click",()=>{const raw=$("chkin").value;if(!raw.trim
     (!errs?`<p class="small">Se esta certidão foi devolvida mesmo assim, a causa provável está no lançamento: descrição diferente de PEDIDO CACE, tipo diferente de Certidão Expedida, ou falta da pendência PEDIDO CACE.</p>`:"");
   $("tofix").hidden=false});
 $("tofix").addEventListener("click",()=>{if(!LAST)return;const k=keep();ST=LAST;restore(k);ST.ex.forEach(e=>{if(!dig(e.doc)&&(e.mae||e.nasc))e.nodoc=true});setMode("gen");drawAll();$("m-gen").scrollIntoView({behavior:"smooth"})});
-function setMode(m){document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));$("m-gen").hidden=m!=="gen";$("m-chk").hidden=m!=="chk"}
-document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
+function setMode(m){$("cacemodo").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));$("m-gen").hidden=m!=="gen";$("m-chk").hidden=m!=="chk"}
+$("cacemodo").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
 drawAll();
