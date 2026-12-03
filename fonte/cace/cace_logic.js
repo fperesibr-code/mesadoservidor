@@ -166,13 +166,14 @@ function check(st){const iss=[];const c=Object.assign({},CAB0,st.cab||{});
 function fromDecision(txt,st){st=st||blank();const t=txt.replace(/\s+/g," ");const n=nrmC(t);const got=[];
   const docs=[];const reD=/(?:([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú0-9.&' ]{3,80}?)\s*[,(–-]?\s*(?:inscrit[oa] no |portador[a]? do )?)?(?:CPF\/CNPJ|CPF|CNPJ)(?:\/MF)?\s*(?:n[º°.]?\s*|sob o n[º°.]?\s*)?:?\s*(\d{2,3}\.?\d{3}\.?\d{3}[\/-]?\d{0,4}-?\d{2})/g;let m;
   while((m=reD.exec(t))){const d=dig(m[2]);if(docs.some(x=>dig(x.doc)===d))continue;let nm=(m[1]||"").replace(/^.*\b(executad[oa]s?|devedor[a]?|ré|réu|requerid[oa])\s+/i,"").replace(/[,\s]+$/,"").trim();if(nm.split(" ").length>8)nm=nm.split(" ").slice(-6).join(" ");docs.push({nome:nm,doc:fmtDoc(d),mae:"",pai:"",nasc:"",valor:""})}
-  if(docs.length){st.ex=docs;got.push(docs.length+" CPF/CNPJ")}
+  // os dados do executado nunca sao preenchidos pela ferramenta: nome, CPF/CNPJ
+  // e valor sao sempre digitados e conferidos nos autos por quem assina
+  if(docs.length)got.push(docs.length+" CPF/CNPJ no texto (digite os dados do executado à mão)");
   const sent=t.split(/(?<=[.;])\s+/);const has=(s,re)=>re.test(nrmC(s));
   const SY={SISBAJUD:/sisbajud|bacenjud|bacen\b/,RENAJUD:/renajud/,INFOJUD:/infojud/,SERASAJUD:/serasajud|serasa/,CNIB:/cnib|central nacional de indisponibilidade/,INFOSEG:/infoseg/,CRCJUD:/crc ?jud|\bcrc\b/,"PENHORA ONLINE-ONR":/\bonr\b|penhora online de imov|sistema de registro eletronico de imov|\bsrei\b/,PREVJUD:/prevjud|cnis/,SNIPER:/sniper/,SIDAGO:/sidago/};
   const set=(k,j)=>{const y=st.sys[k];y.on=true;if(j&&!y.o.includes(j))y.o.push(j)};
   if(/bloqueio|penhora (on ?line|eletronica)|constricao de (valores|ativos)|teimosinha|indisponibilidade de (valores|ativos financeiros)/.test(n)&&/sisbajud|bacenjud|on ?line|teimosinha|ativos financeiros/.test(n)){st.bloq=true;got.push("bloqueio Sisbajud");
-    const vs=[...t.matchAll(/R\$\s?([\d.]+,\d{2})/g)].map(x=>x[1]);if(vs.length){const v=vs.sort((a,b)=>parseFloat(b.replace(/\./g,"").replace(",","."))-parseFloat(a.replace(/\./g,"").replace(",",".")))[0];st.ex.forEach(e=>e.valor=fmtVal(v));got.push("valor R$ "+fmtVal(v))}
-    const tm=n.match(/teimosinha[^.]{0,80}?(\d{1,3})\s*(?:\(\w+\)\s*)?dias|(\d{1,3})\s*(?:\(\w+\)\s*)?dias[^.]{0,60}teimosinha|reiteracao automatica[^.]{0,80}?(\d{1,3})\s*dias/);if(tm){st.teim=tm[1]||tm[2]||tm[3];got.push("teimosinha "+st.teim+" dias")}}
+        const tm=n.match(/teimosinha[^.]{0,80}?(\d{1,3})\s*(?:\(\w+\)\s*)?dias|(\d{1,3})\s*(?:\(\w+\)\s*)?dias[^.]{0,60}teimosinha|reiteracao automatica[^.]{0,80}?(\d{1,3})\s*dias/);if(tm){st.teim=tm[1]||tm[2]||tm[3];got.push("teimosinha "+st.teim+" dias")}}
   sent.forEach(s=>{const ns=nrmC(s);const ks=Object.keys(SY).filter(k=>SY[k].test(ns));if(!ks.length)return;
     ks.forEach(k=>{if(k==="SISBAJUD"&&!/endereco|saldo|agencias|contas|sigilo|extrato/.test(ns))return;st.sys[k].on=true;
       if(/endereco/.test(ns)&&["SISBAJUD","RENAJUD","INFOJUD","SERASAJUD","INFOSEG","PREVJUD","SNIPER"].includes(k))set(k,1);

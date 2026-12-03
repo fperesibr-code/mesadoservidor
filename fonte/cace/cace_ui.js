@@ -67,7 +67,7 @@ $("syss").addEventListener("input",e=>{const t=e.target;
   if(t.dataset.obs!==undefined){ST.sys[t.dataset.obs].obs=t.value;out()}
   if(t.dataset.bl!==undefined){const y=ST.sys[t.dataset.bl],j=+t.dataset.j,k=+t.dataset.k;y.bl[j]=y.bl[j]||[];y.bl[j][k]=t.value;out()}});
 $("dodec").addEventListener("click",()=>{const t=$("decin").value.trim();if(!t)return;const k=keep();const r=fromDecision(t,blank());ST=r.st;restore(k);
-  $("decout").innerHTML=r.got.length?"Encontrado: "+E2(r.got.join("; "))+". <b>Confira cada campo abaixo antes de copiar.</b>":"Não identifiquei sistemas nem CPF/CNPJ no texto. Preencha manualmente.";drawAll()});
+  $("decout").innerHTML=r.got.length?"Encontrado: "+E2(r.got.join("; "))+". <b>Nome, CPF/CNPJ e valor do bloqueio nunca são preenchidos a partir da decisão: digite cada um conferindo nos autos.</b>":"Não identifiquei sistemas no texto. Preencha manualmente.";drawAll()});
 $("cphtml").addEventListener("click",()=>copy($("html").value));
 $("pvbtn").addEventListener("click",()=>{pvOn=!pvOn;$("pvbtn").textContent=pvOn?"Esconder prévia":"Ver como vai ficar";if(pvOn)preview($("html").value);else $("pv").hidden=true});
 $("clr").addEventListener("click",()=>{const k=keep();ST=blank();restore(k);$("decin").value="";$("decout").textContent="";drawAll()});
