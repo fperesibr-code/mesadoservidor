@@ -20,8 +20,9 @@ async function pega(url, opts) {
       const r = await fetch(url, opts);
       if (r.ok) return await r.text();
       ult = new Error('HTTP ' + r.status);
+      if (r.status === 429) await dorme(8000 * (i + 1));   // o SGT limita o ritmo
     } catch (e) { ult = e; }
-    await dorme(1200 * (i + 1));
+    await dorme(1500 * (i + 1));
   }
   throw ult;
 }
@@ -97,7 +98,7 @@ async function gravar() {
       if (c.gloss) ok++; else { semGloss++; }
       if (!achou) semGloss++;
     } catch (e) { erro++; console.log(`  falhou ${c.cnj} ${c.path[c.path.length - 1]}: ${e.message}`); }
-    await dorme(150);
+    await dorme(260);
   }
   fs.writeFileSync(arq, JSON.stringify(L, null, 1) + '\n');
   console.log(`classes: ${L.length} · com glossário: ${ok} · sem: ${semGloss} · falharam: ${erro}`);
