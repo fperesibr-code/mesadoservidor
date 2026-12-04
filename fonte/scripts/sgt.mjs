@@ -77,4 +77,15 @@ async function gravar() {
   if (!achou) { console.error('::error::nenhum glossário veio; conferir o formato da resposta'); process.exit(1); }
 }
 
-await (modo === 'gravar' ? gravar() : explorar());
+/* ---------- espiar: uma classe só, com a resposta crua ---------- */
+async function espiar() {
+  const w = await pega(WSDL);
+  const ns = (w.match(/targetNamespace="([^"]+)"/) || [])[1];
+  for (const tipo of ['C', 'c', 'classe', 'K']) {
+    const r = await soap(ns, 'getArrayDetalhesItemPublicoWS', { seqItem: '436', tipoItem: tipo });
+    console.log(`--- tipoItem=${tipo} ---`);
+    console.log(r.replace(/></g, '>\n<').slice(0, 2200));
+  }
+}
+
+await (modo === 'gravar' ? gravar() : modo === 'espiar' ? espiar() : explorar());
