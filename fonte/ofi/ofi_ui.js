@@ -2,7 +2,7 @@
 // Regras: buscar elementos só por id (a ferramenta também roda dentro de outras páginas).
 (function(){
 const $=id=>document.getElementById(id);
-if(!$("tab-expedientes"))return;
+if(!$("ex_root"))return;
 const KEY="mesa_ofi_cfg";
 const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
@@ -29,7 +29,7 @@ function pintaProc(src){
   $("ex_p_src").textContent=src?"Autos, classe e partes copiados do texto colado (bloco das partes do Projudi). Confira antes de gerar; tudo pode ser editado.":"";
   $("ex_forca").hidden=!P.forca;marcaMov()}
 function marcaMov(){$("ex_p_mov").classList.toggle("ex-need",!String(P.mov||"").trim())}
-document.querySelectorAll("#tab-expedientes [data-p]").forEach(el=>el.addEventListener("input",()=>{
+document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("input",()=>{
   const k=el.dataset.p;P[k]=k==="ativo"||k==="passivo"?el.value.split("\n"):el.value;if(k==="mov")marcaMov();
   CARDS.forEach(c=>{if(k==="autos"&&!c._nomeEditado)c.arquivo=ofiNomeArquivo(c.dest,P.autos);if(k==="mov"&&!c._anexoEditado)c.anexo="";atualiza(c)})}));
 

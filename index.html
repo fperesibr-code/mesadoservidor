@@ -629,35 +629,36 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
   </div>
 </section>
 
-<style>
-#tab-expedientes .ex-pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-#tab-expedientes .ex-sec{font:700 12px "Public Sans",system-ui,sans-serif;letter-spacing:.06em;color:var(--soft);text-transform:uppercase;margin:26px 0 8px}
-#tab-expedientes .ex-src{font-size:12px;font-weight:500;color:var(--soft);margin-left:6px}
-#tab-expedientes .ex-req{color:var(--hot);font-weight:600;margin-left:4px}
-#tab-expedientes .ex-need{border-color:var(--hot)!important;background:var(--tint)!important}
-#tab-expedientes .ex-of{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
-#tab-expedientes .ex-of>header{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
-#tab-expedientes .ex-n{flex:0 0 auto;width:28px;height:28px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:700;font-size:14px}
-#tab-expedientes .ex-of>header b{flex:1 1 0;min-width:0;font-size:16px;line-height:1.3}
-#tab-expedientes .ex-st{font-size:13px;font-weight:600;white-space:nowrap;color:var(--soft)}
-#tab-expedientes .ex-st[data-ok="1"]{color:var(--hot)}
-#tab-expedientes .ex-bd{padding:4px 18px 18px}
-#tab-expedientes .ex-info{border-left:4px solid var(--line);background:var(--soft2);border-radius:8px;padding:10px 12px;font-size:14px;margin:14px 0 0}
-#tab-expedientes .ex-pz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-#tab-expedientes .ex-pz input{width:84px;font-weight:700;font-size:18px;text-align:center}
-#tab-expedientes .ex-pz select{width:auto}
-#tab-expedientes .ex-pz span{font-size:13px;color:var(--soft)}
-#tab-expedientes .ex-fn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
-#tab-expedientes .ex-fn>div{flex:1 1 280px}
-#tab-expedientes .ex-miss{color:#9b0040;font-size:14px;margin:10px 0 0}
-#tab-expedientes select.in{appearance:auto}
-#tab-expedientes .ex-g4{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 12px}
-#tab-expedientes .ex-x{background:none;border:0;color:var(--soft);font:600 13px "Public Sans",system-ui,sans-serif;cursor:pointer;min-height:32px;padding:0 4px}
-#tab-expedientes .ex-x:hover{color:#9b0040}
-@media (prefers-color-scheme:dark){#tab-expedientes .ex-miss{color:#ff8fb6}}
-@media (max-width:640px){#tab-expedientes .ex-pr,#tab-expedientes .ex-g4{grid-template-columns:1fr}#tab-expedientes .ex-of>header{flex-wrap:wrap}#tab-expedientes .ex-st{width:100%;margin-left:38px}}
-</style>
 <section id="tab-expedientes" class="tab" hidden>
+<style>
+#ex_root .ex-pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+#ex_root .ex-sec{font:700 12px "Public Sans",system-ui,sans-serif;letter-spacing:.06em;color:var(--soft);text-transform:uppercase;margin:26px 0 8px}
+#ex_root .ex-src{font-size:12px;font-weight:500;color:var(--soft);margin-left:6px}
+#ex_root .ex-req{color:var(--hot);font-weight:600;margin-left:4px}
+#ex_root .ex-need{border-color:var(--hot)!important;background:var(--tint)!important}
+#ex_root .ex-of{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+#ex_root .ex-of>header{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+#ex_root .ex-n{flex:0 0 auto;width:28px;height:28px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:700;font-size:14px}
+#ex_root .ex-of>header b{flex:1 1 0;min-width:0;font-size:16px;line-height:1.3}
+#ex_root .ex-st{font-size:13px;font-weight:600;white-space:nowrap;color:var(--soft)}
+#ex_root .ex-st[data-ok="1"]{color:var(--hot)}
+#ex_root .ex-bd{padding:4px 18px 18px}
+#ex_root .ex-info{border-left:4px solid var(--line);background:var(--soft2);border-radius:8px;padding:10px 12px;font-size:14px;margin:14px 0 0}
+#ex_root .ex-pz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+#ex_root .ex-pz input{width:84px;font-weight:700;font-size:18px;text-align:center}
+#ex_root .ex-pz select{width:auto}
+#ex_root .ex-pz span{font-size:13px;color:var(--soft)}
+#ex_root .ex-fn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+#ex_root .ex-fn>div{flex:1 1 280px}
+#ex_root .ex-miss{color:#9b0040;font-size:14px;margin:10px 0 0}
+#ex_root select.in{appearance:auto}
+#ex_root .ex-g4{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 12px}
+#ex_root .ex-x{background:none;border:0;color:var(--soft);font:600 13px "Public Sans",system-ui,sans-serif;cursor:pointer;min-height:32px;padding:0 4px}
+#ex_root .ex-x:hover{color:#9b0040}
+@media (prefers-color-scheme:dark){#ex_root .ex-miss{color:#ff8fb6}}
+@media (max-width:640px){#ex_root .ex-pr,#ex_root .ex-g4{grid-template-columns:1fr}#ex_root .ex-of>header{flex-wrap:wrap}#ex_root .ex-st{width:100%;margin-left:38px}}
+</style>
+<div id="ex_root">
   <h2 class="t2">Gerador de expedientes</h2>
   <p class="lead">Cole a decisão e monte o ofício em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
 
@@ -721,6 +722,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
     </ul>
     <p class="small">Texto impessoal, sem "Vossa Senhoria": o Decreto nº 9.758/2019 veda as formas de tratamento na comunicação com agentes públicos federais, e o mesmo ofício serve a qualquer destinatário. Aviso do Disque 100 conforme o art. 2º da Recomendação CNJ nº 111/2021.</p>
   </div>
+</div>
 </section>
 
 </main>
@@ -736,7 +738,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 04/12/2026, às 15h05.</p>
+  <p class="upd">Última atualização: 04/12/2026, às 15h06.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1427,7 +1429,7 @@ function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=
 // Regras: buscar elementos só por id (a ferramenta também roda dentro de outras páginas).
 (function(){
 const $=id=>document.getElementById(id);
-if(!$("tab-expedientes"))return;
+if(!$("ex_root"))return;
 const KEY="mesa_ofi_cfg";
 const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
@@ -1454,7 +1456,7 @@ function pintaProc(src){
   $("ex_p_src").textContent=src?"Autos, classe e partes copiados do texto colado (bloco das partes do Projudi). Confira antes de gerar; tudo pode ser editado.":"";
   $("ex_forca").hidden=!P.forca;marcaMov()}
 function marcaMov(){$("ex_p_mov").classList.toggle("ex-need",!String(P.mov||"").trim())}
-document.querySelectorAll("#tab-expedientes [data-p]").forEach(el=>el.addEventListener("input",()=>{
+document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("input",()=>{
   const k=el.dataset.p;P[k]=k==="ativo"||k==="passivo"?el.value.split("\n"):el.value;if(k==="mov")marcaMov();
   CARDS.forEach(c=>{if(k==="autos"&&!c._nomeEditado)c.arquivo=ofiNomeArquivo(c.dest,P.autos);if(k==="mov"&&!c._anexoEditado)c.anexo="";atualiza(c)})}));
 
