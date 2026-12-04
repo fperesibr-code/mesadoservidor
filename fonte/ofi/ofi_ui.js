@@ -15,9 +15,24 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 function salvaCfg(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
 function resumoCfg(){const s=[cfg.comarca,(cfg.vara||"").split(" - ")[0]].filter(Boolean).join(" · ");
   $("ex_cfgsum").textContent=s?s+" · salvo neste navegador":"preencha uma vez; fica salvo neste navegador"}
+// Gancho para quem embute a ferramenta (o app de uma unidade): window.MESA_OFI = {padrao:{campo:valor},
+// assinantes:[{nome,cargo}], eu:"nome"}. O padrão só preenche campo vazio; o site público não define nada disso.
+const EXT=(window.MESA_OFI&&typeof window.MESA_OFI==="object")?window.MESA_OFI:null;
+if(EXT&&EXT.padrao){let mud=0;CFG_CAMPOS.forEach(k=>{const v=EXT.padrao[k];if(v&&!String(cfg[k]||"").trim()){cfg[k]=v;mud=1}});if(mud)salvaCfg()}
+const ASS=EXT&&Array.isArray(EXT.assinantes)?EXT.assinantes.filter(p=>p&&p.nome):[];
+if(ASS.length&&!String(cfg.nome||"").trim()){const eu=ASS.find(p=>p.nome===EXT.eu)||null;if(eu){cfg.nome=eu.nome;cfg.cargo=eu.cargo||cfg.cargo||"";salvaCfg()}}
 CFG_CAMPOS.forEach(k=>{const el=$("ex_c_"+k);if(cfg[k]!=null)el.value=cfg[k];
   el.addEventListener("input",()=>{cfg[k]=el.value;salvaCfg();resumoCfg();CARDS.forEach(atualiza)})});
 if(!cfg.magCargo)cfg.magCargo=$("ex_c_magCargo").value;
+if(ASS.length){const inp=$("ex_c_nome"),sel=document.createElement("select");sel.className="in";sel.id="ex_c_quem";
+  ASS.forEach((p,i)=>sel.add(new Option(p.nome+(p.cargo?" · "+p.cargo:""),String(i))));sel.add(new Option("Outra pessoa…","outra"));
+  const i0=ASS.findIndex(p=>p.nome===cfg.nome);sel.value=i0>=0?String(i0):(cfg.nome?"outra":"0");
+  inp.parentNode.insertBefore(sel,inp);inp.style.marginTop="8px";inp.hidden=sel.value!=="outra";
+  const lb=inp.parentNode.querySelector("label");if(lb)lb.htmlFor="ex_c_quem";
+  if(sel.value!=="outra"&&!cfg.nome){const p=ASS[0];cfg.nome=p.nome;cfg.cargo=p.cargo||"";$("ex_c_nome").value=cfg.nome;$("ex_c_cargo").value=cfg.cargo;salvaCfg()}
+  sel.addEventListener("change",()=>{if(sel.value==="outra"){inp.hidden=false;inp.value="";cfg.nome="";inp.focus()}
+    else{const p=ASS[+sel.value];inp.hidden=true;cfg.nome=p.nome;inp.value=p.nome;if(p.cargo){cfg.cargo=p.cargo;$("ex_c_cargo").value=p.cargo}}
+    salvaCfg();CARDS.forEach(atualiza)})}
 resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
 
 /* ----- processo ----- */
