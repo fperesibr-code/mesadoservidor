@@ -49,8 +49,9 @@
     </div>
     <div class="ex-pr">
       <div><label class="fl" for="ex_c_nome">Quem assina</label><input class="in" id="ex_c_nome" data-c="nome"></div>
-      <div><label class="fl" for="ex_c_cargo">Cargo</label><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="ex.: Analista Judiciário"></div>
+      <div><label class="fl" for="ex_c_cargosel">Cargo</label><select class="in" id="ex_c_cargosel"><option value="">Escolha o cargo</option><option>Gestor de Escrivania</option><option>Analista Judiciário</option><option>Assistente de Secretaria</option><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Assessor de Juiz</option><option>Assessora de Juiz</option><option value="outro">Outro…</option></select><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="Digite o cargo" style="margin-top:8px" hidden></div>
     </div>
+    <p class="small" id="ex_c_juiznota" hidden>Com o cargo de Juiz ou Juíza de Direito, assina quem está indicado em "Por ordem", e o ofício sai sem a fórmula "por ordem".</p>
     <p class="small">O canal para resposta sai em todo ofício, ao lado do prazo. Use o e-mail institucional da serventia, nunca um e-mail pessoal.</p>
   </details>
 

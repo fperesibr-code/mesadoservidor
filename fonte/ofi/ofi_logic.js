@@ -198,6 +198,8 @@ function docPdfAjustado(o){
 // Ofício: monta a lista de blocos a partir dos campos do formulário.
 // O anexo leva a assinatura junto (junto:36): assinatura sozinha na página, não.
 function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
+  // quando o próprio magistrado assina (cargo Juiz/Juíza de Direito), sai sem a fórmula "por ordem"
+  const juizAssina=/^ju[íi]za?\s+de\s+direito$/i.test(String(c.cargo||"").trim());
   const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=+f.prazo||0;
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
   const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
@@ -207,11 +209,11 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
     {t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
     {t:"dest",nome:f.dest,envio},
     {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||"Cumprimento de decisão judicial"},
-    {t:"par",texto:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
+    {t:"par",texto:juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
     {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
     ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
     prazoTxt?{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}:{t:"espaco",mm:0},
     {t:"par",texto:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
     {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
-    {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
+    {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}

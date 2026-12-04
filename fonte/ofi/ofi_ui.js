@@ -20,20 +20,30 @@ function resumoCfg(){const s=[cfg.comarca,(cfg.vara||"").split(" - ")[0]].filter
 const EXT=(window.MESA_OFI&&typeof window.MESA_OFI==="object")?window.MESA_OFI:null;
 if(EXT&&EXT.padrao){let mud=0;CFG_CAMPOS.forEach(k=>{const v=EXT.padrao[k];if(v&&!String(cfg[k]||"").trim()){cfg[k]=v;mud=1}});if(mud)salvaCfg()}
 const ASS=EXT&&Array.isArray(EXT.assinantes)?EXT.assinantes.filter(p=>p&&p.nome):[];
-if(ASS.length&&!String(cfg.nome||"").trim()){const eu=ASS.find(p=>p.nome===EXT.eu)||null;if(eu){cfg.nome=eu.nome;cfg.cargo=eu.cargo||cfg.cargo||"";salvaCfg()}}
+if(ASS.length&&!String(cfg.nome||"").trim()){const eu=ASS.find(p=>p.nome===EXT.eu)||null;if(eu){cfg.nome=eu.nome;salvaCfg()}}
 CFG_CAMPOS.forEach(k=>{const el=$("ex_c_"+k);if(cfg[k]!=null)el.value=cfg[k];
   el.addEventListener("input",()=>{cfg[k]=el.value;salvaCfg();resumoCfg();CARDS.forEach(atualiza)})});
 if(!cfg.magCargo)cfg.magCargo=$("ex_c_magCargo").value;
+// Cargo de quem assina: lista fechada, com "Outro…" para digitar. Juiz(a) de Direito muda o texto do ofício.
+const csel=$("ex_c_cargosel"),cinp=$("ex_c_cargo");
+const ehJuiz=c=>/^ju[íi]za?\s+de\s+direito$/i.test(String(c||"").trim());
+let cargoOutro=false;
+function pintaCargo(){const v=String(cfg.cargo||"").trim(),op=[...csel.options].find(o=>o.value&&o.value!=="outro"&&o.value===v);
+  csel.value=op?v:(v||cargoOutro?"outro":"");cinp.hidden=csel.value!=="outro";if(!cinp.hidden)cinp.value=v;
+  const j=ehJuiz(v);$("ex_c_juiznota").hidden=!j;const q=$("ex_c_quem");if(q)q.disabled=j;$("ex_c_nome").disabled=j}
+csel.addEventListener("change",()=>{cargoOutro=csel.value==="outro";if(cargoOutro){cfg.cargo="";cinp.hidden=false;cinp.value="";cinp.focus()}else{cfg.cargo=csel.value;cinp.hidden=true}
+  salvaCfg();pintaCargo();CARDS.forEach(atualiza)});
+pintaCargo();
 if(ASS.length){const inp=$("ex_c_nome"),sel=document.createElement("select");sel.className="in";sel.id="ex_c_quem";
-  ASS.forEach((p,i)=>sel.add(new Option(p.nome+(p.cargo?" · "+p.cargo:""),String(i))));sel.add(new Option("Outra pessoa…","outra"));
+  ASS.forEach((p,i)=>sel.add(new Option(p.nome,String(i))));sel.add(new Option("Outra pessoa…","outra"));
   const i0=ASS.findIndex(p=>p.nome===cfg.nome);sel.value=i0>=0?String(i0):(cfg.nome?"outra":"0");
   inp.parentNode.insertBefore(sel,inp);inp.style.marginTop="8px";inp.hidden=sel.value!=="outra";
   const lb=inp.parentNode.querySelector("label");if(lb)lb.htmlFor="ex_c_quem";
-  if(sel.value!=="outra"&&!cfg.nome){const p=ASS[0];cfg.nome=p.nome;cfg.cargo=p.cargo||"";$("ex_c_nome").value=cfg.nome;$("ex_c_cargo").value=cfg.cargo;salvaCfg()}
+  if(sel.value!=="outra"&&!cfg.nome){cfg.nome=ASS[0].nome;$("ex_c_nome").value=cfg.nome;salvaCfg()}
   sel.addEventListener("change",()=>{if(sel.value==="outra"){inp.hidden=false;inp.value="";cfg.nome="";inp.focus()}
-    else{const p=ASS[+sel.value];inp.hidden=true;cfg.nome=p.nome;inp.value=p.nome;if(p.cargo){cfg.cargo=p.cargo;$("ex_c_cargo").value=p.cargo}}
+    else{const p=ASS[+sel.value];inp.hidden=true;cfg.nome=p.nome;inp.value=p.nome}
     salvaCfg();CARDS.forEach(atualiza)})}
-resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
+pintaCargo();resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
 
 /* ----- processo ----- */
 function pintaProc(src){
@@ -72,7 +82,7 @@ function cardHtml(c,i){
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!String(cfg.email||"").trim())f.push("canal para resposta (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
-  if(!cfg.nome||!cfg.cargo)f.push("quem assina e cargo (Dados da serventia)");
+  if(!String(cfg.cargo||"").trim())f.push("cargo de quem assina (Dados da serventia)");else if(!/^ju[íi]za?\s+de\s+direito$/i.test(cfg.cargo.trim())&&!String(cfg.nome||"").trim())f.push("quem assina (Dados da serventia)");
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
   if(!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
   if(!c.prov.trim())f.push("providência");if(!(+c.prazo>0))f.push("prazo");return f}

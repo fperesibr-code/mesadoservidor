@@ -680,8 +680,9 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
     </div>
     <div class="ex-pr">
       <div><label class="fl" for="ex_c_nome">Quem assina</label><input class="in" id="ex_c_nome" data-c="nome"></div>
-      <div><label class="fl" for="ex_c_cargo">Cargo</label><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="ex.: Analista Judiciário"></div>
+      <div><label class="fl" for="ex_c_cargosel">Cargo</label><select class="in" id="ex_c_cargosel"><option value="">Escolha o cargo</option><option>Gestor de Escrivania</option><option>Analista Judiciário</option><option>Assistente de Secretaria</option><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Assessor de Juiz</option><option>Assessora de Juiz</option><option value="outro">Outro…</option></select><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="Digite o cargo" style="margin-top:8px" hidden></div>
     </div>
+    <p class="small" id="ex_c_juiznota" hidden>Com o cargo de Juiz ou Juíza de Direito, assina quem está indicado em "Por ordem", e o ofício sai sem a fórmula "por ordem".</p>
     <p class="small">O canal para resposta sai em todo ofício, ao lado do prazo. Use o e-mail institucional da serventia, nunca um e-mail pessoal.</p>
   </details>
 
@@ -738,7 +739,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 04/12/2026, às 15h15.</p>
+  <p class="upd">Última atualização: 04/12/2026, às 15h24.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1407,6 +1408,8 @@ function docPdfAjustado(o){
 // Ofício: monta a lista de blocos a partir dos campos do formulário.
 // O anexo leva a assinatura junto (junto:36): assinatura sozinha na página, não.
 function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
+  // quando o próprio magistrado assina (cargo Juiz/Juíza de Direito), sai sem a fórmula "por ordem"
+  const juizAssina=/^ju[íi]za?\s+de\s+direito$/i.test(String(c.cargo||"").trim());
   const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=+f.prazo||0;
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
   const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
@@ -1416,13 +1419,13 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
     {t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
     {t:"dest",nome:f.dest,envio},
     {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||"Cumprimento de decisão judicial"},
-    {t:"par",texto:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
+    {t:"par",texto:juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
     {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
     ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
     prazoTxt?{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}:{t:"espaco",mm:0},
     {t:"par",texto:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
     {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
-    {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
+    {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}
 
 // Gerador de expedientes: interface do ofício.
@@ -1447,20 +1450,30 @@ function resumoCfg(){const s=[cfg.comarca,(cfg.vara||"").split(" - ")[0]].filter
 const EXT=(window.MESA_OFI&&typeof window.MESA_OFI==="object")?window.MESA_OFI:null;
 if(EXT&&EXT.padrao){let mud=0;CFG_CAMPOS.forEach(k=>{const v=EXT.padrao[k];if(v&&!String(cfg[k]||"").trim()){cfg[k]=v;mud=1}});if(mud)salvaCfg()}
 const ASS=EXT&&Array.isArray(EXT.assinantes)?EXT.assinantes.filter(p=>p&&p.nome):[];
-if(ASS.length&&!String(cfg.nome||"").trim()){const eu=ASS.find(p=>p.nome===EXT.eu)||null;if(eu){cfg.nome=eu.nome;cfg.cargo=eu.cargo||cfg.cargo||"";salvaCfg()}}
+if(ASS.length&&!String(cfg.nome||"").trim()){const eu=ASS.find(p=>p.nome===EXT.eu)||null;if(eu){cfg.nome=eu.nome;salvaCfg()}}
 CFG_CAMPOS.forEach(k=>{const el=$("ex_c_"+k);if(cfg[k]!=null)el.value=cfg[k];
   el.addEventListener("input",()=>{cfg[k]=el.value;salvaCfg();resumoCfg();CARDS.forEach(atualiza)})});
 if(!cfg.magCargo)cfg.magCargo=$("ex_c_magCargo").value;
+// Cargo de quem assina: lista fechada, com "Outro…" para digitar. Juiz(a) de Direito muda o texto do ofício.
+const csel=$("ex_c_cargosel"),cinp=$("ex_c_cargo");
+const ehJuiz=c=>/^ju[íi]za?\s+de\s+direito$/i.test(String(c||"").trim());
+let cargoOutro=false;
+function pintaCargo(){const v=String(cfg.cargo||"").trim(),op=[...csel.options].find(o=>o.value&&o.value!=="outro"&&o.value===v);
+  csel.value=op?v:(v||cargoOutro?"outro":"");cinp.hidden=csel.value!=="outro";if(!cinp.hidden)cinp.value=v;
+  const j=ehJuiz(v);$("ex_c_juiznota").hidden=!j;const q=$("ex_c_quem");if(q)q.disabled=j;$("ex_c_nome").disabled=j}
+csel.addEventListener("change",()=>{cargoOutro=csel.value==="outro";if(cargoOutro){cfg.cargo="";cinp.hidden=false;cinp.value="";cinp.focus()}else{cfg.cargo=csel.value;cinp.hidden=true}
+  salvaCfg();pintaCargo();CARDS.forEach(atualiza)});
+pintaCargo();
 if(ASS.length){const inp=$("ex_c_nome"),sel=document.createElement("select");sel.className="in";sel.id="ex_c_quem";
-  ASS.forEach((p,i)=>sel.add(new Option(p.nome+(p.cargo?" · "+p.cargo:""),String(i))));sel.add(new Option("Outra pessoa…","outra"));
+  ASS.forEach((p,i)=>sel.add(new Option(p.nome,String(i))));sel.add(new Option("Outra pessoa…","outra"));
   const i0=ASS.findIndex(p=>p.nome===cfg.nome);sel.value=i0>=0?String(i0):(cfg.nome?"outra":"0");
   inp.parentNode.insertBefore(sel,inp);inp.style.marginTop="8px";inp.hidden=sel.value!=="outra";
   const lb=inp.parentNode.querySelector("label");if(lb)lb.htmlFor="ex_c_quem";
-  if(sel.value!=="outra"&&!cfg.nome){const p=ASS[0];cfg.nome=p.nome;cfg.cargo=p.cargo||"";$("ex_c_nome").value=cfg.nome;$("ex_c_cargo").value=cfg.cargo;salvaCfg()}
+  if(sel.value!=="outra"&&!cfg.nome){cfg.nome=ASS[0].nome;$("ex_c_nome").value=cfg.nome;salvaCfg()}
   sel.addEventListener("change",()=>{if(sel.value==="outra"){inp.hidden=false;inp.value="";cfg.nome="";inp.focus()}
-    else{const p=ASS[+sel.value];inp.hidden=true;cfg.nome=p.nome;inp.value=p.nome;if(p.cargo){cfg.cargo=p.cargo;$("ex_c_cargo").value=p.cargo}}
+    else{const p=ASS[+sel.value];inp.hidden=true;cfg.nome=p.nome;inp.value=p.nome}
     salvaCfg();CARDS.forEach(atualiza)})}
-resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
+pintaCargo();resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
 
 /* ----- processo ----- */
 function pintaProc(src){
@@ -1499,7 +1512,7 @@ function cardHtml(c,i){
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!String(cfg.email||"").trim())f.push("canal para resposta (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
-  if(!cfg.nome||!cfg.cargo)f.push("quem assina e cargo (Dados da serventia)");
+  if(!String(cfg.cargo||"").trim())f.push("cargo de quem assina (Dados da serventia)");else if(!/^ju[íi]za?\s+de\s+direito$/i.test(cfg.cargo.trim())&&!String(cfg.nome||"").trim())f.push("quem assina (Dados da serventia)");
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
   if(!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
   if(!c.prov.trim())f.push("providência");if(!(+c.prazo>0))f.push("prazo");return f}
