@@ -4418,7 +4418,14 @@
    "Cautelar Inominada Infância e Juventude"
   ],
   "cod": 2440,
-  "cnj": 1440
+  "cnj": 1440,
+  "gloss": "Art. 301. A tutela de urgência de natureza cautelar pode ser efetivada mediante arresto, sequestro, arrolamento de bens, registro de protesto contra alienação de bem e qualquer outra medida idônea para asseguração do direito.",
+  "nat": "Conhecimento",
+  "lei": "CPC 2015",
+  "art": "301",
+  "sigla": "CauInoIJ",
+  "pa": "Requerente",
+  "pp": "Requerido"
  },
  {
   "id": 1525,
