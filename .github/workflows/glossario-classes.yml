@@ -1,0 +1,34 @@
+name: Glossário das classes (CNJ)
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'explorar (só mostra o que o serviço oferece) ou gravar'
+        required: true
+        default: explorar
+        type: choice
+        options: [explorar, gravar]
+  schedule:
+    - cron: '41 7 2 * *'
+permissions:
+  contents: write
+concurrency: glossario-classes
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Consultar o SGT
+        run: node fonte/scripts/sgt.mjs ${{ inputs.modo || 'gravar' }}
+      - name: Guardar o que mudou
+        if: ${{ (inputs.modo || 'gravar') == 'gravar' }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- fonte/cls/classes.json; then echo "nada mudou"; exit 0; fi
+          git config user.name "glossario-bot"
+          git config user.email "noreply@github.com"
+          git add fonte/cls/classes.json
+          git commit -m "Glossario das classes atualizado pelo SGT do CNJ"
+          git push
