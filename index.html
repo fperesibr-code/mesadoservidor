@@ -736,7 +736,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
     <div><h4>Privacidade</h4>
       <p>Nada do que se digita aqui é enviado a servidor algum: tudo roda no próprio navegador. Preferências, como a comarca e a agência da CEF, ficam salvas só neste aparelho.</p></div>
   </div>
-  <p class="upd">Última atualização: 04/12/2026, às 15h02.</p>
+  <p class="upd">Última atualização: 04/12/2026, às 15h05.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1315,13 +1315,6 @@ function docPdf(o,D){
   function caixa(x,yy,w,h,lw,fill,rr){const k=.5523*rr,a=x,b=yy,c=x+w,d=yy+h,P=(px,py)=>X(px)+" "+Y(py);
     const p=rr?`${P(a+rr,b)} m ${P(c-rr,b)} l ${P(c-rr+k,b)} ${P(c,b+rr-k)} ${P(c,b+rr)} c ${P(c,d-rr)} l ${P(c,d-rr+k)} ${P(c-rr+k,d)} ${P(c-rr,d)} c ${P(a+rr,d)} l ${P(a+rr-k,d)} ${P(a,d-rr+k)} ${P(a,d-rr)} c ${P(a,b+rr)} l ${P(a,b+rr-k)} ${P(a+rr-k,b)} ${P(a+rr,b)} c h`:`${X(a)} ${Y(d)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re`;
     cs+=`${(lw*OFI_MM).toFixed(2)} w ${p} ${fill?"B":"S"}\n`}
-  function circ(cx,cy,r,lw){const k=.5523*r,P=(px,py)=>X(px)+" "+Y(py);
-    cs+=`${(lw*OFI_MM).toFixed(2)} w ${P(cx+r,cy)} m ${P(cx+r,cy+k)} ${P(cx+k,cy+r)} ${P(cx,cy+r)} c ${P(cx-k,cy+r)} ${P(cx-r,cy+k)} ${P(cx-r,cy)} c ${P(cx-r,cy-k)} ${P(cx-k,cy-r)} ${P(cx,cy-r)} c ${P(cx+k,cy-r)} ${P(cx+r,cy-k)} ${P(cx+r,cy)} c S\n`}
-  function icone(nome,cx,cy,r){cs+="0.24 G 1 J 1 j\n";const lw=.32; // traço fino, cinza-escuro, pontas arredondadas
-    if(nome==="relogio"){circ(cx,cy,r,lw);linha(cx,cy,cx,cy-r*.58,lw);linha(cx,cy,cx+r*.45,cy+r*.28,lw)}
-    if(nome==="envelope"){const w=r*2,h=r*1.45;cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(cx-r)} ${Y(cy+h/2)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re S\n`;
-      linha(cx-r,cy-h/2,cx,cy+h*.12,lw);linha(cx,cy+h*.12,cx+r,cy-h/2,lw)}
-    cs+="0 J 0 j\n"}
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25)}}
   function par(s,{f="n",sz=D.S,lh=D.LH,ind=0,just=true}={}){
@@ -1344,12 +1337,13 @@ function docPdf(o,D){
     destaque(b){cabe(14);if(b.rotulo){cor(95);txt(b.rotulo.toUpperCase(),L+5,y,"b",7.5);y+=4.6}else y-=1.5;cor(25);
       const y0=y-(b.rotulo?8.2:4.6),pg0=pages.length;par(b.texto,{ind:5});if(pages.length===pg0)linha(L+.6,y0,L+.6,y-2.6*K-2.8,.8);y+=1.5*K},
     // prazo: faixa entre dois fios finos, com ícones vetoriais discretos (relógio e envelope)
-    prazo(b){cabe(b.junto||18);const h=15,top=y-3.5;cor(25);cs+="0.62 G\n";linha(L,top,R,top,.25);linha(L,top+h,R,top+h,.25);
-      icone("relogio",L+3.2,top+h/2,3.1);
-      cor(95);txt(b.rotulo||"PRAZO PARA RESPOSTA",L+9,top+5.4,"b",7.5);cor(20);
-      txt(b.texto,L+9,top+11,"b",12.5);cor(95);txt(b.obs||"",L+11+ofiLarg(b.texto,"b",12.5),top+11,"n",9);
-      if(b.dir&&b.dir[1]){const xw=Math.max(ofiLarg(b.dir[1],"n",10),ofiLarg(b.dir[0],"b",7.5)),x0=R-xw;
-        icone("envelope",x0-6,top+h/2,3.1);cor(95);txt(b.dir[0],x0,top+5.4,"b",7.5);cor(20);txt(b.dir[1],x0,top+11,"n",10)}
+    // prazo: faixa entre dois fios finos; à direita, depois de um fio vertical, o canal para resposta. Sem ícones.
+    prazo(b){cabe(b.junto||18);const h=15,top=y-3.5,temR=b.dir&&b.dir[1];
+      const xR=temR?R-Math.max(ofiLarg(b.dir[1],"n",10),ofiLarg(b.dir[0],"b",7.5)):R;
+      cs+="0.62 G\n";linha(L,top,R,top,.25);linha(L,top+h,R,top+h,.25);if(temR)linha(xR-7,top+3,xR-7,top+h-3,.25);
+      cor(95);txt(b.rotulo||"PRAZO PARA RESPOSTA",L,top+5.4,"b",7.5);cor(20);
+      txt(b.texto,L,top+11,"b",12.5);cor(95);txt(b.obs||"",L+2+ofiLarg(b.texto,"b",12.5),top+11,"n",9);
+      if(temR){cor(95);txt(b.dir[0],xR,top+5.4,"b",7.5);cor(20);txt(b.dir[1],xR,top+11,"n",10)}
       cor(25);y=top+h+7*K},
     assin(b){y+=8*K;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
       cabe(b.pessoas.some(p=>p.manuscrita)?26:18);let yy=y;
