@@ -78,7 +78,9 @@ async function espiar() {
   console.log('campos:', Object.keys(o).join(', '));
   for (const k of Object.keys(o)) console.log(` ${k}: ${limpa(o[k]).slice(0, 220)}`);
 }
-const CAMPOS = { glossario: 'gloss', natureza: 'nat', dispositivo_legal: 'lei', artigo: 'art',
+/* o glossario do CNJ as vezes traz a lei inteira transcrita: fica enorme e nao
+   ajuda quem esta olhando a linha do processo. Guardamos so o que e curto. */
+const CAMPOS = { natureza: 'nat', dispositivo_legal: 'lei', artigo: 'art',
   sigla: 'sigla', polo_ativo: 'pa', polo_passivo: 'pp' };
 async function gravar() {
   const ns = await nsDe();
@@ -87,6 +89,7 @@ async function gravar() {
   let ok = 0, semGloss = 0, erro = 0;
   for (const c of L) {
     for (const d of Object.values(CAMPOS)) delete c[d];
+    delete c.gloss;
     if (!c.cnj) continue;
     try {
       const o = itens(await soap(ns, 'getArrayDetalhesItemPublicoWS', { seqItem: String(c.cnj), tipoItem: 'C' }));
@@ -95,13 +98,12 @@ async function gravar() {
         const t = limpa(o[k] || '');
         if (t && t !== '-') { c[d] = t; achou = true; }
       }
-      if (c.gloss) ok++; else { semGloss++; }
-      if (!achou) semGloss++;
+      if (achou) ok++; else semGloss++;
     } catch (e) { erro++; console.log(`  falhou ${c.cnj} ${c.path[c.path.length - 1]}: ${e.message}`); }
     await dorme(260);
   }
   fs.writeFileSync(arq, JSON.stringify(L, null, 1) + '\n');
-  console.log(`classes: ${L.length} · com glossário: ${ok} · sem: ${semGloss} · falharam: ${erro}`);
+  console.log(`classes: ${L.length} · com dados: ${ok} · sem: ${semGloss} · falharam: ${erro}`);
   if (ok < L.length / 2) { console.error('::error::veio pouca coisa; conferir a resposta do SGT'); process.exit(1); }
 }
 await (modo === 'gravar' ? gravar() : modo === 'espiar' ? espiar() : explorar());
