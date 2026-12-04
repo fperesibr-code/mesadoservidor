@@ -6,7 +6,9 @@ if(!$("tab-expedientes"))return;
 const KEY="mesa_ofi_cfg";
 const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
-let P=null,CARDS=[],seq=0;
+let P=null,CARDS=[],seq=0,DL=null;
+// Na cópia publicada dentro do Claude o navegador não deixa baixar por link: lá se usa o capability "downloads".
+try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DL=d||null;if(DL&&CARDS.length)desenha()}).catch(()=>{})}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ----- dados da serventia ----- */
@@ -51,7 +53,7 @@ function cardHtml(c,i){
   <label class="fl" for="ex_pz${c.id}">Prazo para resposta</label><div class="ex-pz"><input class="in" id="ex_pz${c.id}" data-id="${c.id}" data-f="prazo" value="${esc(c.prazo)}" inputmode="numeric" aria-label="Prazo"><select class="in" id="ex_un${c.id}" data-id="${c.id}" data-f="unidade" aria-label="Unidade do prazo">${sel(c.unidade,["dias","horas"])}</select><span id="ex_pzx${c.id}"></span></div>
   <label class="fl" for="ex_ax${c.id}">Anexo</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
   <div class="ex-fn"><div><label class="fl" for="ex_fn${c.id}">Nome do arquivo</label><input class="in" id="ex_fn${c.id}" data-id="${c.id}" data-f="arquivo" value="${esc(c.arquivo)}"></div>
-    <button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button><button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
+    ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
@@ -86,6 +88,7 @@ $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]
   m.hidden=true;
   let u;try{u=docPdf(ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c}))}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
   const nome=(c.arquivo||"Oficio.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
+  if(DL){DL.save({filename:nome,data:u}).catch(err=>{if(err&&err.code!=="declined"){m.hidden=false;m.textContent="Não foi possível salvar o arquivo aqui. Abra a Mesa do Servidor em mesadoservidor.com.br para baixar."}});return}
   const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));
   if(a==="ver"){const w=window.open(url,"_blank");if(!w){m.hidden=false;m.innerHTML=`O navegador bloqueou a nova aba. <a href="${url}" target="_blank" rel="noopener">Abrir a prévia</a>.`}}
   else{const l=document.createElement("a");l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove()}
