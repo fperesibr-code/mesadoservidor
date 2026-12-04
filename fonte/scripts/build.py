@@ -42,7 +42,13 @@ html=html.replace('/*CHK_HTML*/',open('chk/chk_ui.html',encoding='utf-8').read()
 html=html.replace('/*PZ_HTML*/',open('prazo/prazo_ui.html',encoding='utf-8').read()).replace('/*PZ_JS*/',open('prazo/prazo_logic.js',encoding='utf-8').read().replace('/*PZDATA*/{}',open('prazo/data.json',encoding='utf-8').read())+'\n'+open('prazo/prazo_ui.js',encoding='utf-8').read())
 html=html.replace('/*LOC_HTML*/',open('loc/loc_ui.html',encoding='utf-8').read()).replace('/*LOC_JS*/',open('loc/loc_ui.js',encoding='utf-8').read().replace('/*LOCROWS*/[]',open('loc/rows.json',encoding='utf-8').read()))
 html=html.replace('/*CT_HTML*/',open('ct/ct_ui.html',encoding='utf-8').read().replace('/*CTPOS*/','30/10/2026')).replace('/*CT_JS*/',open('ct/ct_ui.js',encoding='utf-8').read().replace('/*CTDATA*/[]',open('ct/data.json',encoding='utf-8').read()).replace('/*CT_SHEET*/""',json.dumps(open('ct/sheet_url.txt').read().strip())))
-html=html.replace('/*CLS_HTML*/',open('cls/cls_ui.html',encoding='utf-8').read()).replace('/*CLS_JS*/',open('cls/cls_ui.js',encoding='utf-8').read().replace('/*CLSDATA*/[]',open('cls/classes.json',encoding='utf-8').read()))
+# a ferramenta só precisa da hierarquia e dos códigos; o glossário do CNJ
+# fica no classes.json e é lido à parte, para não inflar a página
+def _cls_enxuto():
+    import json as _j
+    L=_j.load(open('cls/classes.json',encoding='utf-8'))
+    return _j.dumps([{'id':c['id'],'path':c['path'],'cod':c['cod'],'cnj':c['cnj']} for c in L],ensure_ascii=False,separators=(',',':'))
+html=html.replace('/*CLS_HTML*/',open('cls/cls_ui.html',encoding='utf-8').read()).replace('/*CLS_JS*/',open('cls/cls_ui.js',encoding='utf-8').read().replace('/*CLSDATA*/[]',_cls_enxuto()))
 import datetime,zoneinfo
 _n=datetime.datetime.now(zoneinfo.ZoneInfo('America/Sao_Paulo'))
 html=html.replace('/*BUILD*/',_n.strftime('%d/%m/%Y, às %Hh%M'))
