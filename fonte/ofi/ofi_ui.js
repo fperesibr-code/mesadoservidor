@@ -56,7 +56,7 @@ function cardHtml(c,i){
     ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
-  if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
+  if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!String(cfg.email||"").trim())f.push("canal para resposta (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
   if(!cfg.nome||!cfg.cargo)f.push("quem assina e cargo (Dados da serventia)");
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
   if(!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
@@ -86,7 +86,7 @@ $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]
   const f=faltam(c),m=$("ex_m"+c.id);
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;return}
   m.hidden=true;
-  let u;try{u=docPdf(ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c}))}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  let u;try{u=docPdfAjustado(ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c}))}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
   const nome=(c.arquivo||"Oficio.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
   if(DL){DL.save({filename:nome,data:u}).catch(err=>{if(err&&err.code!=="declined"){m.hidden=false;m.textContent="Não foi possível salvar o arquivo aqui. Abra a Mesa do Servidor em mesadoservidor.com.br para baixar."}});return}
   const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));

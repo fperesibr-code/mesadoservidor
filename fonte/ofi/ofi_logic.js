@@ -95,7 +95,9 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //           {t:"prazo", texto, obs, dir:[rótulo, valor]}  caixa de contorno preto
 //           {t:"assin", pessoas:[{nome,cargo,obs,manuscrita}]}  1 ou 2 por linha, lado a lado
 //           {t:"espaco", mm}
-function docPdf(o){
+function docPdf(o,D){
+  // D: densidade (ver docPdfAjustado). K encolhe os espaços entre blocos; S e LH, o corpo do texto.
+  D=D||{S:11,LH:5.2,K:1};const K=D.K;
   const F={n:"F1",b:"F2",i:"F3"},pages=[];let cs="",y=0;
   const X=v=>(v*OFI_MM).toFixed(2),Y=v=>((OFI_H-v)*OFI_MM).toFixed(2);
   const L=25,R=185,W=R-L,CX=(L+R)/2,TOP=32,BOT=266;
@@ -115,34 +117,34 @@ function docPdf(o){
     cs+="0 J 0 j\n"}
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25)}}
-  function par(s,{f="n",sz=11,lh=5.2,ind=0,just=true}={}){
+  function par(s,{f="n",sz=D.S,lh=D.LH,ind=0,just=true}={}){
     const w=W-ind,ls=ofiQuebra(s,f,sz,w);
     ls.forEach((l,i)=>{cabe(lh);const ult=i===ls.length-1,esp=(l.match(/ /g)||[]).length;
-      const tw=just&&!ult&&esp?(w-ofiLarg(l,f,sz))*OFI_MM/esp:0;txt(l,L+ind,y,f,sz,"l",tw);y+=lh});y+=2.6}
+      const tw=just&&!ult&&esp?(w-ofiLarg(l,f,sz))*OFI_MM/esp:0;txt(l,L+ind,y,f,sz,"l",tw);y+=lh});y+=2.6*K}
   const B={
     quadro(b){const lab=34,rows=b.linhas.filter(r=>[].concat(r[1]).some(v=>v)),
         ls=rows.map(r=>[].concat(r[1]).filter(Boolean).flatMap(v=>ofiQuebra(v,r[2]?"b":"n",10,W-lab-8)));
       const h=ls.reduce((a,l)=>a+l.length*4.6+1,0)+4.4;cabe(Math.min(h,40));
       cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true,1.2);
       let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
-      y+=h+7;cor(25)},
+      y+=h+7*K;cor(25)},
     secao(b){cabe(12);cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=5;cor(25)},
     dest(b){cabe(14);B.secao({texto:"Destinatário"});ofiQuebra(b.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
-      if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4},
+      if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4*K},
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
-      ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4},
+      ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4*K},
     par(b){par(b.texto,{f:b.negrito?"b":"n"})},
     destaque(b){cabe(14);if(b.rotulo){cor(95);txt(b.rotulo.toUpperCase(),L+5,y,"b",7.5);y+=4.6}else y-=1.5;cor(25);
-      const y0=y-8.2,pg0=pages.length;par(b.texto,{ind:5});if(pages.length===pg0)linha(L+.6,y0,L+.6,y-5.4,.8);y+=1.5},
+      const y0=y-(b.rotulo?8.2:4.6),pg0=pages.length;par(b.texto,{ind:5});if(pages.length===pg0)linha(L+.6,y0,L+.6,y-2.6*K-2.8,.8);y+=1.5*K},
     // prazo: faixa entre dois fios finos, com ícones vetoriais discretos (relógio e envelope)
-    prazo(b){cabe(18);const h=15,top=y-3.5;cor(25);cs+="0.62 G\n";linha(L,top,R,top,.25);linha(L,top+h,R,top+h,.25);
+    prazo(b){cabe(b.junto||18);const h=15,top=y-3.5;cor(25);cs+="0.62 G\n";linha(L,top,R,top,.25);linha(L,top+h,R,top+h,.25);
       icone("relogio",L+3.2,top+h/2,3.1);
       cor(95);txt(b.rotulo||"PRAZO PARA RESPOSTA",L+9,top+5.4,"b",7.5);cor(20);
       txt(b.texto,L+9,top+11,"b",12.5);cor(95);txt(b.obs||"",L+11+ofiLarg(b.texto,"b",12.5),top+11,"n",9);
       if(b.dir&&b.dir[1]){const xw=Math.max(ofiLarg(b.dir[1],"n",10),ofiLarg(b.dir[0],"b",7.5)),x0=R-xw;
         icone("envelope",x0-6,top+h/2,3.1);cor(95);txt(b.dir[0],x0,top+5.4,"b",7.5);cor(20);txt(b.dir[1],x0,top+11,"n",10)}
-      cor(25);y=top+h+7},
-    assin(b){y+=8;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
+      cor(25);y=top+h+7*K},
+    assin(b){y+=8*K;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
       cabe(b.pessoas.some(p=>p.manuscrita)?26:18);let yy=y;
       par2.forEach((p,j)=>{const cx=par2.length===2?L+col*j+col/2:CX;let ly=yy;
         if(p.manuscrita){ly+=9;cor(25);linha(cx-30,ly-4.2,cx+30,ly-4.2,.25)}
@@ -159,7 +161,7 @@ function docPdf(o){
   if(o.cab.comarca){txt(o.cab.comarca,CX,y,"n",9.5,"c");y+=4.2}
   ofiQuebra(o.cab.vara||"","b",8.5,W).forEach(l=>{txt(l,CX,y,"b",8.5,"c");y+=3.8});
   cor(95);[o.cab.end,o.cab.contato].filter(Boolean).forEach(s=>ofiQuebra(s,"n",7.5,W).forEach(l=>{txt(l,CX,y,"n",7.5,"c");y+=3.3}));
-  y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=9;
+  y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=9*K;
   // título à esquerda, cidade e data à direita (igual em todos os documentos)
   txt(o.titulo,L,y,"b",13);txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5;
   if(o.sub){cor(95);txt(o.sub,L,y,"i",9);cor(25);y+=4}
@@ -188,7 +190,16 @@ function docPdf(o){
   ob.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
   const xr=s.length;s+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,"0")+" 00000 n \n").join("");
   s+=`trailer\n<< /Size ${ob.length+1} /Root ${cat} 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
-  const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
+  const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;u.paginas=kids.length;return u}
+
+// Encaixe: se o documento passa da página por pouco, refaz mais compacto (corpo nunca abaixo de 10,5 pt).
+// Se nem assim couber, fica na densidade normal e o fecho (prazo, resposta, anexo, assinatura) desce junto.
+const DOC_DENS=[{S:11,LH:5.2,K:1},{S:11,LH:5,K:.8},{S:10.5,LH:4.85,K:.7},{S:10.5,LH:4.7,K:.55}];
+function docPaginas(u){return u.paginas||1}
+function docPdfAjustado(o){
+  const u0=docPdf(o,DOC_DENS[0]);if(docPaginas(u0)===1)return u0;
+  for(const d of DOC_DENS.slice(1)){const u=docPdf(o,d);if(docPaginas(u)===1)return u}
+  return u0}
 
 // Ofício: monta a lista de blocos a partir dos campos do formulário.
 // O anexo leva a assinatura junto (junto:36): assinatura sozinha na página, não.
@@ -205,7 +216,7 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
     {t:"par",texto:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
     {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
     ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
-    prazoTxt?{t:"prazo",texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}:{t:"espaco",mm:0},
+    prazoTxt?{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}:{t:"espaco",mm:0},
     {t:"par",texto:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
     {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
     {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
