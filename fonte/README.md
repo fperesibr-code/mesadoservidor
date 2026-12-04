@@ -25,6 +25,7 @@ Requisitos: Python 3 (só biblioteca padrão). Para recalcular o calendário de 
 | `prazo/` | Calculadora de prazos. `mkdata.py` gera `data.json` a partir de `src/` (calendários do TJGO 2024–2026 e feriados municipais) e dos decretos em `dec/`. |
 | `loc/` | Locomoções do mandado (Ofício Circular CGJ nº 301/2023). |
 | `cace/` | Gerador de certidão PEDIDO CACE. `cace_src.html` é o modelo da CACE; `modelo_vara.html` fornece o brasão. |
+| `ofi/` | Gerador de expedientes (ofício). `ofi_logic.js` lê a decisão e escreve o PDF sem biblioteca (motor de blocos comum, para certidões e termos usarem o mesmo visual); `mkdata.py` gera `data.json` (larguras da Helvetica e o brasão em PNG indexado, a partir de `brasao.png`, que vem de `brasao.svg`, o mesmo do gerador de pautas). Margens largas porque o Projudi carimba a assinatura no topo, no pé e nas laterais. |
 | `ct/` | Contatos: `data.json` (base do Banco Central), `sheet_url.txt` (link publicado da planilha de contatos), `extra.py` (monta `data.json`). |
 | `bcb/raw.json` | Relação de instituições do Banco Central (posição 30/10/2026). |
 | `icon/` | Ícone (mesa) e imagem de compartilhamento. |

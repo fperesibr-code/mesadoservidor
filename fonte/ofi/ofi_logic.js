@@ -1,0 +1,212 @@
+// Gerador de ofícios: leitura da decisão e montagem do PDF.
+// O PDF é escrito aqui mesmo, sem biblioteca: fontes padrão do PDF (Helvetica,
+// sem embutir), texto de verdade (pesquisável e legível por IA) e o brasão em
+// PNG indexado de 64 cores. Um ofício de uma página fica perto de 17 KB.
+const OFI_D=/*OFIDATA*/{};
+
+/* ---------- texto ---------- */
+const OFI_UN=["","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","quatorze","quinze","dezesseis","dezessete","dezoito","dezenove"];
+const OFI_DZ=["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"];
+const OFI_CT=["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+function ofiExtenso(n){n=Math.floor(+n);if(!(n>=0)||n>999)return String(n);if(n===0)return"zero";if(n===100)return"cem";
+  const p=[],c=Math.floor(n/100),r=n%100;if(c)p.push(OFI_CT[c]);if(r<20){if(r)p.push(OFI_UN[r])}else{const d=Math.floor(r/10),u=r%10;p.push(u?OFI_DZ[d]+" e "+OFI_UN[u]:OFI_DZ[d])}return p.join(" e ")}
+const OFI_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function ofiDataExtenso(d){d=d||new Date();return d.getDate()+(d.getDate()===1?"º":"")+" de "+OFI_MES[d.getMonth()]+" de "+d.getFullYear()}
+function ofiSemAcento(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"")}
+function ofiAutosCurto(a){const m=String(a||"").match(/\d{7}-\d{2}/);return m?m[0]:String(a||"").trim()}
+function ofiNomeArquivo(dest,autos){
+  let d=String(dest||"").trim();const sg=d.match(/\(([A-Za-zÀ-ú0-9\-\/]{2,14})\)\s*$/);
+  if(sg)d=sg[1];else{d=d.replace(/^(a|à|ao|aos|às)\s+/i,"");if(d.length>40){d=d.slice(0,40);d=d.slice(0,d.lastIndexOf(" ")>15?d.lastIndexOf(" "):40);d=d.replace(/(\s+(de|da|do|das|dos|e|em|a|o))+$/i,"")}}
+  d=ofiSemAcento(d).replace(/[\/\\]/g,"-").replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").trim();
+  const a=ofiAutosCurto(autos);return["Oficio",d,a].filter(Boolean).join(" - ")+".pdf"}
+
+/* ---------- leitura da decisão ---------- */
+const OFI_ABREV=/(?:\bart|\barts|\bn|\bnº|\bfls?|\binc|\bal|\bp|\bpág|\bSr|\bSra|\bDr|\bDra|\bMin|\brel|\bv|\bcfr|\bex|\bLtda|\bS\.A)$/i;
+function ofiFrases(t){ // divide o texto em frases sem cortar em "art." ou "nº"
+  const out=[];let ini=0;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(ch==="\n"&&t[i+1]==="\n"){out.push(t.slice(ini,i));ini=i+1;continue}
+    if(ch!==".")continue;
+    const ant=t.slice(Math.max(ini,i-6),i),dep=t.slice(i+1,i+4);
+    if(/^\d/.test(dep)||OFI_ABREV.test(ant))continue;
+    if(/^\s*(\n|$)/.test(dep)||/^\s+[A-ZÀ-Ú"“(]/.test(dep)){out.push(t.slice(ini,i+1));ini=i+1}}
+  out.push(t.slice(ini));return out.map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean)}
+const OFI_ORDEM=/\b(oficie-se|oficiem-se|expe[çc]a-se\s+(?:o\s+)?of[íi]cio|expe[çc]am-se\s+(?:os\s+)?of[íi]cios|oficiar|oficie)\b/i;
+function ofiLinhaVal(L,rot){ // "POLO ATIVO<tab> Fulano" no cabeçalho do Projudi
+  const re=new RegExp("^"+rot+"\\.?:?\\s+(.+)$","i");for(const l of L){const m=l.match(re);if(m)return m[1].trim()}return""}
+function ofiPolo(L,rot){
+  // 1) bloco do fim da decisão: rótulo sozinho na linha, partes em seguida (Nome | Endereço: ...)
+  let i=L.lastIndexOf(rot);
+  if(i>=0){const o=[];for(let j=i+1;j<L.length&&L[j]&&!/^POLO /.test(L[j]);j++){const n=L[j].split("|")[0].trim();if(n)o.push(n)}if(o.length)return o}
+  // 2) cabeçalho: rótulo e primeira parte na mesma linha, demais nas linhas de baixo
+  i=L.findIndex(l=>new RegExp("^"+rot+"\\s+\\S").test(l));
+  if(i>=0){const o=[L[i].slice(rot.length).trim()];
+    for(let j=i+1;j<L.length;j++){const l=L[j];if(!l)continue;if(/^(POLO |D ?E ?C ?I ?S ?Ã ?O|DESPACHO|S ?E ?N ?T ?E ?N ?Ç ?A|COM FORÇA|AUTOS|SERVENTIA|PROCEDIMENTO|CLASSE)/i.test(l)||l.length>90)break;o.push(l)}
+    return o.filter(Boolean)}
+  return[]}
+function ofiExtrai(texto){
+  const t=String(texto||"").replace(/\r/g,"").replace(/ /g," ");
+  const L=t.split("\n").map(s=>s.trim());
+  const r={autos:"",classe:"",ativo:[],passivo:[],magNome:"",magCargo:"",forca:false,ordens:[]};
+  const cnj=/\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/;
+  let m=t.match(/AUTOS\s+N[º°.]*\s*:?\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i)||t.match(/(?:processo|autos)\s+(?:n[º°.]*\s*)?(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i);
+  if(m)r.autos=m[1];else{const top=L.slice(0,20).join("\n").match(cnj);if(top)r.autos=top[0]}
+  r.classe=ofiLinhaVal(L,"PROCEDIMENTO")||ofiLinhaVal(L,"CLASSE");
+  r.ativo=ofiPolo(L,"POLO ATIVO");r.passivo=ofiPolo(L,"POLO PASSIVO");
+  for(let i=L.length-1;i>0;i--){const c=L[i].match(/^(Ju[íi]za?|Juiz)\s+(de\s+Direito|Substitut[oa])\b.*$/i);
+    if(c){let j=i-1;while(j>0&&!L[j])j--;if(L[j]&&L[j].length<80&&!/[.:;]$/.test(L[j])){r.magNome=L[j];r.magCargo=c[0].replace(/\s+/g," ").trim()}break}}
+  r.forca=/for[çc]a\s+de\s+[^.\n]{0,40}of[íi]cio|servir[áa]\s+(?:como|de)\s+[^.\n]{0,30}of[íi]cio/i.test(t);
+  const F=ofiFrases(t);
+  F.forEach((s,k)=>{
+    const om=s.match(OFI_ORDEM);if(!om)return;
+    if(/^(Atribuo|Confiro|Esta decisão|A presente)/i.test(s)&&/for[çc]a/i.test(s))return;
+    let resto=s.slice(om.index+om[0].length).replace(/^[\s,]*(com urg[êe]ncia|imediatamente|novamente)?[\s,]*/i,"");
+    resto=resto.replace(/^(?:a|ao|aos|à|às|o|os|para\s+o|para\s+a|ao\(à\))\s+/i,"");
+    let corte=resto.search(/,\s|;\s|\s+(?:para|requisitando|solicitando|a fim de|determinando|visando|com o fim|com a finalidade|informando|que)\b/i);
+    if(corte<0)corte=resto.replace(/\.$/,"").length;
+    let dest=resto.slice(0,corte).trim().replace(/\.$/,"");
+    let ped=resto.slice(corte).replace(/^[,;]?\s*/,"").replace(/\s*\.$/,"").replace(/^(requisitando|solicitando|determinando|visando|com o fim de|com a finalidade de)\s+/i,"").trim();
+    if(!dest)return;
+    const pz=ped.match(/prazo\s+(?:de\s+|m[áa]ximo\s+de\s+)?(\d+)\s*(?:\([^)]*\)\s*)?(dias|horas)/i)||ped.match(/\bem\s+(\d+)\s*(?:\([^)]*\)\s*)?(dias|horas)/i);
+    const dests=dest.split(/\s+e\s+(?=(?:ao|aos|à|às|a)\s)/i).map(d=>d.replace(/^(?:ao|aos|à|às|a)\s+/i,"").trim()).filter(Boolean);
+    dests.forEach(d=>r.ordens.push({dest:d,pedido:ped?ped[0].toUpperCase()+ped.slice(1)+".":"",prazo:pz?+pz[1]:0,unidade:pz?pz[2].toLowerCase():"dias"}))});
+  return r}
+
+/* ---------- PDF ---------- */
+const OFI_1252={0x20ac:128,0x201a:130,0x192:131,0x201e:132,0x2026:133,0x2020:134,0x2021:135,0x2c6:136,0x2030:137,0x160:138,0x2039:139,0x152:140,0x17d:142,0x2018:145,0x2019:146,0x201c:147,0x201d:148,0x2022:149,0x2013:150,0x2014:151,0x2dc:152,0x2122:153,0x161:154,0x203a:155,0x153:156,0x17e:158,0x178:159};
+function ofiWin(s){let o="";for(const ch of String(s)){const c=ch.codePointAt(0);
+  if(c===9||c===10)o+=" ";else if(c<128||(c>=160&&c<256))o+=String.fromCharCode(c);else if(OFI_1252[c])o+=String.fromCharCode(OFI_1252[c]);else o+="?"}return o}
+function ofiEsc(b){return b.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
+const OFI_MM=72/25.4,OFI_W=210,OFI_H=297;
+function ofiLarg(s,f,sz){const w=OFI_D.w[f];let n=0;const b=ofiWin(s);for(let i=0;i<b.length;i++)n+=w[b.charCodeAt(i)]||556;return n*sz/1000/OFI_MM} // em mm
+function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),out=[];let cur="";
+  for(const p of pal){const t=cur?cur+" "+p:p;if(!cur||ofiLarg(t,f,sz)<=max)cur=t;else{out.push(cur);cur=p}}if(cur)out.push(cur);return out}
+
+// Motor comum dos expedientes. Todo documento é uma lista de blocos com o mesmo
+// visual (ofício, certidão, termo, auto). Margens largas, sem rodapé: o Projudi
+// carimba a assinatura no topo, no pé e nas laterais da página.
+//   spec = {cab:{comarca,vara,end,contato}, titulo, sub, numeroRef, autos, cidade, data, blocos:[...]}
+//   blocos: {t:"quadro", linhas:[[rótulo, valor|[valores], negrito?]]}   quadro cinza (autos, partes, bens)
+//           {t:"secao", texto}                     rótulo de seção em maiúsculas
+//           {t:"dest", nome, envio}                destinatário do ofício
+//           {t:"rotulo", k, v}                     "Assunto: ..." / "Anexo: ..."
+//           {t:"par", texto, negrito?}             parágrafo justificado
+//           {t:"destaque", rotulo, texto}          parágrafo com fio à esquerda (providência)
+//           {t:"prazo", texto, obs, dir:[rótulo, valor]}  caixa de contorno preto
+//           {t:"assin", pessoas:[{nome,cargo,obs,manuscrita}]}  1 ou 2 por linha, lado a lado
+//           {t:"espaco", mm}
+function docPdf(o){
+  const F={n:"F1",b:"F2",i:"F3"},pages=[];let cs="",y=0;
+  const X=v=>(v*OFI_MM).toFixed(2),Y=v=>((OFI_H-v)*OFI_MM).toFixed(2);
+  const L=25,R=185,W=R-L,CX=(L+R)/2,TOP=32,BOT=266;
+  const cor=g=>{const v=(g/255).toFixed(3);cs+=`${v} g ${v} G\n`};
+  function txt(s,x,yy,f,sz,al,tw){const w=ofiLarg(s,f,sz);if(al==="c")x-=w/2;else if(al==="r")x-=w;
+    cs+=`BT /${F[f]} ${sz} Tf ${tw?tw.toFixed(3):0} Tw ${X(x)} ${Y(yy)} Td (${ofiEsc(ofiWin(s))}) Tj ET\n`}
+  function linha(x1,y1,x2,y2,lw){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S\n`}
+  function caixa(x,yy,w,h,lw,fill,rr){const k=.5523*rr,a=x,b=yy,c=x+w,d=yy+h,P=(px,py)=>X(px)+" "+Y(py);
+    const p=rr?`${P(a+rr,b)} m ${P(c-rr,b)} l ${P(c-rr+k,b)} ${P(c,b+rr-k)} ${P(c,b+rr)} c ${P(c,d-rr)} l ${P(c,d-rr+k)} ${P(c-rr+k,d)} ${P(c-rr,d)} c ${P(a+rr,d)} l ${P(a+rr-k,d)} ${P(a,d-rr+k)} ${P(a,d-rr)} c ${P(a,b+rr)} l ${P(a,b+rr-k)} ${P(a+rr-k,b)} ${P(a+rr,b)} c h`:`${X(a)} ${Y(d)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re`;
+    cs+=`${(lw*OFI_MM).toFixed(2)} w ${p} ${fill?"B":"S"}\n`}
+  function circ(cx,cy,r,lw){const k=.5523*r,P=(px,py)=>X(px)+" "+Y(py);
+    cs+=`${(lw*OFI_MM).toFixed(2)} w ${P(cx+r,cy)} m ${P(cx+r,cy+k)} ${P(cx+k,cy+r)} ${P(cx,cy+r)} c ${P(cx-k,cy+r)} ${P(cx-r,cy+k)} ${P(cx-r,cy)} c ${P(cx-r,cy-k)} ${P(cx-k,cy-r)} ${P(cx,cy-r)} c ${P(cx+k,cy-r)} ${P(cx+r,cy-k)} ${P(cx+r,cy)} c S\n`}
+  function icone(nome,cx,cy,r){cs+="0.24 G 1 J 1 j\n";const lw=.32; // traço fino, cinza-escuro, pontas arredondadas
+    if(nome==="relogio"){circ(cx,cy,r,lw);linha(cx,cy,cx,cy-r*.58,lw);linha(cx,cy,cx+r*.45,cy+r*.28,lw)}
+    if(nome==="envelope"){const w=r*2,h=r*1.45;cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(cx-r)} ${Y(cy+h/2)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re S\n`;
+      linha(cx-r,cy-h/2,cx,cy+h*.12,lw);linha(cx,cy+h*.12,cx+r,cy-h/2,lw)}
+    cs+="0 J 0 j\n"}
+  function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
+  function cabe(h){if(y+h>BOT){pagina();cor(25)}}
+  function par(s,{f="n",sz=11,lh=5.2,ind=0,just=true}={}){
+    const w=W-ind,ls=ofiQuebra(s,f,sz,w);
+    ls.forEach((l,i)=>{cabe(lh);const ult=i===ls.length-1,esp=(l.match(/ /g)||[]).length;
+      const tw=just&&!ult&&esp?(w-ofiLarg(l,f,sz))*OFI_MM/esp:0;txt(l,L+ind,y,f,sz,"l",tw);y+=lh});y+=2.6}
+  const B={
+    quadro(b){const lab=34,rows=b.linhas.filter(r=>[].concat(r[1]).some(v=>v)),
+        ls=rows.map(r=>[].concat(r[1]).filter(Boolean).flatMap(v=>ofiQuebra(v,r[2]?"b":"n",10,W-lab-8)));
+      const h=ls.reduce((a,l)=>a+l.length*4.6+1,0)+4.4;cabe(Math.min(h,40));
+      cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true,1.2);
+      let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
+      y+=h+7;cor(25)},
+    secao(b){cabe(12);cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=5;cor(25)},
+    dest(b){cabe(14);B.secao({texto:"Destinatário"});ofiQuebra(b.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
+      if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4},
+    rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
+      ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4},
+    par(b){par(b.texto,{f:b.negrito?"b":"n"})},
+    destaque(b){cabe(14);if(b.rotulo){cor(95);txt(b.rotulo.toUpperCase(),L+5,y,"b",7.5);y+=4.6}else y-=1.5;cor(25);
+      const y0=y-8.2,pg0=pages.length;par(b.texto,{ind:5});if(pages.length===pg0)linha(L+.6,y0,L+.6,y-5.4,.8);y+=1.5},
+    // prazo: faixa entre dois fios finos, com ícones vetoriais discretos (relógio e envelope)
+    prazo(b){cabe(18);const h=15,top=y-3.5;cor(25);cs+="0.62 G\n";linha(L,top,R,top,.25);linha(L,top+h,R,top+h,.25);
+      icone("relogio",L+3.2,top+h/2,3.1);
+      cor(95);txt(b.rotulo||"PRAZO PARA RESPOSTA",L+9,top+5.4,"b",7.5);cor(20);
+      txt(b.texto,L+9,top+11,"b",12.5);cor(95);txt(b.obs||"",L+11+ofiLarg(b.texto,"b",12.5),top+11,"n",9);
+      if(b.dir&&b.dir[1]){const xw=Math.max(ofiLarg(b.dir[1],"n",10),ofiLarg(b.dir[0],"b",7.5)),x0=R-xw;
+        icone("envelope",x0-6,top+h/2,3.1);cor(95);txt(b.dir[0],x0,top+5.4,"b",7.5);cor(20);txt(b.dir[1],x0,top+11,"n",10)}
+      cor(25);y=top+h+7},
+    assin(b){y+=8;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
+      cabe(b.pessoas.some(p=>p.manuscrita)?26:18);let yy=y;
+      par2.forEach((p,j)=>{const cx=par2.length===2?L+col*j+col/2:CX;let ly=yy;
+        if(p.manuscrita){ly+=9;cor(25);linha(cx-30,ly-4.2,cx+30,ly-4.2,.25)}
+        cor(25);txt(p.nome,cx,ly,"b",11,"c");ly+=4.8;txt(p.cargo,cx,ly,"n",10,"c");ly+=4.4;
+        cor(95);txt(p.obs||(p.manuscrita?"Assinatura manuscrita ou eletrônica":"Assinado eletronicamente"),cx,ly,"i",8.5,"c")});
+      y=yy+(par2.some(p=>p.manuscrita)?9:0)+16}cor(25)},
+    espaco(b){y+=b.mm}};
+
+  // cabeçalho (só na primeira página, como no padrão ofício)
+  y=22;const im=OFI_D.img,bw=12,bh=bw*im.h/im.w;
+  cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(CX-bw/2)} ${Y(y+bh)} cm /Im1 Do Q\n`;y+=bh+4.3;
+  cor(25);txt("PODER JUDICIÁRIO",CX,y,"b",10,"c");y+=4.4;
+  txt("TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS",CX,y,"b",10,"c");y+=4.4;
+  if(o.cab.comarca){txt(o.cab.comarca,CX,y,"n",9.5,"c");y+=4.2}
+  ofiQuebra(o.cab.vara||"","b",8.5,W).forEach(l=>{txt(l,CX,y,"b",8.5,"c");y+=3.8});
+  cor(95);[o.cab.end,o.cab.contato].filter(Boolean).forEach(s=>ofiQuebra(s,"n",7.5,W).forEach(l=>{txt(l,CX,y,"n",7.5,"c");y+=3.3}));
+  y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=9;
+  // título à esquerda, cidade e data à direita (igual em todos os documentos)
+  txt(o.titulo,L,y,"b",13);txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5;
+  if(o.sub){cor(95);txt(o.sub,L,y,"i",9);cor(25);y+=4}
+  y+=2;
+  o.blocos.forEach(b=>B[b.t](b));
+  // aviso do Disque 100 no corpo, depois das assinaturas
+  y+=1;cabe(4);cor(95);txt("É dever de todos proteger crianças e adolescentes contra a violência. Denúncias: Disque 100.",CX,y,"n",7.5,"c");y+=3.3;
+  txt("Recomendação CNJ nº 111/2021, art. 2º",CX,y,"n",7.5,"c");
+  pagina();
+  // da 2ª página em diante, identificação no alto (dentro da margem segura)
+  const n=pages.length,autC=ofiAutosCurto(o.autos);
+  const pg=pages.map((c,i)=>{if(!i)return c;cs="";cor(95);
+    txt([o.numeroRef,"Autos "+autC].filter(Boolean).join("  ·  "),L,TOP-7,"n",8);txt(`Página ${i+1} de ${n}`,R,TOP-7,"n",8,"r");cor(190);linha(L,TOP-5,R,TOP-5,.2);return c+cs});
+
+  const ob=[],add=s=>{ob.push(s);return ob.length};
+  const cat=add("<< /Type /Catalog /Pages 2 0 R >>");add("");
+  const fn=["Helvetica","Helvetica-Bold","Helvetica-Oblique"].map(b=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${b} /Encoding /WinAnsiEncoding >>`));
+  const img=atob(im.dat);
+  const imo=add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace [/Indexed /DeviceRGB ${im.pal.length/6-1} <${im.pal}>] /BitsPerComponent ${im.bpc} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${im.bpc} /Columns ${im.w} >> /Length ${img.length} >>\nstream\n${img}\nendstream`);
+  const res=`<< /Font << /F1 ${fn[0]} 0 R /F2 ${fn[1]} 0 R /F3 ${fn[2]} 0 R >> /XObject << /Im1 ${imo} 0 R >> >>`;
+  const kids=pg.map(c=>{const co=add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources ${res} /Contents ${co} 0 R >>`)});
+  ob[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
+  const info=add(`<< /Title (${ofiEsc(ofiWin([o.numeroRef||o.titulo,"Autos "+o.autos].join(" - ")))}) >>`);
+  let s="%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";const off=[];
+  ob.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
+  const xr=s.length;s+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,"0")+" 00000 n \n").join("");
+  s+=`trailer\n<< /Size ${ob.length+1} /Root ${cat} 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
+
+// Ofício: monta a lista de blocos a partir dos campos do formulário.
+// O anexo leva a assinatura junto (junto:36): assinatura sozinha na página, não.
+function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
+  const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=+f.prazo||0;
+  const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
+  const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
+  const envio=[f.envio,(f.destEnd||"").trim()].filter(Boolean).join(": ");
+  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,numeroRef:"Ofício nº "+f.numero,
+    autos:p.autos,cidade:c.cidade,data:ofiDataExtenso(f.dataObj),blocos:[
+    {t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
+    {t:"dest",nome:f.dest,envio},
+    {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||"Cumprimento de decisão judicial"},
+    {t:"par",texto:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
+    {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
+    ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
+    prazoTxt?{t:"prazo",texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}:{t:"espaco",mm:0},
+    {t:"par",texto:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
+    {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
+    {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
+function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}

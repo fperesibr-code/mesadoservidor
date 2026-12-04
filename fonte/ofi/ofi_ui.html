@@ -1,0 +1,93 @@
+<style>
+#tab-expedientes .ex-pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+#tab-expedientes .ex-sec{font:700 12px "Public Sans",system-ui,sans-serif;letter-spacing:.06em;color:var(--soft);text-transform:uppercase;margin:26px 0 8px}
+#tab-expedientes .ex-src{font-size:12px;font-weight:500;color:var(--soft);margin-left:6px}
+#tab-expedientes .ex-req{color:var(--hot);font-weight:600;margin-left:4px}
+#tab-expedientes .ex-need{border-color:var(--hot)!important;background:var(--tint)!important}
+#tab-expedientes .ex-of{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+#tab-expedientes .ex-of>header{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+#tab-expedientes .ex-n{flex:0 0 auto;width:28px;height:28px;border-radius:99px;background:var(--chip);display:grid;place-items:center;font-weight:700;font-size:14px}
+#tab-expedientes .ex-of>header b{flex:1 1 0;min-width:0;font-size:16px;line-height:1.3}
+#tab-expedientes .ex-st{font-size:13px;font-weight:600;white-space:nowrap;color:var(--soft)}
+#tab-expedientes .ex-st[data-ok="1"]{color:var(--hot)}
+#tab-expedientes .ex-bd{padding:4px 18px 18px}
+#tab-expedientes .ex-info{border-left:4px solid var(--line);background:var(--soft2);border-radius:8px;padding:10px 12px;font-size:14px;margin:14px 0 0}
+#tab-expedientes .ex-pz{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+#tab-expedientes .ex-pz input{width:84px;font-weight:700;font-size:18px;text-align:center}
+#tab-expedientes .ex-pz select{width:auto}
+#tab-expedientes .ex-pz span{font-size:13px;color:var(--soft)}
+#tab-expedientes .ex-fn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+#tab-expedientes .ex-fn>div{flex:1 1 280px}
+#tab-expedientes .ex-miss{color:#9b0040;font-size:14px;margin:10px 0 0}
+#tab-expedientes select.in{appearance:auto}
+#tab-expedientes .ex-g4{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 12px}
+#tab-expedientes .ex-x{background:none;border:0;color:var(--soft);font:600 13px "Public Sans",system-ui,sans-serif;cursor:pointer;min-height:32px;padding:0 4px}
+#tab-expedientes .ex-x:hover{color:#9b0040}
+@media (prefers-color-scheme:dark){#tab-expedientes .ex-miss{color:#ff8fb6}}
+@media (max-width:640px){#tab-expedientes .ex-pr,#tab-expedientes .ex-g4{grid-template-columns:1fr}#tab-expedientes .ex-of>header{flex-wrap:wrap}#tab-expedientes .ex-st{width:100%;margin-left:38px}}
+</style>
+<section id="tab-expedientes" class="tab" hidden>
+  <h2 class="t2">Gerador de expedientes</h2>
+  <p class="lead">Cole a decisão e monte o ofício em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
+
+  <details class="box" id="ex_cfgbox">
+    <summary>Dados da serventia <small id="ex_cfgsum">preencha uma vez; fica salvo neste navegador</small></summary>
+    <div class="ex-pr">
+      <div><label class="fl" for="ex_c_comarca">Comarca</label><input class="in" id="ex_c_comarca" data-c="comarca" placeholder="ex.: Comarca de Hidrolândia"></div>
+      <div><label class="fl" for="ex_c_cidade">Cidade da data</label><input class="in" id="ex_c_cidade" data-c="cidade" placeholder="ex.: Hidrolândia"></div>
+    </div>
+    <label class="fl" for="ex_c_vara">Vara ou serventia, como sai no cabeçalho</label><input class="in" id="ex_c_vara" data-c="vara" placeholder="ex.: 1ª Vara Judicial - Cível e Juizado Especial Cível">
+    <label class="fl" for="ex_c_end">Endereço</label><input class="in" id="ex_c_end" data-c="end">
+    <div class="ex-pr">
+      <div><label class="fl" for="ex_c_contato">Telefones e balcão virtual</label><input class="in" id="ex_c_contato" data-c="contato"></div>
+      <div><label class="fl" for="ex_c_email">E-mail institucional para resposta</label><input class="in" id="ex_c_email" data-c="email" inputmode="email"></div>
+    </div>
+    <div class="ex-g4">
+      <div><label class="fl" for="ex_c_magCargo">Magistrado(a) da unidade</label><select class="in" id="ex_c_magCargo" data-c="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
+      <div><label class="fl" for="ex_c_magNome">Nome <span class="ex-src">usado quando nenhuma decisão é colada</span></label><input class="in" id="ex_c_magNome" data-c="magNome"></div>
+    </div>
+    <div class="ex-pr">
+      <div><label class="fl" for="ex_c_nome">Quem assina</label><input class="in" id="ex_c_nome" data-c="nome"></div>
+      <div><label class="fl" for="ex_c_cargo">Cargo</label><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="ex.: Analista Judiciário"></div>
+    </div>
+    <p class="small">O e-mail de resposta é o da serventia. Nada de e-mail pessoal no ofício.</p>
+  </details>
+
+  <label class="fl" for="ex_in">Cole a decisão (o texto copiado da tela do Projudi, com o bloco das partes no fim)</label>
+  <textarea id="ex_in" class="ta" placeholder="Cole aqui a decisão ou o despacho que manda oficiar"></textarea>
+  <div class="row"><button type="button" class="btn" id="ex_ler">Ler a decisão</button><button type="button" class="btn ghost" id="ex_manual">Preencher sem decisão</button></div>
+  <p class="small" id="ex_msg" hidden></p>
+
+  <div id="ex_out" hidden>
+    <p class="ex-sec">Processo</p>
+    <div class="box">
+      <div class="ex-pr">
+        <div><label class="fl" for="ex_p_autos">Autos</label><input class="in" id="ex_p_autos" data-p="autos"></div>
+        <div><label class="fl" for="ex_p_classe">Classe</label><input class="in" id="ex_p_classe" data-p="classe"></div>
+        <div><label class="fl" for="ex_p_ativo">Polo ativo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_ativo" data-p="ativo"></textarea></div>
+        <div><label class="fl" for="ex_p_passivo">Polo passivo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_passivo" data-p="passivo"></textarea></div>
+      </div>
+      <div class="ex-g4">
+        <div><label class="fl" for="ex_p_magCargo">Por ordem</label><select class="in" id="ex_p_magCargo" data-p="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
+        <div><label class="fl" for="ex_p_magNome">Nome <span class="ex-src" id="ex_p_magsrc"></span></label><input class="in" id="ex_p_magNome" data-p="magNome"></div>
+      </div>
+      <div class="ex-pr"><div><label class="fl" for="ex_p_mov">Mov. da decisão<span class="ex-req">obrigatório</span></label><input class="in" id="ex_p_mov" data-p="mov" inputmode="numeric" placeholder="ex.: 36"></div><div></div></div>
+      <p class="small" id="ex_p_src"></p>
+      <div class="ex-info" id="ex_forca" hidden>Esta decisão já tem <b>força de ofício</b> (art. 136 do Código de Normas e Procedimentos do Foro Judicial). Se o destinatário aceitar a própria decisão, o ofício separado é dispensável.</div>
+    </div>
+    <p class="ex-sec" id="ex_cnt"></p>
+    <div id="ex_cards"></div>
+    <div class="row"><button type="button" class="btn ghost" id="ex_add">+ Outro ofício para estes autos</button></div>
+  </div>
+
+  <div class="box" style="margin-top:28px">
+    <p class="lt">Como funciona</p>
+    <ul class="small" style="margin:0;padding-left:18px">
+      <li>A ferramenta procura na decisão as ordens "oficie-se", "oficiem-se" e "expeça-se ofício" e monta um ofício para cada destinatário. Confira se a ordem já pode ser cumprida: a ferramenta não avalia condições da decisão.</li>
+      <li>Autos, classe, partes e magistrado vêm do texto do Projudi. Confira tudo antes de baixar: o que for assinado é responsabilidade de quem assina.</li>
+      <li>O PDF tem texto pesquisável, fica perto de 17 KB por página e deixa margens largas no topo, no pé e nas laterais, onde o Projudi carimba a assinatura.</li>
+      <li>Tudo é feito neste navegador. A decisão colada e os dados preenchidos não são enviados a lugar nenhum.</li>
+    </ul>
+    <p class="small">Texto impessoal, sem "Vossa Senhoria": o Decreto nº 9.758/2019 veda as formas de tratamento na comunicação com agentes públicos federais, e o mesmo ofício serve a qualquer destinatário. Aviso do Disque 100 conforme o art. 2º da Recomendação CNJ nº 111/2021.</p>
+  </div>
+</section>

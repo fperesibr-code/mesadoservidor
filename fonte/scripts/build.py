@@ -49,6 +49,7 @@ def _cls_enxuto():
     L=_j.load(open('cls/classes.json',encoding='utf-8'))
     return _j.dumps([{'id':c['id'],'path':c['path'],'cod':c['cod'],'cnj':c['cnj']} for c in L],ensure_ascii=False,separators=(',',':'))
 html=html.replace('/*CLS_HTML*/',open('cls/cls_ui.html',encoding='utf-8').read()).replace('/*CLS_JS*/',open('cls/cls_ui.js',encoding='utf-8').read().replace('/*CLSDATA*/[]',_cls_enxuto()))
+html=html.replace('/*OFI_HTML*/',open('ofi/ofi_ui.html',encoding='utf-8').read()).replace('/*OFI_JS*/',open('ofi/ofi_logic.js',encoding='utf-8').read().replace('/*OFIDATA*/{}',open('ofi/data.json',encoding='utf-8').read())+'\n'+open('ofi/ofi_ui.js',encoding='utf-8').read())
 import datetime,zoneinfo
 _n=datetime.datetime.now(zoneinfo.ZoneInfo('America/Sao_Paulo'))
 html=html.replace('/*BUILD*/',_n.strftime('%d/%m/%Y, às %Hh%M'))
