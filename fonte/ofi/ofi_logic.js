@@ -31,7 +31,8 @@ function ofiFrases(t){ // divide o texto em frases sem cortar em "art." ou "nº"
     if(/^\d/.test(dep)||OFI_ABREV.test(ant))continue;
     if(/^\s*(\n|$)/.test(dep)||/^\s+[A-ZÀ-Ú"“(]/.test(dep)){out.push(t.slice(ini,i+1));ini=i+1}}
   out.push(t.slice(ini));return out.map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean)}
-const OFI_ORDEM=/\b(oficie-se|oficiem-se|expe[çc]a-se\s+(?:o\s+)?of[íi]cio|expe[çc]am-se\s+(?:os\s+)?of[íi]cios|oficiar|oficie)\b/i;
+// Formas de ordenar ofício na decisão. "Requisite-se" e "solicite-se" entram porque, dirigidas a órgão, viram ofício.
+const OFI_ORDEM=/\b(oficie-se|oficiem-se|oficie|oficiar|(?:expe[çc]a(?:m)?-se|expedir|expe[çc]a|expedi[çc][ãa]o\s+de|encaminhe(?:m)?-se|remeta(?:m)?-se|envie(?:m)?-se)\s+(?:o\s+|os\s+|novo\s+|novos\s+)?of[íi]cios?|requisite(?:m)?-se|solicite(?:m)?-se)\b/i;
 function ofiLinhaVal(L,rot){ // "POLO ATIVO<tab> Fulano" no cabeçalho do Projudi
   const re=new RegExp("^"+rot+"\\.?:?\\s+(.+)$","i");for(const l of L){const m=l.match(re);if(m)return m[1].trim()}return""}
 function ofiPolo(L,rot){
@@ -61,11 +62,15 @@ function ofiExtrai(texto){
     const om=s.match(OFI_ORDEM);if(!om)return;
     if(/^(Atribuo|Confiro|Esta decisão|A presente)/i.test(s)&&/for[çc]a/i.test(s))return;
     let resto=s.slice(om.index+om[0].length).replace(/^[\s,]*(com urg[êe]ncia|imediatamente|novamente)?[\s,]*/i,"");
+    // "requisitem-se informações à SEMAD": o que vem antes do "à" é o objeto do pedido
+    let objeto="";
+    if(!/^(?:a|ao|aos|à|às|o|os|para\s+o|para\s+a)\s/i.test(resto)){const mo=resto.match(/^([^,;.]{1,90}?)\s+(?=(?:ao|aos|à|às)\s)/i);if(mo){objeto=mo[1].trim();resto=resto.slice(mo[0].length)}}
     resto=resto.replace(/^(?:a|ao|aos|à|às|o|os|para\s+o|para\s+a|ao\(à\))\s+/i,"");
-    let corte=resto.search(/,\s|;\s|\s+(?:para|requisitando|solicitando|a fim de|determinando|visando|com o fim|com a finalidade|informando|que)\b/i);
+    let corte=resto.search(/,\s|;\s|\s+(?:para|requisitando|solicitando|a fim de|determinando|visando|com o fim|com a finalidade|informando|que|sobre|acerca|a respeito|no prazo|certid[ãa]o|c[óo]pias?|informa[çc][õo]es|documentos?|extratos?|o envio|a remessa)\b/i);
     if(corte<0)corte=resto.replace(/\.$/,"").length;
     let dest=resto.slice(0,corte).trim().replace(/\.$/,"");
     let ped=resto.slice(corte).replace(/^[,;]?\s*/,"").replace(/\s*\.$/,"").replace(/^(requisitando|solicitando|determinando|visando|com o fim de|com a finalidade de)\s+/i,"").trim();
+    if(objeto)ped=(objeto+(ped?(/^(sobre|acerca|a respeito|de|do|da|no|na|em|referente)\b/i.test(ped)?" ":", ")+ped:"")).trim();
     if(!dest)return;
     const pz=ped.match(/prazo\s+(?:de\s+|m[áa]ximo\s+de\s+)?(\d+)\s*(?:\([^)]*\)\s*)?(dias|horas)/i)||ped.match(/\bem\s+(\d+)\s*(?:\([^)]*\)\s*)?(dias|horas)/i);
     const dests=dest.split(/\s+e\s+(?=(?:ao|aos|à|às|a)\s)/i).map(d=>d.replace(/^(?:ao|aos|à|às|a)\s+/i,"").trim()).filter(Boolean);

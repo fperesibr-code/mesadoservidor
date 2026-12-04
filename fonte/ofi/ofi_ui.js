@@ -126,7 +126,7 @@ $("ex_ler").addEventListener("click",()=>{
   const r=ofiExtrai(t);
   P={autos:r.autos,classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
-  if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício (\"oficie-se\", \"expeça-se ofício\") no texto. Abri um ofício em branco para preencher.")}else msg("");
+  if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
 $("ex_manual").addEventListener("click",()=>{
   P={autos:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
