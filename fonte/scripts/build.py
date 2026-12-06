@@ -32,7 +32,42 @@ for x in p:
     d=d+' É movimento de peça da parte: o peticionamento eletrônico já o gera sozinho; lance à mão só ao juntar peça recebida por outro meio (e-mail, balcão, ofício).'
   out.append(dict(id=i,n=n,c=x['cnj'],p=path(x['cnj']),g=clean(r.get('gloss','')),gr=gr,k=k,d=d,pol=pol,pt=int(pt)))
 print('missing curated:',miss); print(len(out))
-html=open('scripts/template.html',encoding='utf-8').read().replace('/*DATA*/[]',json.dumps(out,ensure_ascii=False)).replace('/*DESC*/',open('scripts/desc.js',encoding='utf-8').read())
+# Em que fase cada ferramenta esta. "site" entra no index.html publico.
+# "app" fica so no app da equipe, que e abastecido pelo gera_ferr.py e leva todas.
+# Mudar uma palavra aqui e republicar e o unico passo para liberar ao publico.
+ESTADO={
+ 'movimentos':'site',
+ 'decisao':'site',
+ 'classes':'site',
+ 'prazos':'site',
+ 'locomocoes':'site',
+ 'contatos':'site',
+ 'cace':'site',
+ 'expedientes':'app',
+}
+# rota -> prefixos dos lugares reservados no template
+MARCAS={'movimentos':[],'decisao':['CHK'],'classes':['CLS'],'prazos':['PZ'],
+ 'locomocoes':['LOC'],'contatos':['CT'],'cace':['CACE'],'expedientes':['OFI']}
+
+def _guarda(html):
+    """Tira do site, por inteiro, a ferramenta que ainda nao foi liberada."""
+    import re as _re
+    fora=[k for k,v in ESTADO.items() if v!='site']
+    for k in fora:
+        for m in MARCAS.get(k,[]):
+            html=html.replace('/*%s_HTML*/'%m,'').replace('/*%s_JS*/'%m,'')
+        # o cartao na pagina inicial
+        html=_re.sub(r'<a class="tool" href="#%s".*?</a>'%_re.escape(k),'',html,flags=_re.S)
+        # a linha em Novidades
+        html=_re.sub(r'<li><time>[^<]*</time><span><a href="#%s".*?</li>'%_re.escape(k),'',html,flags=_re.S)
+        # a rota
+        html=_re.sub(r'"%s",\s*'%_re.escape(k),'',html,count=1)
+        # o nome na tabela de rotas
+        html=_re.sub(r'"%s":\s*"[^"]*",\s*'%_re.escape(k),'',html)
+        html=_re.sub(r',\s*"%s":\s*"[^"]*"'%_re.escape(k),'',html)
+    if fora: print('fora do site:',', '.join(fora))
+    return html
+html=_guarda(open('scripts/template.html',encoding='utf-8').read()).replace('/*DATA*/[]',json.dumps(out,ensure_ascii=False)).replace('/*DESC*/',open('scripts/desc.js',encoding='utf-8').read())
 cl=open('cace/cace_logic.js',encoding='utf-8').read().replace('/*BRASAO*/""',json.dumps(re.search(r'<img src="(data:image/png;base64,[^"]+)"',open('cace/modelo_vara.html',encoding='utf-8').read()).group(1))).replace('/*CACE_T*/""',json.dumps(open('cace/cace_src.html',encoding='utf-8').read(),ensure_ascii=False))
 ui=open('cace/cace_ui.js',encoding='utf-8').read()
 html=html.replace('/*CACE_HTML*/',open('cace/cace_ui.html',encoding='utf-8').read()).replace('/*CACE_JS*/',cl+'\n'+ui)
@@ -53,4 +88,6 @@ html=html.replace('/*OFI_HTML*/',open('ofi/ofi_ui.html',encoding='utf-8').read()
 import datetime,zoneinfo
 _n=datetime.datetime.now(zoneinfo.ZoneInfo('America/Sao_Paulo'))
 html=html.replace('/*BUILD*/',_n.strftime('%d/%m/%Y, às %Hh%M'))
+_sobra=[k for k,v in ESTADO.items() if v!='site' and ('#'+k) in html]
+if _sobra: raise SystemExit('build: sobrou referencia a %s no index.html'%', '.join(_sobra))
 open('central.html','w',encoding='utf-8').write(html)
