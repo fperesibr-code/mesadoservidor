@@ -17,23 +17,36 @@ const fone=(d,t)=>{if(!t)return'';const tt=t.length>4?t.slice(0,-4)+'-'+t.slice(
 const ender=o=>[o.e,o.x,o.b,o.p?'CEP '+o.p:'',o.m&&(o.m+(o.u?'/'+o.u:''))].filter(Boolean).join(', ');
 const site=w=>w?(/^https?:/.test(w)?w:'https://'+w):'';
 let L=[];
-const gEl=$('ct_g'),sEl=$('ct_sel');
+const gEl=$('ct_g'),sEl=$('ct_sel'),mEl=$('ct_mun');
+let CM='';
 const cnt=c=>D.filter(d=>!c||d.cat===c).length;
+function municipios(){
+  const dentro=D.filter(d=>(!CA||d.cat===CA)&&d.u==='GO'&&d.m);
+  const c={};dentro.forEach(d=>{c[d.m]=(c[d.m]||0)+1});
+  const L=Object.keys(c).sort((a,b)=>a.localeCompare(b,'pt'));
+  if(CM&&!c[CM])CM='';
+  mEl.innerHTML='<option value="">Todos os municípios</option>'+
+    L.map(m=>`<option value="${m}"${m===CM?' selected':''}>${m} (${c[m]})</option>`).join('');
+  mEl.disabled=!L.length;
+}
 function chips(){const ex=[...new Set(D.map(d=>d.cat).filter(c=>c.startsWith('g:')))].sort((a,b)=>a.localeCompare(b,'pt'));const L2=CATS.slice(0,4).concat(ex.map(c=>[c,CURTO(c.slice(2))]),CATS.slice(4));
 const L3=L2.filter(([k])=>k===''||cnt(k));
 gEl.innerHTML=L3.map(([k,l])=>`<button type="button" class="chip${k===CA?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');
 sEl.innerHTML=L3.map(([k,l])=>`<option value="${k}"${k===CA?' selected':''}>${l} (${cnt(k).toLocaleString('pt-BR')})</option>`).join('')}
-function filtro(k){CA=k;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===CA));sEl.value=CA;draw()}
-chips();
+function filtro(k){CA=k;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===CA));sEl.value=CA;municipios();draw()}
+chips();municipios();
 gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro(b.dataset.c);q.focus()});
 sEl.addEventListener('change',()=>filtro(sEl.value));
+mEl.addEventListener('change',()=>{CM=mEl.value;draw();q.focus()});
 function draw(){
   const v=N(q.value).replace(/[.\-\/]/g,m=>m==='/'?' ':'').trim();
   const ws=v.split(/\s+/).filter(w=>w.length>0&&!['de','da','do','e','s.a','sa','ltda'].includes(w));
-  const B=D.filter(d=>!CA||d.cat===CA);let M;
+  const B=D.filter(d=>(!CA||d.cat===CA)&&(!CM||d.m===CM));let M;
   if(!ws.length||v.length<2){
-    if(!CA||B.length>40){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+(CA?' neste grupo':' na base')+'. Comece a escrever o nome.';return}
-    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M;nEl.textContent=M.length+(M.length===1?' instituição':' instituições')+' neste grupo.';render();return}
+    const teto=CM?400:40, onde=CM?(CA?' neste grupo, em '+CM:' em '+CM):(CA?' neste grupo':' na base');
+    if((!CA&&!CM)||B.length>teto){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+onde+'. Comece a escrever o nome.';return}
+    if(!B.length){out.innerHTML='';L=[];nEl.textContent='Nada'+onde+'.';return}
+    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M.slice(0,60);nEl.textContent=M.length+(M.length===1?' instituição':' instituições')+onde+(M.length>60?', mostrando as 60 primeiras':'')+'.';render();return}
   M=B.filter(d=>ws.every(w=>d.h.includes(w)));
   M.forEach(d=>{d.sc=ws.reduce((a,w)=>a+(d.al.includes(' '+w+' ')?7:d.nn.startsWith(w)?6:(new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(d.nn)?4:(d.nn.includes(w)?2:0))),0)+d.pr-d.nn.length/80});
   M.sort((a,b)=>b.sc-a.sc);L=M.slice(0,15);
@@ -80,6 +93,6 @@ function fromSheet(txt){
   });
   return k;
 }
-if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){chips();draw()}}).catch(()=>{})}
+if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){chips();municipios();draw()}}).catch(()=>{})}
 q.addEventListener('input',draw);draw();
 })();

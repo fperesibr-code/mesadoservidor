@@ -233,8 +233,9 @@ main.wrap:has(#tab-inicio:not([hidden])){max-width:1120px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(max-width:600px){textarea{font-size:17px}.alt{grid-template-columns:minmax(0,1fr)}.grp li{flex-direction:column;gap:2px}}
-#ct_sel{display:none;margin-top:12px}
-@media(max-width:760px){#ct_sel{display:block}#ct_g{display:none}}
+.ctsel{display:flex;gap:10px;margin-top:12px}.ctsel .in{margin-top:0;flex:1 1 0;min-width:0}
+#ct_sel{display:none}
+@media(max-width:760px){#ct_sel{display:block}#ct_g{display:none}.ctsel{flex-direction:column}}
 .lcg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.lcg .chip{min-height:34px;padding:6px 12px;font-size:13px}.lcg .chip.on{background:var(--hot);color:#fff}
 .lcl{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .lci{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
@@ -360,7 +361,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
 <section id="tab-inicio" class="tab">
   <div class="hfull">
     <h2 class="hlabel">Ferramentas</h2>
-      <div class="tools"><a class="tool" href="#movimentos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 17l2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Qual movimento lançar</b><span>Movimento conforme a TPU do CNJ, com descrição e tipo de arquivo.</span></span></a><a class="tool" href="#classes"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7.5V5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M8 13h8M8 16.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="tb"><b>Qual é a classe correta<em class=novo data-ate=2027-01-31>Novo</em></b><span>Classe processual conforme a TPU do CNJ, a partir da inicial ou da decisão.</span></span></a><a class="tool" href="#decisao"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h2M14 14h2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Checklist da decisão</b><span>As providências da decisão, separadas e em ordem.</span></span></a><a class="tool" href="#prazos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 14h3v3H8z" fill="currentColor"/></svg></span><span class="tb"><b>Calculadora de prazos</b><span>Termo final pelo calendário do TJGO e da comarca.</span></span></a><a class="tool" href="#locomocoes"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg></span><span class="tb"><b>Locomoções do mandado<em class=novo data-ate=2026-12-31>Novo</em></b><span>Quantas locomoções a guia precisa ter.</span></span></a><a class="tool" href="#cace"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Gerador de certidão CACE</b><span>Certidão PEDIDO CACE no formato do robô.</span></span></a><a class="tool" href="#contatos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 6.5l8.5 6 8.5-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span><span class="tb"><b>Contatos de instituições<em class=novo data-ate=2026-12-31>Novo</em></b><span>E-mail, telefone e canal de ofícios.</span></span></a></div>
+      <div class="tools"><a class="tool" href="#movimentos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 17l2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Qual movimento lançar</b><span>Movimento conforme a TPU do CNJ, com descrição e tipo de arquivo.</span></span></a><a class="tool" href="#classes"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7.5V5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M8 13h8M8 16.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="tb"><b>Qual é a classe correta<em class=novo data-ate=2027-01-31>Novo</em></b><span>Classe processual conforme a TPU do CNJ, a partir da inicial ou da decisão.</span></span></a><a class="tool" href="#prazos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 14h3v3H8z" fill="currentColor"/></svg></span><span class="tb"><b>Calculadora de prazos</b><span>Termo final pelo calendário do TJGO e da comarca.</span></span></a><a class="tool" href="#locomocoes"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg></span><span class="tb"><b>Locomoções do mandado<em class=novo data-ate=2026-12-31>Novo</em></b><span>Quantas locomoções a guia precisa ter.</span></span></a><a class="tool" href="#cace"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb"><b>Gerador de certidão CACE</b><span>Certidão PEDIDO CACE no formato do robô.</span></span></a><a class="tool" href="#contatos"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 6.5l8.5 6 8.5-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span><span class="tb"><b>Contatos de instituições<em class=novo data-ate=2026-12-31>Novo</em></b><span>E-mail, telefone e canal de ofícios.</span></span></a></div>
   </div>
   <div class="hgrid">
     <div class="hmain">
@@ -398,14 +399,6 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
   </details>
 
   <p class="note">A indicação de movimento é feita por palavras-chave, dentro da própria página, sem inteligência artificial e sem enviar nada a servidor algum. Em caso de dúvida, confira a definição do CNJ exibida em cada movimento. Fonte: lista de tipos de movimentação do Projudi (TJGO) e Tabela de Movimentos da Justiça Estadual, 1º Grau, do CNJ (versão de 05/11/2026).</p>
-</section>
-<section id="tab-decisao" class="tab" hidden>
-  <h2 class="t2">Checklist da decisão</h2>
-  <p class="lead">Cole a decisão, o despacho ou a sentença. A página destaca cada providência, separa o que é para fazer agora do que depende de algum acontecimento e indica o movimento provável. Serve de guia de conferência e não substitui a leitura do ato.</p>
-  <label class="fl" for="dk_in">Texto do ato (copiado da tela ou do editor do Projudi)</label>
-  <textarea id="dk_in" class="ta" style="min-height:180px" placeholder="Cole aqui a decisão completa"></textarea>
-  <div class="row"><button type="button" class="btn" id="dk_go">Montar checklist</button><button type="button" class="btn ghost" id="dk_ex">Usar decisão de exemplo</button></div>
-  <div id="dk_out"></div>
 </section>
 
 <section id="tab-prazos" class="tab" hidden>
@@ -509,7 +502,10 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
   <div class="box">
     <label class="fl" for="ct_q">Instituição</label>
     <input class="in" id="ct_q" type="search" autocomplete="off" placeholder="Ex.: Caixa, Nubank, Hidrolândia, Conselho Tutelar, PID, DEPAI, 00.360.305">
-    <select class="in" id="ct_sel" aria-label="Filtrar por tipo de instituição"></select>
+    <div class="ctsel">
+      <select class="in" id="ct_sel" aria-label="Filtrar por tipo de instituição"></select>
+      <select class="in" id="ct_mun" aria-label="Filtrar por município de Goiás"></select>
+    </div>
     <div class="lcg" id="ct_g" role="group" aria-label="Filtrar por tipo de instituição"></div>
     <p class="small" id="ct_n" style="margin:10px 0 0"></p>
   </div>
@@ -525,7 +521,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
       <li>Operadoras e empresas de tecnologia costumam responder melhor pelo <b>portal para requisições</b>, quando houver.</li>
       <li>O endereço é o da <b>sede</b> nas instituições do Banco Central. Nas agências e nas unidades de Goiás, é o endereço daquela unidade.</li>
     </ul>
-    <p class="small">Fontes: Rede de Pesquisa Patrimonial da Corregedoria-Geral da Justiça do Trabalho (tst.jus.br), consultada em 29/11/2026, sem os e-mails e telefones pessoais de funcionários que ela lista; Banco Central do Brasil, relação de instituições em funcionamento no país (bancos, cooperativas de crédito, sociedades e instituições de pagamento, administradoras de consórcio), posição de 30/10/2026; e as fontes oficiais de cada grupo de Goiás, indicadas na observação de cada registro e reunidas em github.com/fperesibr-code/mesadoservidor. Não entra nome, e-mail ou telefone de pessoa física. O teor das informações é de responsabilidade de cada instituição.</p>
+    <p class="small">Fontes: Rede de Pesquisa Patrimonial da Corregedoria-Geral da Justiça do Trabalho; Banco Central do Brasil, relação de instituições em funcionamento no país, posição de 30/10/2026; e as fontes oficiais indicadas na observação de cada registro. Não entra dado de pessoa física. O teor das informações é de responsabilidade de cada instituição.</p>
   </div>
 </section>
 
@@ -644,7 +640,7 @@ details.allmv .lead{font-size:14px;margin:8px 0 10px}
       <p>Os contatos são canais institucionais, de fonte pública, com a fonte e a data em cada registro. Não entra dado de pessoa física nem de processo.</p>
       <p><b>Correção e retirada:</b> peça pelo WhatsApp, dizendo qual é o registro.</p></div>
   </div>
-  <p class="upd">Última atualização: 08/12/2026, às 19h07.</p>
+  <p class="upd">Última atualização: 08/12/2026, às 19h11.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1117,118 +1113,6 @@ drawAll();
 }
 </script>
 <script>
-const DK_EXAMPLE="${brasao.goias}\nPODER JUDICIÁRIO\nTRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS\nComarca de Hidrolândia\n1ª Vara Judicial - Família e Sucessões, Infância e Juventude, Cível e Juizado Especial Cível\nRua Airton Gonzaga esq. c/ Rua Olavo Teves, s/nº, Bairro Nazaré, Hidrolândia/GO CEP: 75340-000\nBalcão Virtual (62) 3611-1116 | Gabinete Virtual (62) 3611-2678\n\nAUTOS N.\t ${processo.numero}\nSERVENTIA\t ${serventia.nome}\nPROCEDIMENTO\t ${processo.classe.cnj.final}\nPOLO ATIVO\t ${processo.polosativos.inicio}${processo.poloativo.nome}\n ${processo.polosativos.fim}\nPOLO PASSIVO\t ${processo.polospassivos.inicio}${processo.polopassivo.nome}\n ${processo.polospassivos.fim}\nD E C I S Ã O\nCOM FORÇA DE MANDADO, OFÍCIO E ALVARÁ1\n\nTrata-se de ação de concessão de auxílio-acidente proposta por ${processo.poloativo.nome} contra o Instituto Nacional do Seguro Social (INSS).\n\nNa inicial, narra a parte autora que, mesmo tendo recebido alta médica do serviço pericial do INSS, encerrando o seu auxílio doença acidentário, ela ficou com sequelas permanentes, ensejando a redução da capacidade laborativa. Assim, entendendo ser devido auxílio-acidente, pugna pela condenação da autarquia à concessão do benefício previdenciário.\n\nRequer ainda a concessão dos benefícios da gratuidade da justiça.\n\nPois bem.\n\nPrimeiramente, considerando as disposições legais aplicáveis à espécie, notadamente o art. 129 da Lei nº 8.213/91 e o enunciado de Súmula 110 do STJ, as quais isentam o segurado do pagamento de custas e verbas sucumbenciais, DEFIRO à parte autora a referida isenção.\n\nNos termos do art. 300, do Código de Processo Civil, são requisitos da tutela de urgência a existência de elementos que evidenciem a probabilidade do direito e o perigo de dano ou o risco ao resultado útil do processo. Além disso, não se pode correr o risco da irreversibilidade da medida, conforme o §3º, do já mencionado art. 300, do CPC.\n\nNo caso dos autos, não se vislumbra prova inequívoca da plausibilidade do direito invocado e perigo na demora, uma vez que os elementos constantes da inicial não indicam, de maneira inequívoca, a alegada incapacidade permanente do promovente após consolidação das lesões. Saliento ainda que há risco de irreversibilidade inversa, envolvendo a benesse verba alimentar irrepetível, razão pela qual, em caso de insucesso ao final, os valores despendidos não retornarão ao erário.\n\nEm casos tais, o Tribunal de Justiça de Goiás já decidiu que:\n\nAGRAVO DE INSTRUMENTO. AÇÃO ORDINÁRIA. RESTABELECIMENTO DE AUXÍLIO DOENÇA. ANTECIPAÇÃO DOS EFEITOS DA TUTELA. REQUISITOS NÃO PREENCHIDOS. MEDIDA INDEFERIDA NO 1º GRAU. DECISÃO MANTIDA. I- O ilustre juiz a quo, na decisão recorrida, considerando a necessidade de realização de perícia médica, indeferiu a tutela de urgência pleiteada no sentido de ser concedido o benefício de auxílio-doença ao recorrente. II- Para a concessão da tutela de urgência, o artigo 300 do Código de Processo Civil exige a presença de elementos que evidenciem a probabilidade do direito e o perigo de dano ou o risco ao resultado útil do processo. III- Ademais, nos termos do artigo 300, § 3º da Lei Adjetiva Civil, \"a tutela de urgência de natureza antecipada não será concedida quando houver perigo de irreversibilidade dos efeitos da decisão\". IVNão obstante os documentos particulares juntados aos autos pelo agravante, ou seja, de forma unilateral, no sentido de comprovar a incapacidade laborativa alegada, deve ser realizada perícia médica a ser produzida no curso do processo, com a participação de ambas as partes, a fim de ensejar a concessão/restabelecimento do benefício. V- Pende em desfavor da pretensão a irreversibilidade da medida postulada, haja vista a natureza alimentar da verba pretendida obstar a sua repetição acaso ao final reste sucumbente o agravante. Decisão agravada que se mantém. Agravo conhecido e desprovido.” (TJGO, Agravo de Instrumento (CPC) 5162900- 86.2018.8.09.0000, Rel. Luiz Eduardo de Sousa, 1ª Câmara Cível, julgado em 05/10/2018, DJe de 05/10/2018).\n\nAssim, INDEFIRO a tutela provisória de urgência requerida.\n\nCom fundamento na Portaria Conjunta TJGO/PFGO nº 15/2024, que regulamenta o rito especial para ações de natureza acidentária, a qual adoto integralmente, DETERMINO o seguinte:\n\n1. Deliberações iniciais - Perícia médica\n\nENCAMINHEM-SE os autos à Junta Médica Oficial do TJGO para realização de perícia médica, com vistas a verificar eventual redução da capacidade laborativa decorrente de acidente de trabalho.\n\nA perícia deverá observar os quesitos constantes do Anexo II da Portaria Conjunta TJGO/PFGO nº 15/2024, os quais ficam desde já adotados. Faculto às partes a apresentação de quesitos suplementares e a indicação de assistentes técnicos, no prazo de 05 (cinco) dias úteis após a ciência do ato.\n\nHavendo indicação de profissional pela Junta Médica, fica este desde já nomeado como perito do Juízo. A Secretaria deverá intimá-lo para:\n\na) Manifestar-se quanto à aceitação;\n\nb) Indicar local, data e horário para realização da perícia.\n\nO laudo deverá ser apresentado em até 20 (vinte) dias após a realização do exame.\n\nEm caso de recusa, expeça-se novo ofício à Junta Médica para nova indicação, sem necessidade de nova conclusão.\n\nInformada a data da perícia, INTIME-SE a parte autora para comparecimento.\n\nCom a juntada do laudo, INTIME-SE a parte autora para manifestação no prazo de 15 (quinze) dias úteis.\n\n2. Honorários periciais\n\nHonorários periciais: Nos termos do art. 1º do Decreto Judiciário nº 1.194/2022, fixo os honorários periciais médicos em R$ 877,50, a serem pagos pela Junta Médica do TJGO após a entrega do laudo e requerimento do perito, observando-se a disponibilidade orçamentária. Eventual majoração dependerá de justificativa fundamentada da Junta.\n\n3. Laudo pericial totalmente desfavorável ao autor - Dispensa da citação\n\nSe o laudo for totalmente desfavorável à parte autora, fica dispensada a citação do Instituto Nacional do Seguro Social – INSS. Nesse caso, deverá ser intimada a parte autora para manifestação (cinco dias) e, após, conclusos para sentença.\n\n4. Laudo pericial total ou parcialmente favorável ao autor - Com citação\n\nApós a manifestação do autor quanto ao laudo, INTIME-SE o Instituto Nacional do Seguro Social – INSS, por meio da Procuradoria Federal no Estado de Goiás, para apresentar contestação ou proposta de acordo, no prazo de 30 (trinta) dias úteis.\n\nA resposta deverá vir acompanhada do processo administrativo, dossiê previdenciário e documentação médica pertinente.\n\nCom a contestação, intime-se a parte autora para impugnação, no prazo de 15 (quinze) dias úteis.\n\n5. Casos de dispensa de intimação do INSS\n\nDeverá a Secretaria se atentar aos casos de dispensa de intimação do INSS, nos termos do art. 5º da Portaria Conjunta TJGO/PFGO nº 15/2024. Assim, fica DISPENSADA a intimação da do INSS/PFGO para os seguintes atos:\n\ni) para manifestação sobre a nomeação do perito;\n\nii) para indicação de quesitos à perícia;\n\niii) para manifestação sobre o laudo pericial;\n\niv) para apresentação de contrarrazões ao recurso de apelação, quando a sentença for de improcedência ou de extinção do processo sem resolução de mérito;\n\nv) para intimação de perícia reaberta por requerimento da parte autora com fundamento em fundamentação tecnicamente inconsistente ou incompleta;\n\nvi) para manifestação em caso de apresentação de laudo complementar ou esclarecimentos pelo perito judicial;\n\nvii) para ciência de sentenças homologatórias de acordo;\n\nviii) para ciência de sentença de improcedência ou de extinção do processo sem resolução do mérito;\n\nix) para ciência de sentença com julgamento antecipado de improcedência, conforme o art. 355, I, do CPC, diante de laudo pericial desfavorável.\n\nProceda-se conforme o determinado.\n\nAtribuo a esta decisão força de mandado citatório e intimatório, ofício e alvará judicial, nos moldes do art. 136 do Código de Normas e Procedimentos do Foro Judicial do Poder Judiciário do Estado de Goiás. A escrivania promoverá o imediato cumprimento das determinações e expedirá as vias físicas necessárias com a respectiva autenticação por código alfanumérico, dispensada a confecção de expedientes apartados.\n\nCumpra-se.";
-/* ===== Checklist da decisão: lógica (sem DOM) ===== */
-const CK_N=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-const CK_ENT={nbsp:" ",amp:"&",lt:"<",gt:">",quot:'"',ordf:"ª",ordm:"º",sect:"§",ccedil:"ç",Ccedil:"Ç",ldquo:"“",rdquo:"”",lsquo:"‘",rsquo:"’",ndash:"–",mdash:"—",hellip:"…"};
-"aeiou".split("").forEach(v=>{const m={a:"áàâãä",e:"éèêë",i:"íìîï",o:"óòôõö",u:"úùûü"}[v];["acute","grave","circ","tilde","uml"].forEach((k,i)=>{const c=m[i];if(c&&c.trim()){CK_ENT[v+k]=c;CK_ENT[v.toUpperCase()+k]=c.toUpperCase()}})});
-const ckText=h=>/<\s*(p|br|span|div|strong)\b/i.test(h)?h.replace(/\r/g,"").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|li|div|tr|h\d)>/gi,"\n").replace(/<td[^>]*>/gi," ").replace(/<[^>]+>/g,"").replace(/&(#\d+|[a-z]+);/gi,(m,e)=>e[0]==="#"?String.fromCharCode(+e.slice(1)):(CK_ENT[e]!==undefined?CK_ENT[e]:m)):h.replace(/\r/g,"");
-/* marcadores */
-const CMD=/\b(intime[m]?-se|intimem-se|cite[m]?-se|citem-se|expe[cç]a[m]?-se|oficie[m]?-se|encaminhe[m]?-se|remeta[m]?-se|junte[m]?-se|certifique-se|aguarde-se|notifique[m]?-se|publique-se|arquive[m]?-se|desarquive[m]?-se|retifique-se|anote-se|cadastre-se|inclua-se|exclua-se|designe-se|redesigne-se|evolua-se|altere-se|solicite[m]?-se|requisite[m]?-se|comunique[m]?-se|lavre-se|apense[m]?-se|desapense[m]?-se|d[eê]-se vista|abra-se vista|fa[cç]am-se conclusos|venham(?: os autos)? conclusos|conclusos para|providencie-se|providencie|promova-se|reitere-se|renove-se|proceda-se [aào]|atualize-se|libere-se|transfira-se|bloqueie-se|desbloqueie-se|penhore-se|avalie-se|registre-se|averbe-se|baixe-se|devolva-se|restitua-se|archive|deposite-se|calcule-se|remetam-se|encaminhem-se)\b/i;
-const CMD2=/\b(a (secretaria|escrivania|serventia|unidade) (dever[áa]|promover[áa]|expedir[áa]|providenciar[áa]|certificar[áa]|intimar[áa])|dever[áa] a (secretaria|escrivania)|dever[áa]o? ser (intimad|citad|expedid|oficiad|encaminhad|remetid|juntad|certificad|notificad|cadastrad|designad)\w*|ser[áa]o? (intimad|citad|expedid|oficiad|encaminhad|remetid|notificad)\w*)/i;
-const FICA=/\bfica[m]? (a |o |as |os )?(parte|partes|autor|autora|r[ée]u|r[ée]|requerente|requerid[oa]|exequente|executad[oa]|advogad|procurador|perit|interessad|ministerio|mp\b|defensoria|intimad|citad)[^.]{0,60}?\b(intimad|citad|notificad)[oa]s?\b|\bfica[m]? intimad[oa]s?\b/i;
-const DECI=/\b(fica[m]? (est[ea] )?(desde j[áa] )?nomead[oa]s?|DEFIRO|INDEFIRO|HOMOLOGO|JULGO|CONDENO|FIXO|NOMEIO|DECLARO|RECEBO|DETERMINO a suspens|SUSPENDO|REVOGO|MANTENHO|CONCEDO|DECRETO|EXTINGO|ACOLHO|REJEITO|CONHE[CÇ]O|ADMITO|CONVERTO|ARBITRO|AUTORIZO|DESIGNO|ATRIBUO)\b/i;
-const DISP=/\bfica[m]? dispensad[oa]s?\b|\bdispens[ao]\b[^.]{0,40}\b(intima|cita|expedi)/i;
-const PARTY=/\b(faculto [àa]s? partes|dever[áa]o? (a parte|as partes|o autor|a autora|o r[ée]u|a r[ée]|o perito|o exequente|o executado|a requerida|o requerido)|o laudo dever[áa]|a resposta dever[áa]|dever[áa] vir acompanhad|dever[áa] (comprovar|apresentar|juntar|recolher|informar|depositar|pagar))\b/i;
-const COND=/^(com a juntada|com o laudo|com a contesta|com a resposta|com a manifesta|com o retorno|com a devolu|com a informa|com o cumprimento|com o pagamento|com o dep[oó]sito|informad[oa]|juntad[oa]|apresentad[oa]|cumprid[oa]|decorrido|transcorrido|esgotado|havendo|n[aã]o havendo|em caso de|na hip[oó]tese|se |caso |ap[oó]s|apos|uma vez|sobrevindo|vindo|vindos|retornando|realizad[oa]|efetivad[oa]|frustrad[oa]|infrut[ií]fer[oa]|positiv[oa]|negativ[oa]|quando)/i;
-const INHERIT=/^(nesse caso|neste caso|nessa hip[oó]tese|nesta hip[oó]tese|em seguida|ap[oó]s,|ato cont[ií]nuo)/i;
-const SKIP=/^(cumpra-se\.?|intimem-se\.?|publique-se\.?|registre-se\.?|p\.?\s?r\.?\s?i\.?|proceda-se conforme o determinado\.?|[àa] secretaria(?: para)? (providenciar|cumprir)\.?|determino o seguinte:?|pois bem\.?)$/i;
-const ABBR=/\b(art|arts|n|nº|Rel|fls|fl|p|pp|inc|Dr|Dra|Des|Min|Sr|Sra|Exmo|Exma|Ltda|cf|v|ex|al|Proc|Res|Prov|Port|Dec|Lei|Súm|Sum|S\.A|c\/c|ss|ap|Ag|Resp|REsp|RE)\./g;
-function ckPrazo(s){const m=s.match(/\b(?:no prazo (?:comum )?de|em(?: at[ée])?|dentro de|pelo prazo de|prazo de)\s+(\d{1,3})\s*(?:\([^)]*\)\s*)?(dias? [úu]teis|dias? corridos|dias?|horas?|meses|m[eê]s|anos?)/i)||s.match(/\((cinco|dez|quinze|trinta|vinte|cinco dias)\s*dias\)/i);
-  if(!m)return"";if(isNaN(+m[1])){const w={cinco:5,dez:10,quinze:15,vinte:20,trinta:30};return(w[CK_N(m[1]).split(" ")[0]]||m[1])+" dias"}return m[1]+" "+m[2].toLowerCase()}
-function ckWho(s){const n=CK_N(s).replace(/portaria conjunta[^,;]*?n[o\u00ba]\s*[\d./]+/g,"").replace(/tutela[^,;.]{0,40}requerida/g,"");const L=[["inss|procuradoria federal|pfgo","INSS / Procuradoria"],["ministerio publico|\\bmp\\b|promotor","MP"],["defensoria","Defensoria"],["perit","Perito"],["junta medica","Junta Médica"],["parte autora|\\bautora?\\b|requerente|exequente|promovente","Parte autora"],["parte re\\b|\\breu\\b|\\ba re\\b|parte requerid|\\bo requerido\\b|\\ba requerida\\b|executad|promovid","Parte ré"],["testemunha","Testemunhas"],["partes\\b","Partes"],["detran","Detran"],["cartorio|registro de imoveis|registro civil","Cartório"],["banco|instituicao financeira","Banco"],["empregador|empresa","Empregador"],["conselho tutelar","Conselho Tutelar"],["creas|cras|assistente social|equipe interprofissional|psicossocial","Equipe técnica"]];
-  return[...new Set(L.filter(([re])=>new RegExp(re).test(n)).map(x=>x[1]))].slice(0,3)}
-function ckSplit(par){const ph=[];let t=par.replace(ABBR,m=>{ph.push(m);return"\u0001"+(ph.length-1)+"\u0002"});
-  const out=t.split(/(?<=[.!?])\s+(?=["“(]?[A-ZÀ-Ú0-9])/).map(x=>x.replace(/\u0001(\d+)\u0002/g,(m,i)=>ph[+i]).trim()).filter(Boolean);return out}
-function ckClean(txt){let L=ckText(txt).split("\n").map(l=>l.replace(/ /g," ").replace(/[ \t]+/g," ").trim());
-  let st=L.findIndex(l=>/^(D ?E ?C ?I ?S ?[AÃ] ?O|DESPACHO|SENTEN[CÇ]A|DECIS[AÃ]O|ATO ORDINAT[OÓ]RIO)\b/i.test(l)&&l.length<80);
-  if(st<0)st=0;else st+=1;
-  let en=L.length;for(let i=st;i<L.length;i++){if(/^_{5,}/.test(L[i])||/^ANEXO\b/i.test(L[i])||/^AUTOS N\.?\s*:/i.test(L[i])){en=i;break}}
-  return L.slice(st,en)}
-function isQuote(p){const n=p.trim();if(/^["“”']/.test(n))return true;if(/\((TJ[A-Z]{1,3}|STJ|STF|TRF\d?|TST|TRT\d*)\s*,/.test(n)||/\bRel\.\s/.test(n)&&/julgad[oa] em/i.test(n))return true;
-  const w=n.split(/\s+/).slice(0,6).join(" ");return w.length>15&&w===w.toUpperCase()&&/[A-Z]{4,}/.test(w)&&/\.\s/.test(n.slice(0,80))}
-function analyze(txt){const lines=ckClean(txt);const items=[];let sec="",prevCond="",lastItem=null,forca=false,signEnd=false;
-  const paras=[];let cur=null;
-  lines.forEach(l=>{if(!l){cur=null;return}
-    if(/^([a-z]|[ivxlc]+|\d{1,2})\)\s+/i.test(l)&&paras.length){paras[paras.length-1].sub.push(l.replace(/^([a-z]|[ivxlc]+|\d{1,2})\)\s+/i,"").replace(/[;.]\s*$/,""));return}
-    if(/^\d{1,2}(\.\d)*\.?\s+[A-ZÀ-Ú][^.:]{2,80}$/.test(l)&&l.length<90){paras.push({sec:l.replace(/^\d{1,2}(\.\d)*\.?\s+/,""),t:"",sub:[]});cur=null;return}
-    if(/^\$\{|nesta data\.?$|^datado e assinado|^assinado (digital|eletr)/i.test(l)){return}
-    if(/^(juiz|ju[ií]za) de direito$|^(desembargador|magistrad)/i.test(l)){return}
-    paras.push({t:l,sub:[]})});
-  paras.forEach(p=>{if(p.sec!==undefined&&!p.t){sec=p.sec;return}
-    if(isQuote(p.t))return;
-    if(/for[cç]a de (mandado|of[ií]cio|alvar[áa])|despacho-mandado|servir[áa] (como|de) (mandado|of[ií]cio)/i.test(p.t))forca=true;
-    const ss=ckSplit(p.t);
-    ss.forEach((s,idx)=>{const n=s.trim();if(!n||SKIP.test(n))return;
-      let kind=null;
-      if(DISP.test(n))kind="nao";
-      else if(CMD.test(n)||CMD2.test(n))kind="fazer";
-      else if(FICA.test(n))kind="intimado";
-      else if(PARTY.test(n))kind="prazo";
-      else if(DECI.test(n))kind="decidido";
-      if(!kind){if(lastItem&&/:\s*$/.test(n)===false&&/^(a resposta|o laudo|a perícia|a pericia)\b/i.test(n))kind="prazo";else return}
-      let cond="";const head=n.split(/,\s/)[0];
-      if(COND.test(n)&&kind!=="decidido"){cond=head.length<140?head:"";}
-      if(INHERIT.test(n)&&prevCond)cond=prevCond;
-      if(!cond&&/\b(intim[aá]-l[oa]|cit[aá]-l[oa]|-l[oa]s? para)\b/i.test(n)&&lastItem&&lastItem.cond)cond=lastItem.cond;
-      if(kind==="decidido"&&COND.test(n)){cond=head.length<140?head:""}
-      let who=ckWho(cond?n.slice(head.length):n);if(!who.length&&/-l[oa]s?\b/.test(n)&&lastItem)who=lastItem.who;
-      const it={kind,txt:n,cond,sec,prazo:ckPrazo(n),who,sub:idx===ss.length-1?p.sub.slice():[]};
-      if(/^(se |caso |havendo |em caso de )/i.test(n))prevCond=cond||head;else if(!INHERIT.test(n))prevCond=cond||prevCond&&idx>0?prevCond:"";
-      if(kind==="decidido"&&/nomead|NOMEIO/i.test(n))it.note="Nomeação: intimar o nomeado, se a decisão mandar.";
-      items.push(it);lastItem=it});
-    if(p.sub.length&&!ss.length&&lastItem)lastItem.sub.push(...p.sub)});
-  /* subitens que vieram em parágrafo separado do item "para:" */
-  items.forEach(it=>{it.later=!!it.cond;it.id=CK_N(it.txt).replace(/[^a-z0-9]/g,"").slice(0,40)});
-  return{items,forca}}
-
-/* ===== Checklist da decisão: interface ===== */
-{
-const $=id=>document.getElementById(id);
-const E3=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const toastEl=document.getElementById("toast");const say3=t=>{toastEl.textContent=t;toastEl.classList.add("on");clearTimeout(say3.t);say3.t=setTimeout(()=>toastEl.classList.remove("on"),1800)};
-const HL=new RegExp(CMD.source+"|"+CMD2.source+"|"+FICA.source+"|"+DISP.source+"|\\b(DEFIRO|INDEFIRO|HOMOLOGO|JULGO|CONDENO|FIXO|NOMEIO|DECLARO|DESIGNO|nomead[oa])\\b","gi");
-const hl=t=>E3(t).replace(HL,m=>`<mark>${m}</mark>`);
-const GR=[["agora","Fazer agora","Providências sem condição. Comece por aqui."],["depois","Fazer quando acontecer","Cada item depende do fato indicado em \"Quando\". Volte a este quadro quando ele ocorrer."],["prazo","Prazos e deveres de terceiros","O que partes, perito ou órgãos devem fazer. Serve para controlar prazo e conferir o que chegar."],["nao","Não fazer","Dispensas expressas na decisão."],["decidido","Decidido no ato","Para conferência e registro (cadastro, tarjas, anotações)."]];
-let DK=null,KEY="";
-const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return"dk_"+(h>>>0).toString(36)};
-const getDone=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}};
-const setDone=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
-function grp(it){if(it.kind==="nao")return"nao";if(it.kind==="decidido")return"decidido";if(it.kind==="prazo")return"prazo";return it.cond?"depois":"agora"}
-const RULES=[[/\b(intim|fica[m]? intimad)/i,12129],[/(encaminhe[m]?-se|remeta[m]?-se)[^.]{0,80}(junta m[eé]dica|perit|per[ií]cia)/i,10174],[/conclusos para senten/i,45],[/conclusos para decis/i,44],[/\bconclusos\b/i,21],[/\bcit(e|em|ar|a[cç][aã]o)\b|\bcite-se|citem-se/i,12126],[/expe[cç]a[m]?-se (novo )?mandado|mandado de/i,90],[/oficie|of[ií]cio/i,113],[/alvar[áa]/i,27],[/certifique-se/i,222],[/arquive/i,287],[/remet|encaminhe[m]?-se os autos (ao|[àa]) (tribunal|tj)/i,10051],[/cejusc|concilia[cç][aã]o|media[cç][aã]o/i,801],[/contadoria|c[áa]lculo/i,371]];
-function movFor(it){if(!window.MOV||!(it.kind==="fazer"||it.kind==="intimado"))return null;const t=it.cond&&it.txt.startsWith(it.cond)?it.txt.slice(it.cond.length):it.txt;
-  for(const[re,id]of RULES)if(re.test(t)){const d=window.MOV.get(id);if(d)return d}
-  const r=window.MOV.score(t);return r&&r[0]&&r[0].v>16&&(!r[1]||r[0].v-r[1].v>3)?r[0].d:null}
-function draw(){const out=$("dk_out");if(!DK){out.innerHTML="";return}
-  if(!DK.items.length){out.innerHTML=`<div class="empty">Não encontrei comandos no texto (intime-se, expeça-se, a Secretaria deverá etc.). Confira se colou o ato inteiro.</div>`;return}
-  const done=getDone();const act=DK.items.filter(i=>["agora","depois"].includes(grp(i)));const nd=act.filter(i=>done[i.uid]).length;
-  let h=`<div class="dkbar"><div><b>${nd} de ${act.length}</b> providências marcadas como feitas</div><div class="bar"><i style="width:${act.length?Math.round(nd/act.length*100):0}%"></i></div>
-  <div class="row"><button type="button" class="btn" id="dk_cp">Copiar checklist</button><button type="button" class="btn ghost" id="dk_rs">Desmarcar tudo</button></div></div>`;
-  if(DK.forca)h+=`<div class="dkban">O ato tem força de mandado, ofício ou alvará. Em regra, não se expedem documentos apartados: a própria decisão é o instrumento (art. 136 do Código de Normas). Confira o que ela determina sobre vias e autenticação.</div>`;
-  GR.forEach(([g,t,d])=>{const L=DK.items.filter(i=>grp(i)===g);if(!L.length)return;
-    h+=`<div class="dkg dk-${g}"><p class="bt">${t} <small>${L.length}</small></p><p class="small" style="margin:0 0 8px">${d}</p>`;
-    let lastSec=null;
-    L.forEach(it=>{if(it.sec&&it.sec!==lastSec){h+=`<p class="dksec">${E3(it.sec)}</p>`;lastSec=it.sec}
-      const mv=movFor(it);const chk=["agora","depois"].includes(g);
-      h+=`<div class="dki${done[it.uid]?" ok":""}">${chk?`<label class="dkc"><input type="checkbox" data-uid="${it.uid}" ${done[it.uid]?"checked":""}><span class="sr">Feito</span></label>`:`<span class="dkdot"></span>`}
-      <div class="dkb">${it.cond?`<p class="dkq">Quando: ${E3(it.cond)}</p>`:""}<p class="dkt">${hl(it.txt)}</p>
-      ${it.sub.length?`<ul class="dks">${it.sub.map(s=>`<li>${E3(s)}</li>`).join("")}</ul>`:""}
-      <div class="dkm">${it.prazo?`<span class="chip2">Prazo: ${E3(it.prazo)}</span>`:""}${it.who.map(w=>`<span class="chip2">${E3(w)}</span>`).join("")}${it.kind==="intimado"?`<span class="chip2">Intimação sai com a própria decisão</span>`:""}
-      ${mv?`<button type="button" class="chip2 mvb" data-ask="${E3(it.cond&&it.txt.startsWith(it.cond)?it.txt.slice(it.cond.length):it.txt)}">Movimento provável: ${E3(mv.n)}</button>`:""}</div></div></div>`});
-    h+=`</div>`});
-  out.innerHTML=h}
-function run(t){if(!t.trim()){DK=null;draw();return}DK=analyze(t);KEY=hash(t);DK.items.forEach((it,i)=>it.uid=i+"_"+it.id);draw();$("dk_out").scrollIntoView({behavior:"smooth",block:"start"})}
-$("dk_go").addEventListener("click",()=>run($("dk_in").value));
-$("dk_ex").addEventListener("click",()=>{$("dk_in").value=DK_EXAMPLE;run(DK_EXAMPLE)});
-$("dk_out").addEventListener("change",e=>{const u=e.target.dataset.uid;if(!u)return;const d=getDone();if(e.target.checked)d[u]=1;else delete d[u];setDone(d);draw()});
-$("dk_out").addEventListener("click",e=>{
-  if(e.target.id==="dk_rs"){setDone({});draw();return}
-  if(e.target.id==="dk_cp"){const d=getDone();let t="CHECKLIST DA DECISÃO (guia sem caráter oficial)\n";
-    GR.forEach(([g,tt])=>{const L=DK.items.filter(i=>grp(i)===g);if(!L.length)return;t+="\n"+tt.toUpperCase()+"\n";
-      L.forEach(it=>{const box=["agora","depois"].includes(g)?(d[it.uid]?"[x] ":"[ ] "):"- ";t+=box+(it.cond?"Quando "+it.cond.replace(/^./,c=>c.toLowerCase())+": ":"")+it.txt.replace(/^.{0,140}?,\s/,m=>it.cond&&m.startsWith(it.cond)?"":m)+(it.prazo?" (prazo: "+it.prazo+")":"")+"\n";it.sub.forEach(s=>t+="    • "+s+"\n")})});
-    try{navigator.clipboard.writeText(t).then(()=>say3("Checklist copiado"),()=>say3("Não foi possível copiar"))}catch(x){say3("Não foi possível copiar")}return}
-  const a=e.target.closest("[data-ask]");if(a&&window.MOV)window.MOV.ask(a.dataset.ask)});
-}
 
 </script>
 <script>
@@ -1579,23 +1463,36 @@ const fone=(d,t)=>{if(!t)return'';const tt=t.length>4?t.slice(0,-4)+'-'+t.slice(
 const ender=o=>[o.e,o.x,o.b,o.p?'CEP '+o.p:'',o.m&&(o.m+(o.u?'/'+o.u:''))].filter(Boolean).join(', ');
 const site=w=>w?(/^https?:/.test(w)?w:'https://'+w):'';
 let L=[];
-const gEl=$('ct_g'),sEl=$('ct_sel');
+const gEl=$('ct_g'),sEl=$('ct_sel'),mEl=$('ct_mun');
+let CM='';
 const cnt=c=>D.filter(d=>!c||d.cat===c).length;
+function municipios(){
+  const dentro=D.filter(d=>(!CA||d.cat===CA)&&d.u==='GO'&&d.m);
+  const c={};dentro.forEach(d=>{c[d.m]=(c[d.m]||0)+1});
+  const L=Object.keys(c).sort((a,b)=>a.localeCompare(b,'pt'));
+  if(CM&&!c[CM])CM='';
+  mEl.innerHTML='<option value="">Todos os municípios</option>'+
+    L.map(m=>`<option value="${m}"${m===CM?' selected':''}>${m} (${c[m]})</option>`).join('');
+  mEl.disabled=!L.length;
+}
 function chips(){const ex=[...new Set(D.map(d=>d.cat).filter(c=>c.startsWith('g:')))].sort((a,b)=>a.localeCompare(b,'pt'));const L2=CATS.slice(0,4).concat(ex.map(c=>[c,CURTO(c.slice(2))]),CATS.slice(4));
 const L3=L2.filter(([k])=>k===''||cnt(k));
 gEl.innerHTML=L3.map(([k,l])=>`<button type="button" class="chip${k===CA?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');
 sEl.innerHTML=L3.map(([k,l])=>`<option value="${k}"${k===CA?' selected':''}>${l} (${cnt(k).toLocaleString('pt-BR')})</option>`).join('')}
-function filtro(k){CA=k;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===CA));sEl.value=CA;draw()}
-chips();
+function filtro(k){CA=k;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===CA));sEl.value=CA;municipios();draw()}
+chips();municipios();
 gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro(b.dataset.c);q.focus()});
 sEl.addEventListener('change',()=>filtro(sEl.value));
+mEl.addEventListener('change',()=>{CM=mEl.value;draw();q.focus()});
 function draw(){
   const v=N(q.value).replace(/[.\-\/]/g,m=>m==='/'?' ':'').trim();
   const ws=v.split(/\s+/).filter(w=>w.length>0&&!['de','da','do','e','s.a','sa','ltda'].includes(w));
-  const B=D.filter(d=>!CA||d.cat===CA);let M;
+  const B=D.filter(d=>(!CA||d.cat===CA)&&(!CM||d.m===CM));let M;
   if(!ws.length||v.length<2){
-    if(!CA||B.length>40){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+(CA?' neste grupo':' na base')+'. Comece a escrever o nome.';return}
-    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M;nEl.textContent=M.length+(M.length===1?' instituição':' instituições')+' neste grupo.';render();return}
+    const teto=CM?400:40, onde=CM?(CA?' neste grupo, em '+CM:' em '+CM):(CA?' neste grupo':' na base');
+    if((!CA&&!CM)||B.length>teto){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+onde+'. Comece a escrever o nome.';return}
+    if(!B.length){out.innerHTML='';L=[];nEl.textContent='Nada'+onde+'.';return}
+    M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M.slice(0,60);nEl.textContent=M.length+(M.length===1?' instituição':' instituições')+onde+(M.length>60?', mostrando as 60 primeiras':'')+'.';render();return}
   M=B.filter(d=>ws.every(w=>d.h.includes(w)));
   M.forEach(d=>{d.sc=ws.reduce((a,w)=>a+(d.al.includes(' '+w+' ')?7:d.nn.startsWith(w)?6:(new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(d.nn)?4:(d.nn.includes(w)?2:0))),0)+d.pr-d.nn.length/80});
   M.sort((a,b)=>b.sc-a.sc);L=M.slice(0,15);
@@ -1642,7 +1539,7 @@ function fromSheet(txt){
   });
   return k;
 }
-if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){chips();draw()}}).catch(()=>{})}
+if(SHEET&&window.fetch){fetch(SHEET,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t&&fromSheet(t)){chips();municipios();draw()}}).catch(()=>{})}
 q.addEventListener('input',draw);draw();
 })();
 
@@ -1669,8 +1566,8 @@ draw();}
 </script>
 <script>
 {
-const NM={"movimentos": "Qual movimento lançar", "decisao": "Checklist da decisão", "classes": "Qual é a classe correta", "prazos": "Calculadora de prazos", "locomocoes": "Locomoções do mandado", "cace": "Gerador de certidão CACE", "contatos": "Contatos de instituições"};
-const tabs=["inicio","movimentos","classes","decisao","prazos","locomocoes","cace","contatos"];
+const NM={"movimentos": "Qual movimento lançar", "classes": "Qual é a classe correta", "prazos": "Calculadora de prazos", "locomocoes": "Locomoções do mandado", "cace": "Gerador de certidão CACE", "contatos": "Contatos de instituições"};
+const tabs=["inicio","movimentos","classes","prazos","locomocoes","cace","contatos"];
 function route(){window.scrollTo(0,0);const h=(location.hash||"").slice(1);const cur=(tabs.includes(h)&&document.getElementById("tab-"+h))?h:"inicio";tabs.forEach(n=>{const s=document.getElementById("tab-"+n);if(s)s.hidden=n!==cur;const a=document.querySelector(`.tabs a[data-tab="${n}"]`);if(a){a.classList.toggle("on",n===cur);a.setAttribute("aria-current",n===cur?"page":"false");if(n===cur){const nv=a.parentElement;nv.scrollLeft=a.offsetLeft-(nv.clientWidth-a.offsetWidth)/2}}if(s&&n===cur&&n!=="inicio"&&!s.querySelector(".crumb"))s.insertAdjacentHTML("afterbegin",`<nav class="crumb" aria-label="Você está em"><a href="#inicio">‹ Início</a><span>/</span><span>${NM[n]}</span></nav>`)})}
 document.querySelectorAll(".novo[data-ate]").forEach(e=>{if(new Date().toISOString().slice(0,10)>e.dataset.ate)e.remove()});
 window.addEventListener("hashchange",route);route();

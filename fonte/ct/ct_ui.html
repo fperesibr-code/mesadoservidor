@@ -4,7 +4,10 @@
   <div class="box">
     <label class="fl" for="ct_q">Instituição</label>
     <input class="in" id="ct_q" type="search" autocomplete="off" placeholder="Ex.: Caixa, Nubank, Hidrolândia, Conselho Tutelar, PID, DEPAI, 00.360.305">
-    <select class="in" id="ct_sel" aria-label="Filtrar por tipo de instituição"></select>
+    <div class="ctsel">
+      <select class="in" id="ct_sel" aria-label="Filtrar por tipo de instituição"></select>
+      <select class="in" id="ct_mun" aria-label="Filtrar por município de Goiás"></select>
+    </div>
     <div class="lcg" id="ct_g" role="group" aria-label="Filtrar por tipo de instituição"></div>
     <p class="small" id="ct_n" style="margin:10px 0 0"></p>
   </div>
@@ -20,6 +23,6 @@
       <li>Operadoras e empresas de tecnologia costumam responder melhor pelo <b>portal para requisições</b>, quando houver.</li>
       <li>O endereço é o da <b>sede</b> nas instituições do Banco Central. Nas agências e nas unidades de Goiás, é o endereço daquela unidade.</li>
     </ul>
-    <p class="small">Fontes: Rede de Pesquisa Patrimonial da Corregedoria-Geral da Justiça do Trabalho (tst.jus.br), consultada em 29/11/2026, sem os e-mails e telefones pessoais de funcionários que ela lista; Banco Central do Brasil, relação de instituições em funcionamento no país (bancos, cooperativas de crédito, sociedades e instituições de pagamento, administradoras de consórcio), posição de /*CTPOS*/; e as fontes oficiais de cada grupo de Goiás, indicadas na observação de cada registro e reunidas em github.com/fperesibr-code/mesadoservidor. Não entra nome, e-mail ou telefone de pessoa física. O teor das informações é de responsabilidade de cada instituição.</p>
+    <p class="small">Fontes: Rede de Pesquisa Patrimonial da Corregedoria-Geral da Justiça do Trabalho; Banco Central do Brasil, relação de instituições em funcionamento no país, posição de /*CTPOS*/; e as fontes oficiais indicadas na observação de cada registro. Não entra dado de pessoa física. O teor das informações é de responsabilidade de cada instituição.</p>
   </div>
 </section>

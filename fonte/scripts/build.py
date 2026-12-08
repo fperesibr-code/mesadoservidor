@@ -37,7 +37,7 @@ print('missing curated:',miss); print(len(out))
 # Mudar uma palavra aqui e republicar e o unico passo para liberar ao publico.
 ESTADO={
  'movimentos':'site',
- 'decisao':'site',
+ 'decisao':'app',
  'classes':'site',
  'prazos':'site',
  'locomocoes':'site',
