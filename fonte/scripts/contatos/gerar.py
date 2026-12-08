@@ -7,7 +7,7 @@ Só escreve o CSV se a validação passar. O que ficou duvidoso sai em
 revisar.csv, ao lado deste script, em vez de entrar calado na base.
 """
 import csv, os, re, sys, collections
-import p_autoridades, p_tjgo, p_pm, p_pc, p_redes, p_caixa, p_ses, p_grupos, p_pids
+import p_autoridades, p_tjgo, p_pm, p_pc, p_redes, p_caixa, p_ses, p_grupos, p_pids, p_bb
 from comum import chave, APELIDOS, RE_EMAIL
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -19,7 +19,8 @@ COLUNAS = ['grupo','nome','municipio','uf','emails','telefone','endereco','porta
 MODULOS = [(p_autoridades, p_autoridades.FONTE), (p_tjgo, p_tjgo.FONTE),
            (p_pm, p_pm.FONTE), (p_pc, p_pc.FONTE),
            (p_redes, None), (p_caixa, p_caixa.FONTE), (p_ses, p_ses.FONTE),
-           (p_grupos, p_grupos.FONTE), (p_pids, p_pids.FONTE)]
+           (p_grupos, p_grupos.FONTE), (p_pids, p_pids.FONTE),
+           (p_bb, p_bb.FONTE)]
 FONTE_REDES = {'Conselhos Tutelares de Goiás': p_redes.FONTE_CT,
                'CREAS de Goiás': p_redes.FONTE_CR,
                'CAPS e Rede de Atenção Psicossocial': p_redes.FONTE_CA}

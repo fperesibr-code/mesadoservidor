@@ -41,6 +41,7 @@ cd ../.. && python3 scripts/build.py && cp central.html ../index.html
 | Agências da Caixa em Goiás | 85 | Anexo I do Ofício nº 035/2020 da CAIXA (SEG Sul de Goiás) | `caixa-agencias.pdf` |
 | Grupos Reflexivos (violência doméstica) | 39 | Coordenadoria da Mulher do TJGO (página de 04/05/2026) | `tjgo-grupos-reflexivos.tsv` |
 | PIDs (Pontos de Inclusão Digital) | 60 | TJGO, Resolução 508/2023 do CNJ (página de 02/09/2026) | `tjgo-pids.tsv` |
+| Agências do Banco do Brasil em Goiás | 138 | Banco Central, dados abertos, Informes_Agencias (posição de 07/12/2026) | `bb-agencias-go.txt` |
 
 Os documentos de origem ficam em `fontes/`, no repositório, para a geração
 poder ser refeita e conferida por qualquer pessoa.
@@ -68,6 +69,10 @@ quem quiser ver o original.
   nos Grupos Reflexivos isso deixa 11 das 39 linhas só com endereço, com a
   observação dizendo por quê. Onde o celular é da própria unidade, como nos
   PIDs, ele entra.
+- **E-mail composto por padrão.** O Banco do Brasil usa age + o número da
+  agência, mas não publica lista. Das 138 agências, só as quatro com uso
+  confirmado entram com e-mail; nas demais a regra fica na observação, para
+  quem for usar saber que está compondo o endereço.
 - **Linha sem nada.** O PID de Santa Fé de Goiás não tem e-mail, telefone nem
   endereço na página; linha sem nenhum dos três não entra.
 
@@ -107,4 +112,5 @@ na observação da linha, para quem usa saber. Hoje são oito, entre elas
 | `p_ses.py` | Unidades da Secretaria de Estado da Saúde. |
 | `p_grupos.py` | Grupos Reflexivos da Coordenadoria da Mulher, com a conferência da transcrição. |
 | `p_pids.py` | Pontos de Inclusão Digital, com a conferência da transcrição. |
+| `p_bb.py` | Agências do Banco do Brasil, do Banco Central. |
 | `gerar.py` | Roda tudo, valida e grava `../../ct/goias.csv`. |
