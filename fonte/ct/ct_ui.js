@@ -18,15 +18,20 @@ const ender=o=>[o.e,o.x,o.b,o.p?'CEP '+o.p:'',o.m&&(o.m+(o.u?'/'+o.u:''))].filte
 const site=w=>w?(/^https?:/.test(w)?w:'https://'+w):'';
 let L=[];
 const gEl=$('ct_g'),sEl=$('ct_sel'),mEl=$('ct_mun');
-let CM='';
+let CM='',MNOME='';
 const cnt=c=>D.filter(d=>!c||d.cat===c).length;
+// Uma grafia só por município: a planilha pode trazer "ANAPOLIS" onde a base
+// tem "Anápolis", e sem juntar as duas o mesmo município aparece duas vezes.
 function municipios(){
   const dentro=D.filter(d=>(!CA||d.cat===CA)&&d.u==='GO'&&d.m);
-  const c={};dentro.forEach(d=>{c[d.m]=(c[d.m]||0)+1});
-  const L=Object.keys(c).sort((a,b)=>a.localeCompare(b,'pt'));
+  const c={};
+  dentro.forEach(d=>{const k=N(d.m),o=c[k]||(c[k]={n:0,l:d.m});o.n++;
+    if(d.m!==d.m.toUpperCase()&&o.l===o.l.toUpperCase())o.l=d.m});
+  const L=Object.keys(c).sort((a,b)=>c[a].l.localeCompare(c[b].l,'pt'));
   if(CM&&!c[CM])CM='';
+  MNOME=CM&&c[CM]?c[CM].l:'';
   mEl.innerHTML='<option value="">Todos os municípios</option>'+
-    L.map(m=>`<option value="${m}"${m===CM?' selected':''}>${m} (${c[m]})</option>`).join('');
+    L.map(k=>`<option value="${k}"${k===CM?' selected':''}>${c[k].l} (${c[k].n})</option>`).join('');
   mEl.disabled=!L.length;
 }
 function chips(){const ex=[...new Set(D.map(d=>d.cat).filter(c=>c.startsWith('g:')))].sort((a,b)=>a.localeCompare(b,'pt'));const L2=CATS.slice(0,4).concat(ex.map(c=>[c,CURTO(c.slice(2))]),CATS.slice(4));
@@ -37,13 +42,13 @@ function filtro(k){CA=k;gEl.querySelectorAll('button').forEach(x=>x.classList.to
 chips();municipios();
 gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro(b.dataset.c);q.focus()});
 sEl.addEventListener('change',()=>filtro(sEl.value));
-mEl.addEventListener('change',()=>{CM=mEl.value;draw();q.focus()});
+mEl.addEventListener('change',()=>{CM=mEl.value;MNOME=mEl.selectedOptions[0].text.replace(/ \(\d+\)$/,'');draw();q.focus()});
 function draw(){
   const v=N(q.value).replace(/[.\-\/]/g,m=>m==='/'?' ':'').trim();
   const ws=v.split(/\s+/).filter(w=>w.length>0&&!['de','da','do','e','s.a','sa','ltda'].includes(w));
-  const B=D.filter(d=>(!CA||d.cat===CA)&&(!CM||d.m===CM));let M;
+  const B=D.filter(d=>(!CA||d.cat===CA)&&(!CM||N(d.m)===CM));let M;
   if(!ws.length||v.length<2){
-    const teto=CM?400:40, onde=CM?(CA?' neste grupo, em '+CM:' em '+CM):(CA?' neste grupo':' na base');
+    const teto=CM?400:40, onde=CM?(CA?' neste grupo, em '+MNOME:' em '+MNOME):(CA?' neste grupo':' na base');
     if((!CA&&!CM)||B.length>teto){out.innerHTML='';L=[];nEl.textContent=B.length.toLocaleString('pt-BR')+' instituições'+onde+'. Comece a escrever o nome.';return}
     if(!B.length){out.innerHTML='';L=[];nEl.textContent='Nada'+onde+'.';return}
     M=B.slice().sort((a,b)=>a.nn.localeCompare(b.nn));L=M.slice(0,60);nEl.textContent=M.length+(M.length===1?' instituição':' instituições')+onde+(M.length>60?', mostrando as 60 primeiras':'')+'.';render();return}

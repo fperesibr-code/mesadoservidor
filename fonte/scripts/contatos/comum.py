@@ -130,7 +130,14 @@ APELIDOS = {   # como a fonte escreve -> nome oficial
  'floresdgoias':'Flores de Goiás', 'saojoaodparuna':'São João da Paraúna',
 }
 
+# A lista de comarcas do TJGO escreve sem o acento; o IBGE registra
+# "São Luís de Montes Belos" (código 5220108). Sem isto o município aparece
+# duas vezes no seletor do site.
+MUN_CORRECOES = {'saoluisdemontesbelos': 'São Luís de Montes Belos'}
+
 def municipios_oficiais():
     """Os 246 municípios de Goiás, extraídos do Cadastro de Autoridades."""
     from p_autoridades import municipios
-    return {chave(m): m for m in municipios()}
+    d = {chave(m): m for m in municipios()}
+    d.update(MUN_CORRECOES)
+    return d

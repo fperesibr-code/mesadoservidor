@@ -8,7 +8,7 @@ revisar.csv, ao lado deste script, em vez de entrar calado na base.
 """
 import csv, os, re, sys, collections
 import p_autoridades, p_tjgo, p_pm, p_pc, p_redes, p_caixa, p_ses, p_grupos, p_pids, p_bb
-from comum import chave, APELIDOS, RE_EMAIL
+from comum import municipios_oficiais, chave, APELIDOS, RE_EMAIL
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SAIDA = os.path.normpath(os.path.join(AQUI, '..', '..', 'ct', 'goias.csv'))
@@ -110,6 +110,13 @@ def main():
     fora = p_pids.conferir()
     if fora:
         print('ERRO: contato dos PIDs fora da conferência:', fora); return 1
+    # Uma grafia só por município. Cada fonte escreve do seu jeito (o Banco
+    # Central manda em caixa alta e sem acento, o Cadastro de Autoridades
+    # escreve "São Luis"), e grafia dobrada vira município repetido no seletor.
+    canon = municipios_oficiais()
+    for r in linhas:
+        bom = canon.get(chave(r['municipio'] or ''))
+        if bom: r['municipio'] = bom
     erros, avisos = validar(linhas, oficiais)
     print(f'{len(linhas)} linhas | {len(erros)} erros | {len(avisos)} para revisar')
     for g, n in collections.Counter(r['grupo'] for r in linhas).most_common():

@@ -70,8 +70,24 @@ def build(raw):
     if n.startswith('SICREDI'): oj=SICREDI
     out.append([c,n,s,e,'','','','','','','','','',oj,pt,nota,tel,'T'])
   return out
+def mun_goias(A):
+  """O cadastro do Banco Central grava o municipio em caixa alta e sem acento
+  ("ANAPOLIS"), e a base de Goias grava por extenso ("Anapolis"). Sem acertar
+  isso, o mesmo municipio aparece duas vezes no seletor. So mexe em linha de
+  Goias escrita toda em caixa alta: grafia ja decente fica como esta."""
+  import sys,os
+  sys.path.insert(0,os.path.join(os.path.dirname(__file__),'..','scripts','contatos'))
+  from comum import chave, municipios_oficiais
+  of=municipios_oficiais(); n=0
+  for r in A:
+    m=r[7]
+    if r[8]=='GO' and m and m==m.upper():
+      bom=of.get(chave(m))
+      if bom and bom!=m: r[7]=bom; n+=1
+  return n
 if __name__=='__main__':
   raw=json.load(open('bcb/raw.json'));A=build(raw)+goias()
+  print(mun_goias(A),'municípios de Goiás acertados')
   json.dump(A,open('ct/data.json','w'),ensure_ascii=False,separators=(',',':'))
   print(len(A),'registros |',sum(1 for a in A if a[17]=='G'),'de Goiás |',
         sum(1 for a in A if a[13]),'com e-mail para ofícios')
