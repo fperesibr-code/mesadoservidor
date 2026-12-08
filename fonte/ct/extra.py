@@ -42,6 +42,18 @@ NEW=[
  ['SICREDI (sistema de cooperativas)','Cooperativa de crédito','','',[],'','','Canal judicial único indicado para as cooperativas do sistema Sicredi.'],
 ]
 ONLY_BCB=True  # dados da Rede (TST) agora vivem na planilha
+
+def goias(caminho='ct/goias.csv'):
+  """Base de contatos públicos de Goiás (fonte/scripts/contatos/gerar.py)."""
+  import csv,os
+  if not os.path.exists(caminho): return []
+  out=[]
+  for r in csv.DictReader(open(caminho,encoding='utf-8')):
+    oj=[[e,''] for e in r['emails'].split(' / ') if e]
+    out.append([r['cnpj'],r['nome'],r['grupo'],r['endereco'],'','','',
+                r['municipio'],r['uf'],'','','',r['portal'],oj,'',
+                r['observacao'],r['telefone'],'G'])
+  return out
 def build(raw):
   out=[]
   if ONLY_BCB:
@@ -59,6 +71,7 @@ def build(raw):
     out.append([c,n,s,e,'','','','','','','','','',oj,pt,nota,tel,'T'])
   return out
 if __name__=='__main__':
-  raw=json.load(open('bcb/raw.json'));A=build(raw)
+  raw=json.load(open('bcb/raw.json'));A=build(raw)+goias()
   json.dump(A,open('ct/data.json','w'),ensure_ascii=False,separators=(',',':'))
-  print(len(A),sum(1 for a in A if a[13]))
+  print(len(A),'registros |',sum(1 for a in A if a[17]=='G'),'de Goiás |',
+        sum(1 for a in A if a[13]),'com e-mail para ofícios')
