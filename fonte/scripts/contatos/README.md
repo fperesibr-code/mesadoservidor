@@ -27,7 +27,7 @@ cd ../.. && python3 scripts/build.py && cp central.html ../index.html
 |---|---|---|---|
 | Prefeituras de Goiás | 246 | Cadastro de Autoridades 2026, Superintendência de Relações Públicas e Cerimonial da Governadoria (atualizado em 08/12/2026) | `cadastro-autoridades-2026.pdf` |
 | Câmaras municipais de Goiás | 246 | idem | idem |
-| Órgãos do Estado de Goiás | 56 | idem | idem |
+| Órgãos do Estado de Goiás | 79 | idem, mais o portal da Secretaria de Estado da Saúde | `cadastro-autoridades-2026.pdf`, `ses-unidades.txt` |
 | Órgãos federais em Goiás | 15 | idem | idem |
 | Justiça, Ministério Público e Defensoria | 14 | idem | idem |
 | Universidades e institutos | 5 | idem | idem |
@@ -39,9 +39,18 @@ cd ../.. && python3 scripts/build.py && cp central.html ../index.html
 | CREAS de Goiás | 91 | Secretaria de Estado de Desenvolvimento Social | `creas.pdf` |
 | CAPS e Rede de Atenção Psicossocial | 44 | Secretaria de Estado da Saúde | `caps-raps.pdf` |
 | Agências da Caixa em Goiás | 85 | Anexo I do Ofício nº 035/2020 da CAIXA (SEG Sul de Goiás) | `caixa-agencias.pdf` |
+| Grupos Reflexivos (violência doméstica) | 39 | Coordenadoria da Mulher do TJGO (página de 04/05/2026) | `tjgo-grupos-reflexivos.tsv` |
+| PIDs (Pontos de Inclusão Digital) | 60 | TJGO, Resolução 508/2023 do CNJ (página de 02/09/2026) | `tjgo-pids.tsv` |
 
 Os documentos de origem ficam em `fontes/`, no repositório, para a geração
 poder ser refeita e conferida por qualquer pessoa.
+
+Uma exceção: a página dos Grupos Reflexivos publica, em cada linha, o nome da
+pessoa responsável, o celular dela e muitas vezes o e-mail particular. Copiar
+isso para um repositório público seria republicar dado pessoal, então
+`tjgo-grupos-reflexivos.tsv` guarda só instituição, caixas institucionais e
+telefones fixos. A URL e a data da consulta ficam no cabeçalho do arquivo, para
+quem quiser ver o original.
 
 ## O que não entra
 
@@ -54,6 +63,13 @@ poder ser refeita e conferida por qualquer pessoa.
   estados e gabinetes de ministro em Brasília. Um cartório não oficia nenhum.
 - **Seções internas da PM** (ajudância, divisão de pessoal) e os colégios
   militares. Ficam os comandos, batalhões, companhias, pelotões e COPOM.
+- **Celular de pessoa.** Boa parte das fontes de rede traz o celular de quem
+  coordena, não um ramal da unidade. Nesses casos entram telefone fixo e 0800, e
+  nos Grupos Reflexivos isso deixa 11 das 39 linhas só com endereço, com a
+  observação dizendo por quê. Onde o celular é da própria unidade, como nos
+  PIDs, ele entra.
+- **Linha sem nada.** O PID de Santa Fé de Goiás não tem e-mail, telefone nem
+  endereço na página; linha sem nenhum dos três não entra.
 
 ## Como a validação funciona
 
@@ -88,4 +104,7 @@ na observação da linha, para quem usa saber. Hoje são oito, entre elas
 | `p_pc.py` | Delegacias regionais, distritais e especializadas. |
 | `p_redes.py` | Conselhos Tutelares, CREAS e CAPS. |
 | `p_caixa.py` | Agências da Caixa. |
+| `p_ses.py` | Unidades da Secretaria de Estado da Saúde. |
+| `p_grupos.py` | Grupos Reflexivos da Coordenadoria da Mulher, com a conferência da transcrição. |
+| `p_pids.py` | Pontos de Inclusão Digital, com a conferência da transcrição. |
 | `gerar.py` | Roda tudo, valida e grava `../../ct/goias.csv`. |

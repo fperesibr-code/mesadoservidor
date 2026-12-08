@@ -32,26 +32,25 @@ def _oficiais():
 def _municipio_e_regional(bruto, oficiais):
     """Separa "Goiania Noroeste" em ("Goiânia", " Noroeste").
 
-    O PDF escreve sem acento e às vezes corta o nome na largura da coluna, então
-    procura-se o maior nome oficial que comece igual; o que sobra é a regional.
+    O PDF escreve sem acento e às vezes corta o nome na largura da coluna. A
+    ordem importa: primeiro o nome inteiro, depois o maior nome que comece
+    igual, e só então o nome cortado. Sem isso o apelido curto ganha do nome
+    inteiro e "Santa Helena de Goias" sai como "Santa Helena de Goiás de Goias".
     """
     k = chave(bruto)
+    if k in oficiais: return oficiais[k], ''
     if k in APELIDOS: return APELIDOS[k], ''
-    for ka, oficial in APELIDOS.items():
-        if k.startswith(ka):
-            palavras = bruto.split()
-            return oficial, (' ' + ' '.join(palavras[len(ka.split()) if False else 2:]) if len(palavras) > 2 else '')
-    achado, resto = '', ''
-    for ko, oficial in oficiais.items():
-        if k.startswith(ko) and len(ko) > len(chave(achado)):
-            achado, resto = oficial, bruto[len(oficial):] if len(bruto) >= len(oficial) else ''
+    candidatos = list(oficiais.items()) + list(APELIDOS.items())
+    achado = ''
+    for ka, oficial in candidatos:                 # o maior que comece igual
+        if k.startswith(ka) and len(ka) > len(achado):
+            achado, nome = ka, oficial
     if achado:
-        # o que sobra em texto: usa as palavras do bruto que não entraram no nome
         palavras = bruto.split()
-        n = len(achado.split())
+        n = len(nome.split())
         resto = ' '.join(palavras[n:]) if len(palavras) > n else ''
-        return achado, (' ' + resto if resto else '')
-    for ko, oficial in oficiais.items():      # nome cortado pela coluna
+        return nome, (' ' + resto if resto else '')
+    for ko, oficial in oficiais.items():           # nome cortado pela coluna
         if ko.startswith(k) and len(k) >= 6:
             return oficial, ''
     return titulo(bruto), ''

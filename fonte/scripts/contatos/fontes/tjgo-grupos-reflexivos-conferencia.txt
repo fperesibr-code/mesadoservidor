@@ -1,0 +1,52 @@
+# Conferência da transcrição de tjgo-grupos-reflexivos.tsv.
+# Lista tirada da própria página numa passagem separada (ordem alfabética,
+# formato diferente do dump da tabela), para que um erro de digitação só passe
+# se eu errar igual duas vezes. p_grupos.conferir() exige que todo e-mail e
+# todo telefone do TSV apareça aqui, e aborta a geração se faltar algum.
+#
+# Só os contatos institucionais. Os 18 e-mails de pessoa física e os celulares
+# que a página também publica não foram copiados para cá nem para o TSV.
+# Original: https://docs.tjgo.jus.br/institucional/departamentos/coordenadoria_mulher/GruposReflexivos.html
+@@EMAILS@@
+assistenciasancler@gmail.com
+coord.psicologia@unigoyazes.edu.br
+creas@anicuns.go.gov.br
+creas@formosa.go.gov.br
+creas@itaberai.go.gov.br
+creas_ja@hotmail.com
+creasceres@outlook.com
+creascrt.tecnicos@gmail.com
+denunciacreasmulher@gmail.com
+goianapolisgocreas@hotmail.com
+gr.slmb01@gmail.com
+greflexivo@tjgo.jus.br
+gruporeflexivo@luziania.go.gov.br
+gruporeflexivo_ja@hotmail.com
+gruporeflexivoparahomenssade@gmail.com
+gruporeflexivoshego@gmail.com
+gruposreflexivositumbiara@gmail.com
+mariajoaosemviolencia.sc@gmail.com
+mulheres@goias.go.gov.br
+npjraizes@gmail.com
+promsocial@rioverde.go.gov.br
+rededeapoiominacu@outlook.com
+secretariadamulher@belavista.gov.go.br
+semuf@aguaslindasdegoias.go.gov.br
+semulcocal@gmail.com
+sipjecrimaparecida@gmail.com
+social@iaciara.go.gov.br
+@@DIGITOS@@
+06230186638
+08005641010
+16230995094
+26240159415
+30186639
+6136123163
+6136172600
+6232385133
+6233798808
+6235517052
+6236110330
+6436028459
+6436028460
+@@FIM@@

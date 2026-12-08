@@ -8,7 +8,7 @@ const D=R.map(MK);
 const CAT=s=>/^(Tecnologia|Telefonia)/i.test(s)?'tec':/^Cooperativa|Cooperativo/i.test(s)?'coop':/^(Banco|Financeira|Instituição de Pagamento|Sociedade|Administradora|Agência de Fomento|Caixa|Companhia Hipotecária|Associação de Poupança|BNDES)/i.test(s)?'fin':'org';
 const GCAT=gr=>{const n=N(gr).trim();if(!n||/^orgaos e outros|^outros/.test(n))return'org';if(/^bancos e financeiras/.test(n))return'fin';if(/^cooperativas de credito/.test(n))return'coop';if(/^telefonia e tecnologia/.test(n))return'tec';return'g:'+gr.trim()};
 D.forEach(d=>d.cat=d.src.includes('G')?GCAT(d.s):CAT(d.s));
-const CURTO=g=>g.replace(/ (?:de|em) Goi[áa]s$/,'').replace(/^Unidades da /,'').replace(/^Unidades do /,'').replace(/^Ag[êe]ncias da /,'').replace(/^Gabinetes de /,'Gab. de ').replace(/^Justi[çc]a, Minist[ée]rio P[úu]blico e Defensoria$/,'Justiça, MP e Defensoria').replace(/^CAPS e Rede de Aten[çc][ãa]o Psicossocial$/,'CAPS');
+const CURTO=g=>g.replace(/ (?:de|em) Goi[áa]s$/,'').replace(/^Unidades da /,'').replace(/^Unidades do /,'').replace(/^Ag[êe]ncias da /,'').replace(/^Gabinetes de /,'Gab. de ').replace(/^Justi[çc]a, Minist[ée]rio P[úu]blico e Defensoria$/,'Justiça, MP e Defensoria').replace(/^CAPS e Rede de Aten[çc][ãa]o Psicossocial$/,'CAPS').replace(/^Grupos Reflexivos \(viol[êe]ncia dom[ée]stica\)$/,'Grupos Reflexivos').replace(/^PIDs \(Pontos de Inclus[ãa]o Digital\)$/,'PIDs');
 const CATS=[['','Todos'],['fin','Bancos e financeiras'],['coop','Cooperativas de crédito'],['tec','Telefonia e tecnologia'],['org','Órgãos e outros']];
 let CA='';
 const $=i=>document.getElementById(i),q=$('ct_q'),out=$('ct_out'),nEl=$('ct_n');
@@ -17,12 +17,16 @@ const fone=(d,t)=>{if(!t)return'';const tt=t.length>4?t.slice(0,-4)+'-'+t.slice(
 const ender=o=>[o.e,o.x,o.b,o.p?'CEP '+o.p:'',o.m&&(o.m+(o.u?'/'+o.u:''))].filter(Boolean).join(', ');
 const site=w=>w?(/^https?:/.test(w)?w:'https://'+w):'';
 let L=[];
-const gEl=$('ct_g');
+const gEl=$('ct_g'),sEl=$('ct_sel');
 const cnt=c=>D.filter(d=>!c||d.cat===c).length;
 function chips(){const ex=[...new Set(D.map(d=>d.cat).filter(c=>c.startsWith('g:')))].sort((a,b)=>a.localeCompare(b,'pt'));const L2=CATS.slice(0,4).concat(ex.map(c=>[c,CURTO(c.slice(2))]),CATS.slice(4));
-gEl.innerHTML=L2.filter(([k])=>k===''||cnt(k)).map(([k,l])=>`<button type="button" class="chip${k===''?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');gEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===CA))}
+const L3=L2.filter(([k])=>k===''||cnt(k));
+gEl.innerHTML=L3.map(([k,l])=>`<button type="button" class="chip${k===CA?' on':''}" data-c="${k}">${l} <small>${cnt(k).toLocaleString('pt-BR')}</small></button>`).join('');
+sEl.innerHTML=L3.map(([k,l])=>`<option value="${k}"${k===CA?' selected':''}>${l} (${cnt(k).toLocaleString('pt-BR')})</option>`).join('')}
+function filtro(k){CA=k;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===CA));sEl.value=CA;draw()}
 chips();
-gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CA=b.dataset.c;gEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw();q.focus()});
+gEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro(b.dataset.c);q.focus()});
+sEl.addEventListener('change',()=>filtro(sEl.value));
 function draw(){
   const v=N(q.value).replace(/[.\-\/]/g,m=>m==='/'?' ':'').trim();
   const ws=v.split(/\s+/).filter(w=>w.length>0&&!['de','da','do','e','s.a','sa','ltda'].includes(w));

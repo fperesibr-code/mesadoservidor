@@ -7,7 +7,7 @@ Só escreve o CSV se a validação passar. O que ficou duvidoso sai em
 revisar.csv, ao lado deste script, em vez de entrar calado na base.
 """
 import csv, os, re, sys, collections
-import p_autoridades, p_tjgo, p_pm, p_pc, p_redes, p_caixa, p_ses
+import p_autoridades, p_tjgo, p_pm, p_pc, p_redes, p_caixa, p_ses, p_grupos, p_pids
 from comum import chave, APELIDOS, RE_EMAIL
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,8 @@ COLUNAS = ['grupo','nome','municipio','uf','emails','telefone','endereco','porta
 
 MODULOS = [(p_autoridades, p_autoridades.FONTE), (p_tjgo, p_tjgo.FONTE),
            (p_pm, p_pm.FONTE), (p_pc, p_pc.FONTE),
-           (p_redes, None), (p_caixa, p_caixa.FONTE), (p_ses, p_ses.FONTE)]
+           (p_redes, None), (p_caixa, p_caixa.FONTE), (p_ses, p_ses.FONTE),
+           (p_grupos, p_grupos.FONTE), (p_pids, p_pids.FONTE)]
 FONTE_REDES = {'Conselhos Tutelares de Goiás': p_redes.FONTE_CT,
                'CREAS de Goiás': p_redes.FONTE_CR,
                'CAPS e Rede de Atenção Psicossocial': p_redes.FONTE_CA}
@@ -36,7 +37,8 @@ PALAVRA_DE_UNIDADE = re.compile(
     r'governo|executivo|planejamento|comunicacao|educacao|saude|cultura|esporte|turismo|'
     r'ses|lacen|cremic|cara|cemac|coeg|ceesmi|regulacao|splan|spais|subcic|supcic|superre|'
     r'procset|escritorioprojetos|bipartite|escoladesaude|asstec|dirgeral|sede|infra|obras|'
-    r'^pref$|^cam$|^cmr$|^cm$|^adm$|^smas$|^sms$|^sec$|^cmd$|^leg$|^pm$|^pmi$|^ct$', re.I)
+    r'^pref$|^cam$|^cmr$|^cm$|^adm$|^smas$|^sms$|^sec$|^cmd$|^leg$|^pm$|^pmi$|^ct$|'
+    r'^coord$|^psicologia$|^gr$|^semuf$|^promsocial$|^pavan$|^pav$|^pa$|posto', re.I)
 PESSOAL = re.compile(r'^[a-z]{3,}\.[a-z]{3,}$')
 
 def coletar():
@@ -51,7 +53,8 @@ def coletar():
                        municipio=mun, uf='GO',
                        emails=' / '.join(r.get('emails', [])),
                        telefone=r.get('telefone', ''), endereco=r.get('endereco', ''),
-                       portal=r.get('portal', ''), cnpj=r.get('cnpj', ''), observacao=obs)
+                       portal=r.get('portal', ''), cnpj=r.get('cnpj', ''), observacao=obs,
+                       sem_contato=r.get('sem_contato', ''))
 
 def validar(linhas, oficiais):
     municipios_chave = set(oficiais)
@@ -61,10 +64,12 @@ def validar(linhas, oficiais):
     for i, r in enumerate(linhas, 1):
         onde = f"{r['grupo']} / {r['nome']}"
         if not r['nome']: erros.append((i, onde, 'linha sem nome'))
-        if not (r['emails'] or r['telefone']):
+        if not (r['emails'] or r['telefone']) and not r.get('sem_contato'):
             avisos.append((i, onde, 'sem e-mail e sem telefone'))
         for e in filter(None, r['emails'].split(' / ')):
             if not EMAIL_OK.match(e): erros.append((i, onde, f'e-mail inválido: {e}'))
+            if re.search(r'\.gov\.go\.br$|\.go\.br\.gov$|\.gov\.br\.go$', e):
+                avisos.append((i, onde, f'domínio fora do padrão .go.gov.br, conferir na fonte: {e}'))
             por_email[e].append(onde)
             local = e.split('@')[0]
             partes = local.split('.')
@@ -98,6 +103,12 @@ def main():
     fora = p_tjgo.conferir()
     if fora:
         print('ERRO: e-mail do TJGO que não existe na página:', fora); return 1
+    fora = p_grupos.conferir()
+    if fora:
+        print('ERRO: contato dos Grupos Reflexivos fora da conferência:', fora); return 1
+    fora = p_pids.conferir()
+    if fora:
+        print('ERRO: contato dos PIDs fora da conferência:', fora); return 1
     erros, avisos = validar(linhas, oficiais)
     print(f'{len(linhas)} linhas | {len(erros)} erros | {len(avisos)} para revisar')
     for g, n in collections.Counter(r['grupo'] for r in linhas).most_common():
@@ -110,6 +121,7 @@ def main():
         for e in erros[:30]: print('   ', e)
         return 1
     linhas.sort(key=lambda r: (r['grupo'], chave(r['municipio']), chave(r['nome'])))
+    for r in linhas: r.pop('sem_contato', None)
     with open(SAIDA, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, COLUNAS); w.writeheader(); w.writerows(linhas)
     with open(SAIDA, encoding='utf-8') as f:
