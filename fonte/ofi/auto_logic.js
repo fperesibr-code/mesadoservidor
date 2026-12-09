@@ -133,6 +133,13 @@ function autoAssin(p,a){
   const L=[{nome:p.magNome,cargo:p.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}];
   if(!autoSemPerito(a))L.push({nome:a.perito.nome,cargo:a.perito.cargo||"Perito",obs:"Assinado eletronicamente"});
   return {t:"assin",pessoas:L}}
+// o texto colado vem com quebras no meio da qualificação: só começa outro quinhoeiro
+// a linha que vem depois de um ponto final ou de um CPF/CNPJ
+function autoQuinhoeiros(v){
+  const out=[];ofiLista(v).forEach(l=>{const p=out[out.length-1];
+    if(!p||/\.\s*$/.test(p)||/\d{3}\.\d{3}\.\d{3}-\d{2}\s*$|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\s*$/.test(p))out.push(l);
+    else out[out.length-1]=p+" "+l});
+  return out}
 function autoQuem(a){const q=a.quem||{};return [q.nome,q.cargo].filter(Boolean).join(", ")}
 function autoSpecAuto(cab,c,p,a,d,dc){
   const vara=String(c.vara||"").split(" - ")[0].trim()||"Secretaria";
@@ -144,7 +151,7 @@ function autoSpecAuto(cab,c,p,a,d,dc){
   B.push({t:"secao",texto:"II. Classificação e avaliação das terras"});
   String(a.classif).split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>B.push({t:"par",texto:x}));
   B.push({t:"secao",texto:"III. Quinhões"});
-  const lin=a.folhas.map((f,i)=>[`FOLHA Nº ${i+1}`,`${f.area} ha · ${ofiLista(f.quinhoeiros).map(q=>q.split(",")[0]).join("; ")}`]);
+  const lin=a.folhas.map((f,i)=>[`FOLHA Nº ${i+1}`,`${f.area} ha · ${autoQuinhoeiros(f.quinhoeiros).map(q=>q.split(",")[0].trim()).join("; ")}`]);
   if(String(a.obs||"").trim())lin.push(["OBSERVAÇÃO",a.obs.trim()]);
   B.push({t:"quadro",linhas:lin});
   B.push({t:"secao",texto:"IV. Linha divisória entre os quinhões"});
@@ -164,7 +171,7 @@ function autoDivisaBlocos(a){
   else String(dv.texto||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>B.push({t:"par",texto:x}));
   return B}
 function autoSpecFolha(cab,c,p,a,f,k,dc){
-  const q=ofiLista(f.quinhoeiros),B=[];
+  const q=autoQuinhoeiros(f.quinhoeiros),B=[];
   B.push({t:"quadro",linhas:[["AUTOS",p.autos,1],["IMÓVEL DIVIDENDO",a.imovel],
     [q.length>1?"QUINHOEIROS":"QUINHOEIRO",q,1],["DENOMINAÇÃO",f.denominacao],
     ["ÁREA",f.area?f.area+" ha"+(f.perimetro?" · perímetro de "+f.perimetro+" m":""):""],
