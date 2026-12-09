@@ -171,7 +171,12 @@ function folhaHtml(f,i){
 function folhasDesenha(){$("ex_a_folhas").innerHTML=A.folhas.map(folhaHtml).join("");
   const sel=$("ex_a_memofolha"),v=sel.value;sel.innerHTML=A.folhas.map((f,i)=>`<option value="${f.id}">folha nº ${i+1}${f.rotulo?" · "+esc(f.rotulo):""}</option>`).join("");if(v)sel.value=v}
 $("ex_a_folhas").addEventListener("input",e=>{const el=e.target;if(!el.dataset.fk||!A)return;const f=A.folhas.find(x=>x.id===+el.dataset.fid);if(!f)return;f[el.dataset.fk]=el.value;
-  if(el.dataset.fk==="rotulo"){const b=el.closest("article").querySelector("header b");const i=A.folhas.indexOf(f);b.textContent=`Folha de pagamento nº ${i+1}${f.rotulo?" · "+f.rotulo:""}`}autoMarca()});
+  if(el.dataset.fk==="rotulo"){const b=el.closest("article").querySelector("header b");const i=A.folhas.indexOf(f);b.textContent=`Folha de pagamento nº ${i+1}${f.rotulo?" · "+f.rotulo:""}`}
+  // com duas folhas, a área da outra sai por diferença em relação à área total da matrícula
+  if(el.dataset.fk==="area"&&A.folhas.length===2){const o=A.folhas.find(x=>x!==f),oi=A.folhas.indexOf(o);
+    const tot=parseFloat(String(A.areaTotal).replace(/\./g,"").replace(",","."))||0,q=parseFloat(String(el.value).replace(/\./g,"").replace(",","."))||0;
+    if(tot>0&&q>0&&q<tot&&!String(o.area).trim()){o.area=autoNum(tot-q,4);const c=$("ex_farea"+o.id);if(c)c.value=o.area}}
+  autoMarca()});
 $("ex_a_folhas").addEventListener("click",e=>{
   const rm=e.target.closest("[data-frm]");
   if(rm){A.folhas=A.folhas.filter(f=>f.id!==+rm.dataset.frm);folhasDesenha();autoMarca();return}
