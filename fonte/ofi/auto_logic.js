@@ -126,6 +126,8 @@ function autoDocs(c,p,a){
   const out=[{nome:a.arquivo||autoNomeArquivo(p.autos),spec:autoSpecAuto(cab,c,p,a,d,dc)}];
   a.folhas.forEach((f,i)=>out.push({nome:autoNomeFolha(p.autos,i+1,f),spec:autoSpecFolha(cab,c,p,a,f,i+1,dc)}));
   return out}
+// o campo pode vir digitado como "226", "mov. 226" ou "Mov 226": sai sempre um "mov." só
+function autoMov(v){return String(v||"").trim().replace(/^mov\.?\s*/i,"")}
 function autoSemPerito(a){return !a.perito||!String(a.perito.nome||"").trim()}
 function autoAssin(p,a){
   const L=[{nome:p.magNome,cargo:p.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}];
@@ -136,7 +138,7 @@ function autoSpecAuto(cab,c,p,a,d,dc){
   const vara=String(c.vara||"").split(" - ")[0].trim()||"Secretaria";
   const local=`na Secretaria da ${vara}${c.comarca?" da "+c.comarca:""}`,B=[];
   B.push({t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)],["IMÓVEL",a.imovel]]});
-  B.push({t:"par",texto:`${autoAbertura(d)}, ${local}, em cumprimento à decisão de mov. ${p.mov} e nos termos do art. 597, §§ 1º, 3º e 4º, do Código de Processo Civil (CPC), lavra-se o auto de divisão do imóvel acima.${a.base?" "+a.base.trim().replace(/\.?$/,"."):""}`});
+  B.push({t:"par",texto:`${autoAbertura(d)}, ${local}, em cumprimento à decisão de mov. ${autoMov(p.mov)} e nos termos do art. 597, §§ 1º, 3º e 4º, do Código de Processo Civil (CPC), lavra-se o auto de divisão do imóvel acima.${a.base?" "+a.base.trim().replace(/\.?$/,"."):""}`});
   B.push({t:"secao",texto:"I. Confinações e extensão do imóvel"});
   B.push({t:"par",texto:`O imóvel tem ${a.areaTotal} ha${a.matricula?" e é descrito na matrícula "+a.matricula:" e é descrito no título"} pelas seguintes divisas: "${String(a.divisas).trim().replace(/^"|"$/g,"")}"${a.divisasRef?" ("+a.divisasRef.trim()+")":""}.`});
   B.push({t:"secao",texto:"II. Classificação e avaliação das terras"});
@@ -149,7 +151,7 @@ function autoSpecAuto(cab,c,p,a,d,dc){
   autoDivisaBlocos(a).forEach(x=>B.push(x));
   const anexos=String(a.anexos||"").trim();
   B.push({t:"par",texto:`Acompanham este auto ${a.folhas.length===1?"a folha de pagamento do quinhão":a.folhas.length+" folhas de pagamento, uma para cada quinhão"}${anexos?", e integram-no "+anexos.replace(/\.$/,""):""}.`+
-    (autoSemPerito(a)?` Como não houve perito nomeado, em razão da dispensa da prova pericial${a.dispensaMov?" (mov. "+a.dispensaMov+")":""}, o auto vai assinado pelo juiz e por quem o lavrou.`:"")});
+    (autoSemPerito(a)?` Como não houve perito nomeado, em razão da dispensa da prova pericial${autoMov(a.dispensaMov)?" (mov. "+autoMov(a.dispensaMov)+")":""}, o auto vai assinado pelo juiz e por quem o lavrou.`:"")});
   B.push(autoAssin(p,a));
   return {cab,titulo:"AUTO DE DIVISÃO",sub:"Art. 597 do Código de Processo Civil",semData:true,
     numeroRef:"Auto de divisão",autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}
