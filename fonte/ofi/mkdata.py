@@ -18,6 +18,7 @@ while i < len(b):
     elif t == b'PLTE': plte = d
     elif t == b'IDAT': idat += d
 assert ct == 3, 'esperado PNG indexado'
-json.dump({'w': W, 'img': {'w': w, 'h': h, 'bpc': bd, 'pal': plte.hex(), 'dat': base64.b64encode(idat).decode()}},
+json.dump({'w': W, 'img': {'w': w, 'h': h, 'bpc': bd, 'pal': plte.hex(), 'dat': base64.b64encode(idat).decode()},
+           'png': base64.b64encode(b).decode()},
           open('ofi/data.json', 'w'), separators=(',', ':'))
 print('ok', w, h, bd, len(idat), 'bytes')
