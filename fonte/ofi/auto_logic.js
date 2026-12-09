@@ -13,8 +13,18 @@ function autoLimpa(t){
   return s}
 function autoGms(g,m,s){return(+g+(+m)/60+parseFloat(String(s).replace(",","."))/3600)}
 const AUTO_VX=/vértice\s+([A-Z0-9]{2,6}-[A-Z]-\d{2,6})\s*,?\s*(?:de coordenadas\s*)?\(\s*Longitude:\s*(-?)(\d+)°(\d+)'([\d,.]+)"\s*,?\s*Latitude:\s*(-?)(\d+)°(\d+)'([\d,.]+)"/g;
+// vértices numerados em sequência: um buraco na numeração denuncia trecho perdido na cópia
+function autoFalta(r){
+  const g={};r.vertices.forEach(v=>{const m=v.id.match(/^(.+-)(\d+)$/);if(m)(g[m[1]]=g[m[1]]||[]).push({n:+m[2],d:m[2].length})});
+  const f=[];Object.keys(g).forEach(p=>{const l=g[p].map(x=>x.n).sort((a,b)=>a-b),dg=g[p][0].d;
+    for(let i=1;i<l.length;i++)for(let k=l[i-1]+1;k<l[i]&&k<l[i-1]+8;k++)f.push(p+String(k).padStart(dg,"0"))});
+  if(f.length)r.avisos.push("Faltou "+(f.length>1?"os vértices ":"o vértice ")+f.slice(0,8).join(", ")+(f.length>8?" e outros":"")+": o texto colado perdeu esse trecho. Copie o memorial de novo.")}
 function autoMemorial(texto){
-  const s=autoLimpa(texto),r={vertices:[],segs:[],grupos:[],avisos:[]};
+  let s=autoLimpa(texto);
+  // alguns visualizadores de PDF juntam "TYCO-\nP-0083" como "TYCOP-0083": repara pelos prefixos já vistos
+  const pref=new Set();s.replace(/\b([A-Z0-9]{2,6})-([A-Z])-\d{2,6}\b/g,(m,x,y)=>{pref.add(x+"|"+y);return m});
+  pref.forEach(k=>{const[x,y]=k.split("|");s=s.replace(new RegExp("\\b"+x+y+"-(\\d{2,6})\\b","g"),x+"-"+y+"-$1")});
+  const r={vertices:[],segs:[],grupos:[],avisos:[]};
   const campo=re=>{const m=s.match(re);return m?m[1].trim():""};
   r.imovel=campo(/Im[óo]vel\s*:\s*(.+?)\s+(?:Propriet[áa]rio|Munic[íi]pio)\s*:/i)||campo(/Denomina[çc][ãa]o\s*:\s*(.+?)\s+(?:Propriet[áa]rio|Natureza|Munic[íi]pio)/i);
   r.proprietario=campo(/Propriet[áa]rio(?:\(a\))?\s*:\s*(.+?)\s+(?:Munic[íi]pio|Matr[íi]cula)/i);
@@ -66,6 +76,7 @@ function autoMemorial(texto){
   const n=r.vertices.length,soma=r.segs.reduce((a,g)=>a+g.d,0);r.somaSegs=soma;r.completo=r.segs.length===n;
   if(!r.completo)r.avisos.push(`Li ${r.segs.length} segmentos para ${n} vértices: confira se o texto foi copiado inteiro. Os comprimentos por confrontante ficam de fora.`);
   else if(r.perimetro&&Math.abs(soma-r.perimetro)>0.5)r.avisos.push(`A soma das distâncias (${autoNum(soma,2)} m) difere do perímetro declarado (${autoNum(r.perimetro,2)} m).`);
+  autoFalta(r);
   if(n>=3){const lat0=r.vertices.reduce((a,v)=>a+v.lat,0)/n*Math.PI/180,a=6378137,e2=.00669438,sn=Math.sin(lat0);
     const M=a*(1-e2)/Math.pow(1-e2*sn*sn,1.5),N=a/Math.sqrt(1-e2*sn*sn);
     const X=r.vertices.map(v=>v.lon*Math.PI/180*N*Math.cos(lat0)),Y=r.vertices.map(v=>v.lat*Math.PI/180*M);let A=0;
