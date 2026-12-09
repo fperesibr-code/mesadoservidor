@@ -6,7 +6,7 @@ if(!$("ex_root"))return;
 const KEY="mesa_ofi_cfg";
 const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
-let P=null,CARDS=[],seq=0,DL=null;
+let P=null,CARDS=[],seq=0,DL=null,MODO="ofi",A=null;
 // Na cópia publicada dentro do Claude o navegador não deixa baixar por link: lá se usa o capability "downloads".
 try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DL=d||null;if(DL&&CARDS.length)desenha()}).catch(()=>{})}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -56,7 +56,8 @@ function pintaProc(src){
 function marcaMov(){$("ex_p_mov").classList.toggle("ex-need",!String(P.mov||"").trim())}
 document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("input",()=>{
   const k=el.dataset.p;P[k]=k==="ativo"||k==="passivo"?el.value.split("\n"):el.value;if(k==="mov")marcaMov();
-  CARDS.forEach(c=>{if(k==="autos"&&!c._nomeEditado)c.arquivo=ofiNomeArquivo(c.dest,P.autos);if(k==="mov"&&!c._anexoEditado)c.anexo="";atualiza(c)})}));
+  CARDS.forEach(c=>{if(k==="autos"&&!c._nomeEditado)c.arquivo=ofiNomeArquivo(c.dest,P.autos);if(k==="mov"&&!c._anexoEditado)c.anexo="";atualiza(c)});
+  if(k==="autos"&&A&&!A._nomeEditado){A.arquivo=autoNomeArquivo(P.autos);$("ex_a_arquivo").value=A.arquivo}}));
 
 /* ----- cartões ----- */
 function novoCard(o){o=o||{};const c={id:++seq,dest:o.dest||"",envio:"E-mail",destEnd:"",numero:"",assunto:"",prov:o.pedido||"",
@@ -125,11 +126,102 @@ $("ex_ler").addEventListener("click",()=>{
   const t=$("ex_in").value;if(!t.trim()){msg("Cole a decisão na caixa acima.");return}
   const r=ofiExtrai(t);
   P={autos:r.autos,classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
+  if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
 $("ex_manual").addEventListener("click",()=>{
   P={autos:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
-  CARDS=[novoCard()];msg("");pintaProc(false);$("ex_out").hidden=false;desenha();$("ex_p_autos").focus()});
+  msg("");pintaProc(false);$("ex_out").hidden=false;
+  if(MODO==="auto")autoInicia();else{CARDS=[novoCard()];desenha()}$("ex_p_autos").focus()});
 $("ex_add").addEventListener("click",()=>{CARDS.push(novoCard());desenha();$("ex_dest"+CARDS[CARDS.length-1].id).focus()});
+
+/* ----- auto de divisão ----- */
+document.querySelectorAll("#ex_root [data-modo]").forEach(b=>b.addEventListener("click",()=>{
+  MODO=b.dataset.modo;document.querySelectorAll("#ex_root [data-modo]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  const au=MODO==="auto";$("ex_ofi").hidden=au;$("ex_auto").hidden=!au;$("ex_como_auto").hidden=!au;$("ex_como_ofi").hidden=au;
+  $("ex_p_magrot").textContent=au?"Magistrado(a)":"Por ordem";
+  if(au&&P&&!A)autoInicia();if(!au&&P&&!CARDS.length){CARDS=[novoCard()];desenha()}}));
+let fseq=0;
+function novaFolha(o){return Object.assign({id:++fseq,rotulo:"",quinhoeiros:"",denominacao:"",area:"",perimetro:"",referencia:"",baseTec:"",linhas:"",benf:"",serv:""},o||{})}
+function autoInicia(){
+  const hoje=new Date(),iso=hoje.getFullYear()+"-"+String(hoje.getMonth()+1).padStart(2,"0")+"-"+String(hoje.getDate()).padStart(2,"0");
+  A={imovel:"",matricula:"",areaTotal:"",divisas:"",divisasRef:"",classif:"",divman:"",base:"",obs:"",anexos:"",data:iso,perm:"perito",peritoNome:"",peritoCargo:"",dispMov:"",
+    arquivo:autoNomeArquivo(P.autos),memo:null,grupo:-1,
+    folhas:[novaFolha({rotulo:"Quinhão do autor",quinhoeiros:ofiLista(P.ativo).join("\n")}),novaFolha({rotulo:"Quinhão dos réus",quinhoeiros:ofiLista(P.passivo).join("\n")})]};
+  document.querySelectorAll("#ex_auto [data-a]").forEach(el=>{el.value=A[el.dataset.a]==null?"":A[el.dataset.a]});
+  $("ex_a_memo").value="";$("ex_a_memores").hidden=true;$("ex_a_memouso").hidden=true;
+  pintaPerm();folhasDesenha();autoMarca()}
+document.querySelectorAll("#ex_auto [data-a]").forEach(el=>el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{
+  if(!A)return;const k=el.dataset.a;A[k]=el.value;if(k==="arquivo")A._nomeEditado=true;if(k==="perm")pintaPerm();autoMarca()}));
+function pintaPerm(){const d=A&&A.perm==="disp";$("ex_a_peritobox").hidden=d;$("ex_a_dispbox").hidden=!d}
+function folhaHtml(f,i){
+  const n=A.folhas.length,campo=(k,rot,ph,extra)=>`<label class="fl" for="ex_f${k}${f.id}">${rot}</label><input class="in" id="ex_f${k}${f.id}" data-fid="${f.id}" data-fk="${k}" value="${esc(f[k])}"${ph?` placeholder="${esc(ph)}"`:""}${extra||""}>`;
+  return`<article class="ex-of"><header><span class="ex-n">${i+1}</span><b>Folha de pagamento nº ${i+1}${f.rotulo?" · "+esc(f.rotulo):""}</b>${n>2?`<button type="button" class="ex-x" data-frm="${f.id}" aria-label="Remover esta folha">Remover</button>`:""}</header><div class="ex-bd">
+  ${campo("rotulo","Quinhão de quem <span class=\"ex-src\">sai abaixo do título da folha</span>","ex.: Quinhão do autor")}
+  <label class="fl" for="ex_fquinhoeiros${f.id}">Quinhoeiros <span class="ex-src">um por linha, com a qualificação que vai ao registro</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_fquinhoeiros${f.id}" data-fid="${f.id}" data-fk="quinhoeiros" placeholder="ex.: Fulano de Tal, CPF ..., casado com ... pelo regime da comunhão parcial de bens">${esc(f.quinhoeiros)}</textarea>
+  <div class="ex-g3"><div>${campo("area","Área (ha)","",' inputmode="decimal"')}</div><div>${campo("perimetro","Perímetro (m) <span class=\"ex-src\">opcional</span>","",' inputmode="decimal"')}</div><div>${campo("denominacao","Denominação <span class=\"ex-src\">opcional</span>","")}</div></div>
+  <div class="ex-pr"><div>${campo("referencia","Referência geodésica <span class=\"ex-src\">opcional</span>","ex.: SIRGAS 2000, SGL-SIGEF")}</div><div>${campo("baseTec","Base técnica <span class=\"ex-src\">opcional</span>","ex.: memorial e planta de mov. 80, arqs. 2 e 3")}</div></div>
+  <label class="fl" for="ex_flinhas${f.id}">Linhas divisórias do quinhão, com as confrontações <span class="ex-src">art. 597, § 4º, I</span></label><textarea class="ta" style="min-height:110px;margin-top:0" id="ex_flinhas${f.id}" data-fid="${f.id}" data-fk="linhas">${esc(f.linhas)}</textarea>
+  ${campo("benf","Benfeitorias e culturas <span class=\"ex-src\">do quinhoeiro e as indenizadas</span>","em branco: nenhuma foi indicada nos autos")}
+  ${campo("serv","Servidões instituídas","em branco: nenhuma")}
+  </div></article>`}
+function folhasDesenha(){$("ex_a_folhas").innerHTML=A.folhas.map(folhaHtml).join("");
+  const sel=$("ex_a_memofolha"),v=sel.value;sel.innerHTML=A.folhas.map((f,i)=>`<option value="${f.id}">folha nº ${i+1}${f.rotulo?" · "+esc(f.rotulo):""}</option>`).join("");if(v)sel.value=v}
+$("ex_a_folhas").addEventListener("input",e=>{const el=e.target;if(!el.dataset.fk||!A)return;const f=A.folhas.find(x=>x.id===+el.dataset.fid);if(!f)return;f[el.dataset.fk]=el.value;
+  if(el.dataset.fk==="rotulo"){const b=el.closest("article").querySelector("header b");const i=A.folhas.indexOf(f);b.textContent=`Folha de pagamento nº ${i+1}${f.rotulo?" · "+f.rotulo:""}`}autoMarca()});
+$("ex_a_folhas").addEventListener("click",e=>{const b=e.target.closest("[data-frm]");if(!b)return;A.folhas=A.folhas.filter(f=>f.id!==+b.dataset.frm);folhasDesenha();autoMarca()});
+$("ex_a_addf").addEventListener("click",()=>{A.folhas.push(novaFolha());folhasDesenha();autoMarca();$("ex_frotulo"+A.folhas[A.folhas.length-1].id).focus()});
+// memorial
+$("ex_a_ler").addEventListener("click",()=>{if(!A)return;const t=$("ex_a_memo").value,box=$("ex_a_memores");
+  if(!t.trim()){box.hidden=false;box.innerHTML='<span class="ex-av">Cole o texto do memorial na caixa acima.</span>';return}
+  const r=autoMemorial(t);A.memo=r.vertices.length?r:null;
+  if(!A.memo){box.hidden=false;box.innerHTML=`<span class="ex-av">${esc(r.avisos.join(" "))}</span>`;$("ex_a_memouso").hidden=true;A.grupo=-1;$("ex_a_divmanbox").hidden=false;autoMarca();return}
+  const ok=r.avisos.length?"":` · perímetro e área conferidos pelas coordenadas`;
+  box.hidden=false;box.innerHTML=`<b>${esc(autoNome(r.imovel)||"Memorial lido")}</b>: ${r.vertices.length} vértices, ${r.segs.length} segmentos${r.areaTxt?", "+esc(r.areaTxt)+" ha":""}${r.perimetroTxt?", perímetro de "+esc(r.perimetroTxt)+" m":""}${ok}.
+    <ul>${r.grupos.map(g=>`<li>${esc(g.de)} a ${esc(g.ate)}: ${esc(g.conf)} (${g.n} ${g.n===1?"segmento":"segmentos"}${r.completo?", "+autoNum(g.total,2)+" m":""})</li>`).join("")}</ul>
+    ${r.avisos.map(a=>`<div class="ex-av">${esc(a)}</div>`).join("")}`;
+  // a divisa provável é a confrontação com a própria matrícula do imóvel
+  const mat=String(A.matricula||"").replace(/\D/g,"");let gi=r.grupos.findIndex(g=>mat&&String(g.conf).replace(/\D/g,"").includes(mat));if(gi<0)gi=0;
+  $("ex_a_memogrupo").innerHTML=r.grupos.map((g,i)=>`<option value="${i}">${esc(g.de)} a ${esc(g.ate)} · ${esc(g.conf)}</option>`).join("")+'<option value="-1">Nenhuma: descrevo a linha à mão</option>';
+  $("ex_a_memogrupo").value=String(gi);A.grupo=gi;$("ex_a_divmanbox").hidden=true;$("ex_a_memouso").hidden=false;autoMarca()});
+$("ex_a_memogrupo").addEventListener("change",e=>{A.grupo=+e.target.value;$("ex_a_divmanbox").hidden=A.grupo>=0;autoMarca()});
+$("ex_a_usar").addEventListener("click",()=>{const r=A&&A.memo;if(!r)return;
+  const fid=+$("ex_a_memofolha").value,f=A.folhas.find(x=>x.id===fid)||A.folhas[0],k=A.folhas.indexOf(f)+1,g=r.grupos[A.grupo];
+  const ref=/SIRGAS\s*2000/i.test($("ex_a_memo").value)?"SIRGAS 2000"+(/SGL/i.test($("ex_a_memo").value)?", Sistema Geodésico Local (SGL-SIGEF)":""):"";
+  f.area=r.areaTxt||f.area;f.perimetro=r.perimetroTxt||f.perimetro;
+  f.denominacao=[autoNome(r.imovel),r.sncr?"código SNCR "+r.sncr:""].filter(Boolean).join(", ")||f.denominacao;f.referencia=ref||f.referencia;
+  f.baseTec=["Memorial descritivo"+(r.tecnico?" de "+autoNome(r.tecnico):""),r.crea?"CREA "+r.crea:"",r.credencial?"credenciamento INCRA "+r.credencial:""].filter(Boolean).join(", ");
+  // linhas do quinhão do memorial: a divisa passa a apontar para o item IV
+  const r2=Object.assign({},r,{grupos:r.grupos.map((x,i)=>i===A.grupo?Object.assign({},x,{conf:`o outro quinhão, pela linha divisória descrita no item IV do auto`}):x)});
+  f.linhas=autoLinhas(r2);
+  if(g){A.folhas.filter(x=>x!==f).forEach(o=>{if(!String(o.linhas).trim())o.linhas=`O quinhão mantém as divisas descritas na matrícula, salvo na parte destacada para a folha nº ${k}, da qual passa a se separar pela linha divisória descrita no item IV do auto, percorrida em sentido inverso, do vértice ${g.ate} ao vértice ${g.de}.`});
+    const tot=parseFloat(String(A.areaTotal).replace(/\./g,"").replace(",",".")),qa=r.area;
+    if(A.folhas.length===2&&tot>0&&qa>0){const o=A.folhas.find(x=>x!==f);if(!String(o.area).trim())o.area=autoNum(tot-qa,4)}}
+  folhasDesenha();autoMarca();$("ex_a_folhas").scrollIntoView({behavior:"smooth",block:"start"})});
+function autoFaltam(){const f=[];
+  if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
+  if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem lavra o auto e o cargo (Dados da serventia)");
+  if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");if(!String(P.mov||"").trim())f.push("mov. da decisão");
+  if(!A.imovel.trim())f.push("imóvel");if(!String(A.areaTotal).trim())f.push("área total");if(!A.divisas.trim())f.push("divisas da matrícula");if(!A.classif.trim())f.push("classificação e avaliação das terras");
+  if(!(A.memo&&A.grupo>=0)&&!A.divman.trim())f.push("linha divisória");
+  if(A.folhas.length<2)f.push("ao menos duas folhas de pagamento");
+  A.folhas.forEach((x,i)=>{const q=[];if(!x.quinhoeiros.trim())q.push("quinhoeiros");if(!String(x.area).trim())q.push("área");if(!x.linhas.trim())q.push("linhas divisórias");if(q.length)f.push(`folha nº ${i+1} (${q.join(", ")})`)});
+  if(A.perm==="perito"&&!A.peritoNome.trim())f.push("nome do perito (ou marque a perícia como dispensada)");
+  return f}
+function autoMarca(){if(!A)return;const m=$("ex_a_miss");if(!m.hidden&&!autoFaltam().length)m.hidden=true}
+function autoGera(acao){const m=$("ex_a_miss"),f=autoFaltam();
+  if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;return}
+  m.hidden=true;const dd=String(A.data||"").split("-"),data=dd.length===3?new Date(+dd[0],+dd[1]-1,+dd[2]):new Date();
+  const dados={data,imovel:A.imovel,matricula:A.matricula,areaTotal:A.areaTotal,divisas:A.divisas,divisasRef:A.divisasRef,classif:A.classif,base:A.base,obs:A.obs,anexos:A.anexos,
+    divisa:A.memo&&A.grupo>=0?{memo:A.memo,grupo:A.grupo}:{texto:A.divman},perito:A.perm==="perito"?{nome:A.peritoNome,cargo:A.peritoCargo}:null,dispensaMov:A.dispMov,
+    quem:{nome:cfg.nome,cargo:cfg.cargo},folhas:A.folhas};
+  let u;try{u=docPdfAjustado(autoSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},dados))}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  const nome=(A.arquivo||"Auto de divisao.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
+  if(DL){DL.save({filename:nome,data:u}).catch(()=>{});return}
+  const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));
+  if(acao==="ver"){const w=window.open(url,"_blank");if(!w){m.hidden=false;m.innerHTML=`O navegador bloqueou a nova aba. <a href="${url}" target="_blank" rel="noopener">Abrir a prévia</a>.`}}
+  else{const l=document.createElement("a");l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove()}
+  setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$("ex_a_ver").addEventListener("click",()=>autoGera("ver"));$("ex_a_baixar").addEventListener("click",()=>autoGera("baixar"));
 })();

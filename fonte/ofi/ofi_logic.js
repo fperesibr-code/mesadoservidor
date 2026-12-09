@@ -100,6 +100,9 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //           {t:"prazo", texto, obs, dir:[rótulo, valor]}  caixa de contorno preto
 //           {t:"assin", pessoas:[{nome,cargo,obs,manuscrita}]}  1 ou 2 por linha, lado a lado
 //           {t:"espaco", mm}
+//           {t:"quebra"}                          começa página nova
+//           {t:"titulo2", texto, sub}             título centralizado de página interna (folha de pagamento)
+//   spec.semData: título centralizado, sem cidade e data no alto (auto e termo trazem a data no texto)
 function docPdf(o,D){
   // D: densidade (ver docPdfAjustado). K encolhe os espaços entre blocos; S e LH, o corpo do texto.
   D=D||{S:11,LH:5.2,K:1};const K=D.K;
@@ -150,7 +153,9 @@ function docPdf(o,D){
         cor(25);txt(p.nome,cx,ly,"b",11,"c");ly+=4.8;txt(p.cargo,cx,ly,"n",10,"c");ly+=4.4;
         cor(95);txt(p.obs||(p.manuscrita?"Assinatura manuscrita ou eletrônica":"Assinado eletronicamente"),cx,ly,"i",8.5,"c")});
       y=yy+(par2.some(p=>p.manuscrita)?9:0)+16}cor(25)},
-    espaco(b){y+=b.mm}};
+    espaco(b){y+=b.mm},
+    quebra(){pagina();cor(25)},                 // nova página (folha de pagamento, anexo)
+    titulo2(b){cabe(20);txt(b.texto,CX,y,"b",13,"c");y+=5;if(b.sub){cor(95);ofiQuebra(b.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}y+=4}};
 
   // cabeçalho (só na primeira página, como no padrão ofício)
   y=22;const im=OFI_D.img,bw=12,bh=bw*im.h/im.w;
@@ -162,8 +167,10 @@ function docPdf(o,D){
   cor(95);[o.cab.end,o.cab.contato].filter(Boolean).forEach(s=>ofiQuebra(s,"n",7.5,W).forEach(l=>{txt(l,CX,y,"n",7.5,"c");y+=3.3}));
   y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=9*K;
   // título à esquerda, cidade e data à direita (igual em todos os documentos)
-  txt(o.titulo,L,y,"b",13);txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5;
-  if(o.sub){cor(95);txt(o.sub,L,y,"i",9);cor(25);y+=4}
+  if(o.semData){ // auto e termo: título no centro e data no próprio texto
+    txt(o.titulo,CX,y,"b",13,"c");y+=5;if(o.sub){cor(95);txt(o.sub,CX,y,"i",9,"c");cor(25);y+=4}}
+  else{txt(o.titulo,L,y,"b",13);txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5;
+    if(o.sub){cor(95);txt(o.sub,L,y,"i",9);cor(25);y+=4}}
   y+=2;
   o.blocos.forEach(b=>B[b.t](b));
   // aviso do Disque 100 no corpo, depois das assinaturas

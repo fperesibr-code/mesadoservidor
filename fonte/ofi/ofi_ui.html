@@ -24,12 +24,21 @@
 #ex_root .ex-g4{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 12px}
 #ex_root .ex-x{background:none;border:0;color:var(--soft);font:600 13px "Public Sans",system-ui,sans-serif;cursor:pointer;min-height:32px;padding:0 4px}
 #ex_root .ex-x:hover{color:#9b0040}
-@media (prefers-color-scheme:dark){#ex_root .ex-miss{color:#ff8fb6}}
-@media (max-width:640px){#ex_root .ex-pr,#ex_root .ex-g4{grid-template-columns:1fr}#ex_root .ex-of>header{flex-wrap:wrap}#ex_root .ex-st{width:100%;margin-left:38px}}
+#ex_root .ex-modo{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px;background:var(--card);margin:4px 0 18px}
+#ex_root .ex-modo button{border:0;background:none;border-radius:99px;padding:8px 16px;font:600 14px "Public Sans",system-ui,sans-serif;color:var(--soft);cursor:pointer;min-height:36px}
+#ex_root .ex-modo button[aria-pressed="true"]{background:var(--chip);color:var(--ink)}
+#ex_root [hidden]{display:none!important}
+#ex_root .ex-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+#ex_root .ex-res{font-size:14px;margin:12px 0 0;line-height:1.5}
+#ex_root .ex-res ul{margin:6px 0 0;padding-left:18px}
+#ex_root .ex-av{color:#9b0040}
+@media (prefers-color-scheme:dark){#ex_root .ex-miss,#ex_root .ex-av{color:#ff8fb6}}
+@media (max-width:640px){#ex_root .ex-pr,#ex_root .ex-g4,#ex_root .ex-g3{grid-template-columns:1fr}#ex_root .ex-of>header{flex-wrap:wrap}#ex_root .ex-st{width:100%;margin-left:38px}}
 </style>
 <div id="ex_root">
   <h2 class="t2">Gerador de expedientes</h2>
-  <p class="lead">Cole a decisão e monte o ofício em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
+  <p class="lead">Cole a decisão e monte o ofício ou o auto de divisão em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
+  <div class="ex-modo" role="group" aria-label="Tipo de expediente"><button type="button" data-modo="ofi" aria-pressed="true">Ofício</button><button type="button" data-modo="auto" aria-pressed="false">Auto de divisão</button></div>
 
   <details class="box" id="ex_cfgbox">
     <summary>Dados da serventia <small id="ex_cfgsum">preencha uma vez; fica salvo neste navegador</small></summary>
@@ -56,7 +65,7 @@
   </details>
 
   <label class="fl" for="ex_in">Cole a decisão (o texto copiado da tela do Projudi, com o bloco das partes no fim)</label>
-  <textarea id="ex_in" class="ta" placeholder="Cole aqui a decisão ou o despacho que manda oficiar"></textarea>
+  <textarea id="ex_in" class="ta" placeholder="Cole aqui a decisão ou o despacho que manda oficiar ou lavrar o auto"></textarea>
   <div class="row"><button type="button" class="btn" id="ex_ler">Ler a decisão</button><button type="button" class="btn ghost" id="ex_manual">Preencher sem decisão</button></div>
   <p class="small" id="ex_msg" hidden></p>
 
@@ -70,19 +79,86 @@
         <div><label class="fl" for="ex_p_passivo">Polo passivo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_passivo" data-p="passivo"></textarea></div>
       </div>
       <div class="ex-g4">
-        <div><label class="fl" for="ex_p_magCargo">Por ordem</label><select class="in" id="ex_p_magCargo" data-p="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
+        <div><label class="fl" for="ex_p_magCargo" id="ex_p_magrot">Por ordem</label><select class="in" id="ex_p_magCargo" data-p="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
         <div><label class="fl" for="ex_p_magNome">Nome <span class="ex-src" id="ex_p_magsrc"></span></label><input class="in" id="ex_p_magNome" data-p="magNome"></div>
       </div>
       <div class="ex-pr"><div><label class="fl" for="ex_p_mov">Mov. da decisão<span class="ex-req">obrigatório</span></label><input class="in" id="ex_p_mov" data-p="mov" inputmode="numeric" placeholder="ex.: 36"></div><div></div></div>
       <p class="small" id="ex_p_src"></p>
       <div class="ex-info" id="ex_forca" hidden>Esta decisão já tem <b>força de ofício</b> (art. 136 do Código de Normas e Procedimentos do Foro Judicial). Se o destinatário aceitar a própria decisão, o ofício separado é dispensável.</div>
     </div>
+    <div id="ex_ofi">
     <p class="ex-sec" id="ex_cnt"></p>
     <div id="ex_cards"></div>
     <div class="row"><button type="button" class="btn ghost" id="ex_add">+ Outro ofício para estes autos</button></div>
+    </div>
+    <div id="ex_auto" hidden>
+      <p class="ex-sec">Imóvel</p>
+      <div class="box">
+        <label class="fl" for="ex_a_imovel">Imóvel, como sai no quadro do auto</label><input class="in" id="ex_a_imovel" data-a="imovel" placeholder="ex.: Fazenda Boa Vista, matrícula 1.234 do Registro de Imóveis da comarca">
+        <div class="ex-g3">
+          <div><label class="fl" for="ex_a_matricula">Matrícula</label><input class="in" id="ex_a_matricula" data-a="matricula" placeholder="ex.: 1.234"></div>
+          <div><label class="fl" for="ex_a_areaTotal">Área total (ha)</label><input class="in" id="ex_a_areaTotal" data-a="areaTotal" inputmode="decimal" placeholder="ex.: 48,4000"></div>
+          <div><label class="fl" for="ex_a_divisasRef">Onde está a descrição <span class="ex-src">mov. e arq.</span></label><input class="in" id="ex_a_divisasRef" data-a="divisasRef" placeholder="ex.: mov. 1, arq. 4"></div>
+        </div>
+        <label class="fl" for="ex_a_divisas">Divisas, como estão na matrícula</label><textarea class="ta" style="min-height:90px;margin-top:0" id="ex_a_divisas" data-a="divisas" placeholder="Copie a descrição das divisas da certidão da matrícula"></textarea>
+        <label class="fl" for="ex_a_classif">Classificação e avaliação das terras <span class="ex-src">art. 597, § 3º, II, do CPC</span></label><textarea class="ta" style="min-height:90px;margin-top:0" id="ex_a_classif" data-a="classif" placeholder="Classificação das terras com o cálculo das áreas de cada quinhão e a avaliação, como constam do laudo ou dos autos. Se não houve perícia, diga isso e de onde vêm os dados."></textarea>
+      </div>
+
+      <p class="ex-sec">Memorial descritivo do quinhão destacado <span class="ex-src" style="text-transform:none;letter-spacing:0">opcional</span></p>
+      <div class="box">
+        <label class="fl" for="ex_a_memo">Cole o texto do memorial (formato corrido ou tabela do SIGEF)</label><textarea class="ta" style="min-height:90px;margin-top:0" id="ex_a_memo" placeholder="Do título até a última coordenada. Os vértices, azimutes, distâncias e confrontações são lidos daqui."></textarea>
+        <div class="row"><button type="button" class="btn ghost" id="ex_a_ler">Ler o memorial</button></div>
+        <div id="ex_a_memores" class="ex-res" hidden></div>
+        <div id="ex_a_memouso" hidden>
+          <div class="ex-pr">
+            <div><label class="fl" for="ex_a_memofolha">O memorial descreve o quinhão da</label><select class="in" id="ex_a_memofolha"></select></div>
+            <div><label class="fl" for="ex_a_memogrupo">Linha divisória com o outro quinhão</label><select class="in" id="ex_a_memogrupo"></select></div>
+          </div>
+          <div class="row"><button type="button" class="btn" id="ex_a_usar">Preencher as folhas com o memorial</button></div>
+        </div>
+      </div>
+
+      <div id="ex_a_divmanbox">
+        <p class="ex-sec">Linha divisória entre os quinhões</p>
+        <div class="box"><label class="fl" for="ex_a_divman">Descrição da linha divisória <span class="ex-src">sem memorial lido; com memorial, sai a tabela de azimutes e distâncias</span></label><textarea class="ta" style="min-height:80px;margin-top:0" id="ex_a_divman" data-a="divman"></textarea></div>
+      </div>
+
+      <p class="ex-sec" id="ex_a_fcnt">Folhas de pagamento</p>
+      <div id="ex_a_folhas"></div>
+      <div class="row"><button type="button" class="btn ghost" id="ex_a_addf">+ Outra folha de pagamento</button></div>
+
+      <p class="ex-sec">Fecho e assinaturas</p>
+      <div class="box">
+        <label class="fl" for="ex_a_base">Base da divisão <span class="ex-src">opcional; sai na abertura</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_a_base" data-a="base" placeholder="ex.: A divisão tem por base o laudo pericial (mov. 80, arq. 2), sem impugnação das partes (mov. 95)."></textarea>
+        <label class="fl" for="ex_a_obs">Observação no quadro dos quinhões <span class="ex-src">opcional</span></label><input class="in" id="ex_a_obs" data-a="obs" placeholder="ex.: reduções ou compensações pela diferença de valor das glebas">
+        <label class="fl" for="ex_a_anexos">Integram o auto <span class="ex-src">opcional</span></label><input class="in" id="ex_a_anexos" data-a="anexos" placeholder="ex.: o memorial descritivo e as plantas de mov. 80, arqs. 2 a 4">
+        <div class="ex-pr">
+          <div><label class="fl" for="ex_a_data">Data do auto</label><input class="in" type="date" id="ex_a_data" data-a="data"></div>
+          <div><label class="fl" for="ex_a_perm">Perícia</label><select class="in" id="ex_a_perm" data-a="perm"><option value="perito">Houve perito: ele assina o auto</option><option value="disp">Prova pericial dispensada</option></select></div>
+        </div>
+        <div class="ex-pr" id="ex_a_peritobox">
+          <div><label class="fl" for="ex_a_peritoNome">Perito</label><input class="in" id="ex_a_peritoNome" data-a="peritoNome"></div>
+          <div><label class="fl" for="ex_a_peritoCargo">Qualificação</label><input class="in" id="ex_a_peritoCargo" data-a="peritoCargo" placeholder="ex.: Engenheiro agrimensor, perito judicial"></div>
+        </div>
+        <div class="ex-pr" id="ex_a_dispbox" hidden><div><label class="fl" for="ex_a_dispMov">Mov. da decisão que dispensou a perícia</label><input class="in" id="ex_a_dispMov" data-a="dispMov" inputmode="numeric"></div><div></div></div>
+        <p class="small">Assinam o juiz, o perito (art. 597, § 2º, do CPC) e quem lavra o auto, indicado em Dados da serventia.</p>
+        <div class="ex-fn"><div><label class="fl" for="ex_a_arquivo">Nome do arquivo</label><input class="in" id="ex_a_arquivo" data-a="arquivo"></div>
+          <button type="button" class="btn ghost" id="ex_a_ver">Ver prévia</button><button type="button" class="btn" id="ex_a_baixar">Baixar PDF</button></div>
+        <p class="ex-miss" id="ex_a_miss" hidden></p>
+      </div>
+    </div>
   </div>
 
-  <div class="box" style="margin-top:28px">
+  <div class="box" style="margin-top:28px" id="ex_como_auto" hidden>
+    <p class="lt">Como funciona o auto de divisão</p>
+    <ul class="small" style="margin:0;padding-left:18px">
+      <li>O auto segue o art. 597 do CPC: confinações e extensão do imóvel, classificação e avaliação das terras, quinhões, a linha divisória e uma folha de pagamento por quinhão, cada uma em página própria, com as linhas divisórias, as benfeitorias e culturas e as servidões instituídas.</li>
+      <li>A data sai na abertura do auto ("Aos ... dias de ..."), e não no alto, como no ofício.</li>
+      <li>Com o memorial do quinhão colado, a ferramenta lê os vértices, os azimutes, as distâncias e as confrontações, confere o perímetro e a área pelas coordenadas e monta a tabela da linha divisória. Confira os números com o memorial antes de assinar.</li>
+      <li>Tudo é feito neste navegador. Nada do que é colado ou preenchido é enviado a lugar nenhum.</li>
+    </ul>
+  </div>
+  <div class="box" style="margin-top:28px" id="ex_como_ofi">
     <p class="lt">Como funciona</p>
     <ul class="small" style="margin:0;padding-left:18px">
       <li>A ferramenta procura na decisão as ordens de ofício ("oficie-se", "oficiem-se", "expeça-se ofício", "expedição de ofício", "encaminhe-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício para cada destinatário. Confira se a ordem já pode ser cumprida: a ferramenta não avalia condições da decisão.</li>
