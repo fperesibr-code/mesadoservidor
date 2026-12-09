@@ -132,7 +132,7 @@ function docPdf(o,D){
       cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true,1.2);
       let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
       y+=h+7*K;cor(25)},
-    secao(b){cabe(12);cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=5;cor(25)},
+    secao(b){cabe(24);cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=5;cor(25)},
     dest(b){cabe(14);B.secao({texto:"Destinatário"});ofiQuebra(b.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
       if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4*K},
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
