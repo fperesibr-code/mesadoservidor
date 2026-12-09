@@ -165,8 +165,8 @@ function docPdf(o,D){
   cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(CX-bw/2)} ${Y(y+bh)} cm /Im1 Do Q\n`;y+=bh+4.3;
   cor(25);txt("PODER JUDICIÁRIO",CX,y,"b",10,"c");y+=4.4;
   txt("TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS",CX,y,"b",10,"c");y+=4.4;
-  if(o.cab.comarca){txt(o.cab.comarca,CX,y,"n",9.5,"c");y+=4.2}
-  ofiQuebra(o.cab.vara||"","b",8.5,W).forEach(l=>{txt(l,CX,y,"b",8.5,"c");y+=3.8});
+  // comarca e vara na mesma linha, como no modelo do Projudi
+  ofiQuebra([o.cab.comarca,o.cab.vara].filter(Boolean).join(" - "),"n",9.5,W).forEach(l=>{txt(l,CX,y,"n",9.5,"c");y+=4.2});
   cor(95);[o.cab.end,o.cab.contato].filter(Boolean).forEach(s=>ofiQuebra(s,"n",7.5,W).forEach(l=>{txt(l,CX,y,"n",7.5,"c");y+=3.3}));
   y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=9*K;
   // título à esquerda, cidade e data à direita (igual em todos os documentos)
@@ -234,50 +234,55 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}
 
 /* ---------- o mesmo documento em HTML, para colar no editor do Projudi ---------- */
-// O editor do Projudi (CKEditor) aceita tabela, span com font-size em px, strong, em, ul,
-// br, img em base64, cor e alinhamento. Nada de classe, id ou folha de estilo.
-const OFI_FS=14,OFI_CZ="#5a5a5a";
+// Segue o modelo do Projudi: Arial em span, tamanho em px, tabela sem borda,
+// duas linhas horizontais emoldurando o quadro e o título, parágrafos com recuo de 70px.
+const OFI_HF=14;
 function ofiHesc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function ofiHsp(s,{sz=OFI_FS,b=false,i=false,cor=""}={}){let x=ofiHesc(s);if(b)x="<strong>"+x+"</strong>";if(i)x="<em>"+x+"</em>";
-  return `<span style="font-size:${sz}px${cor?"; color:"+cor:""}">${x}</span>`}
-function ofiHvazio(){return `<p>&nbsp;</p>`}
-function ofiHpar(s,{al="justify",b=false,sz=OFI_FS}={}){
-  return `<p style="text-align:${al}; line-height:1.5">${ofiHsp(s,{b,sz})}</p>`}
-function ofiHrot(s){ // rótulo de seção: maiúsculas pequenas em cinza, como no PDF
-  return `<p style="line-height:1.5">${ofiHsp(String(s).toUpperCase(),{sz:11,b:true,cor:OFI_CZ})}</p>`}
+function ofiHsp(s,{sz=OFI_HF,b=false,i=false}={}){let x=ofiHesc(s);if(b)x="<strong>"+x+"</strong>";if(i)x="<em>"+x+"</em>";
+  return `<span style="font-family:Arial"><span style="font-size:${sz}px"><span style="color:#000000">${x}</span></span></span>`}
+function ofiHpar(s,{al="justify",b=false,sz=OFI_HF,ind=true}={}){
+  return `<p style="line-height:30px; text-align:${al}${ind&&al==="justify"?"; text-indent:70px":""}">${ofiHsp(s,{b,sz})}</p>`}
 function ofiHcab(c){
   if(!c)return"";
-  const H=[];
-  if(OFI_D.png)H.push(`<p style="text-align:center"><img src="data:image/png;base64,${OFI_D.png}" style="height:48px" /></p>`);
-  const n=[["PODER JUDICIÁRIO",1],["Tribunal de Justiça do Estado de Goiás",0],[c.comarca,0],[c.vara,1]]
-    .filter(x=>String(x[0]||"").trim()).map(x=>ofiHsp(x[0],{sz:12,b:!!x[1]}));
-  const e=[c.end,c.contato].filter(Boolean).map(x=>ofiHsp(x,{sz:10,cor:OFI_CZ}));
-  H.push(`<p style="text-align:center; line-height:1.4">${n.concat(e).join("<br />")}</p>`);
-  return H.join("\n")}
+  const img=OFI_D.png?`<img src="data:image/png;base64,${OFI_D.png}" style="height:52px" />`:"&nbsp;";
+  const n=[`<strong>PODER JUDICIÁRIO</strong>`,`<strong>TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS</strong>`,
+    ofiHesc([c.comarca,c.vara].filter(Boolean).join(" - "))].join("<br />");
+  const e=[c.end,c.contato].filter(Boolean).map(ofiHesc).join("<br />");
+  return `<table align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:auto"><tbody><tr>`+
+    `<td style="vertical-align:middle">${img}</td><td style="width:16px">&nbsp;</td>`+
+    `<td style="vertical-align:middle"><span style="color:#000000"><span style="font-size:14px"><span style="font-family:Arial">${n}</span></span>`+
+    (e?`<br /><span style="font-size:11px"><span style="font-family:Arial">${e}</span></span>`:"")+`</span></td></tr></tbody></table>`}
 function ofiHtab(linhas){
-  const F="background-color:#f4f4f4; vertical-align:top";
   const rows=linhas.filter(r=>[].concat(r[1]).some(v=>v)).map(r=>{
-    const v=[].concat(r[1]).filter(Boolean).map(x=>ofiHsp(x,{b:!!r[2]})).join("<br />");
-    return `<tr><td style="${F}; width:23%">${ofiHsp(String(r[0]).toUpperCase(),{sz:11,b:true,cor:OFI_CZ})}</td><td style="${F}">${v}</td></tr>`});
-  return `<table border="0" cellpadding="6" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>${rows.join("")}</tbody></table>`}
+    const v=[].concat(r[1]).filter(Boolean).map(x=>ofiHsp(x,{sz:12,b:!!r[2]})).join("<br />");
+    return `<tr><td style="vertical-align:top; width:150px">${ofiHsp(String(r[0]).toUpperCase(),{sz:12,b:true})}</td><td style="vertical-align:top">${v}</td></tr>`});
+  return `<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>${rows.join("")}</tbody></table>`}
+function ofiHassin(P){
+  const um=p=>`<p style="text-align:center"><span style="color:#000000"><span style="font-size:16px"><span style="font-family:Arial"><strong>${ofiHesc(p.nome)}</strong></span></span>`+
+    `<br /><span style="font-size:14px"><span style="font-family:Arial">${ofiHesc(p.cargo||"")}</span></span>`+
+    `<br /><span style="font-size:10px"><span style="font-family:Arial">(datado e assinado eletronicamente)</span></span></span></p>`;
+  if(P.length===2)return `<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr>`+
+    P.map(p=>`<td style="width:50%">${um(p)}</td>`).join("")+`</tr></tbody></table>`;
+  return P.map(um).join("\n")}
 function docHtml(o){
-  const H=[];const c=ofiHcab(o.cab);if(c)H.push(c);
-  H.push(`<hr />`,`<p style="text-align:center">${ofiHsp(o.titulo,{sz:17,b:true})}</p>`);
-  if(o.sub)H.push(`<p style="text-align:center">${ofiHsp(o.sub,{sz:11,i:true,cor:OFI_CZ})}</p>`);
+  const H=[],B=(o.blocos||[]).slice();const c=ofiHcab(o.cab);if(c)H.push(c);
   H.push(`<hr />`);
-  (o.blocos||[]).forEach(b=>{
+  if(B[0]&&B[0].t==="quadro")H.push(ofiHtab(B.shift().linhas));   // o quadro do processo fica acima do título
+  H.push(`<p style="text-align:center">${ofiHsp(o.titulo,{sz:16,b:true})}</p>`);
+  if(o.sub)H.push(`<p style="text-align:center">${ofiHsp(o.sub,{sz:11,i:true})}</p>`);
+  H.push(`<hr />`);
+  B.forEach(b=>{
     switch(b.t){
-      case"quadro":H.push(ofiHtab(b.linhas));break;
-      case"secao":H.push(ofiHrot(b.texto));break;
-      case"titulo2":H.push(`<p style="text-align:center">${ofiHsp(b.texto,{sz:17,b:true})}</p>`);
-        if(b.sub)H.push(`<p style="text-align:center">${ofiHsp(b.sub,{sz:11,i:true,cor:OFI_CZ})}</p>`);break;
+      case"quadro":H.push(ofiHtab(b.linhas),`<p>&nbsp;</p>`);break;
+      case"secao":H.push(ofiHpar(b.texto.toUpperCase(),{al:"left",b:true}));break;
+      case"titulo2":H.push(`<p style="text-align:center">${ofiHsp(b.texto,{sz:16,b:true})}</p>`);
+        if(b.sub)H.push(`<p style="text-align:center">${ofiHsp(b.sub,{sz:11,i:true})}</p>`);break;
       case"par":H.push(ofiHpar(b.texto,{b:!!b.negrito}));break;
-      case"destaque":if(b.rotulo)H.push(ofiHrot(b.rotulo));H.push(ofiHpar(b.texto));break;
-      case"rotulo":H.push(`<p style="text-align:justify; line-height:1.5">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
-      case"dest":H.push(ofiHrot("Destinatário"),ofiHpar(b.nome,{al:"left",b:true}));
+      case"destaque":if(b.rotulo)H.push(ofiHpar(b.rotulo.toUpperCase(),{al:"left",b:true}));H.push(ofiHpar(b.texto));break;
+      case"rotulo":H.push(`<p style="line-height:30px; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
+      case"dest":H.push(ofiHpar("DESTINATÁRIO",{al:"left",b:true}),ofiHpar(b.nome,{al:"left",b:true}));
         [].concat(b.linhas||[]).filter(Boolean).forEach(l=>H.push(ofiHpar(l,{al:"left"})));break;
-      case"espaco":H.push(ofiHvazio());break;
+      case"espaco":H.push(`<p>&nbsp;</p>`);break;
       case"quebra":H.push(`<p style="page-break-after:always">&nbsp;</p>`);break;
-      // no Projudi a assinatura é carimbada pelo sistema: vai só a linha padrão
-      case"assin":H.push(ofiHvazio(),`<p style="text-align:center">${ofiHsp("Documento datado e assinado eletronicamente, conforme certificação digital.",{sz:11,i:true,cor:OFI_CZ})}</p>`);break}});
+      case"assin":H.push(`<p>&nbsp;</p>`,ofiHassin(b.pessoas||[]));break}});
   return H.join("\n")+"\n"}
