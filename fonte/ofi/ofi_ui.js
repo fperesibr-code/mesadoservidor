@@ -6,7 +6,7 @@ if(!$("ex_root"))return;
 const KEY="mesa_ofi_cfg";
 const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
-let P=null,CARDS=[],seq=0,DL=null,MODO="ofi",A=null;
+let P=null,CARDS=[],seq=0,DL=null,MODO="ofi",A=null,CAT=null,CATD={};
 // Na cópia publicada dentro do Claude o navegador não deixa baixar por link: lá se usa o capability "downloads".
 try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DL=d||null;if(DL&&CARDS.length)desenha()}).catch(()=>{})}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -79,7 +79,7 @@ function cardHtml(c,i){
   <label class="fl" for="ex_pz${c.id}">Prazo para resposta</label><div class="ex-pz"><input class="in" id="ex_pz${c.id}" data-id="${c.id}" data-f="prazo" value="${esc(c.prazo)}" inputmode="numeric" aria-label="Prazo"><select class="in" id="ex_un${c.id}" data-id="${c.id}" data-f="unidade" aria-label="Unidade do prazo">${sel(c.unidade,["dias","horas"])}</select><span id="ex_pzx${c.id}"></span></div>
   <label class="fl" for="ex_ax${c.id}">Anexo</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
   <div class="ex-fn"><div><label class="fl" for="ex_fn${c.id}">Nome do arquivo</label><input class="in" id="ex_fn${c.id}" data-id="${c.id}" data-f="arquivo" value="${esc(c.arquivo)}"></div>
-    ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
+    ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn ghost" data-acao="html" data-id="${c.id}">Copiar para o Projudi</button><button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!String(cfg.email||"").trim())f.push("canal para resposta (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
@@ -112,8 +112,10 @@ $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]
   const f=faltam(c),m=$("ex_m"+c.id);
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;return}
   m.hidden=true;
-  let u;try{u=docPdfAjustado(ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c}))}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  let sp;try{sp=ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c})}catch(err){m.hidden=false;m.textContent="Não foi possível montar o ofício: "+err.message;return}
   const nome=(c.arquivo||"Oficio.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
+  if(a==="html"){autoCopia(docHtml(sp),nome,b);return}
+  let u;try{u=docPdfAjustado(sp)}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
   if(DL){DL.save({filename:nome,data:u}).catch(err=>{if(err&&err.code!=="declined"){m.hidden=false;m.textContent="Não foi possível salvar o arquivo aqui. Abra a Mesa do Servidor em mesadoservidor.com.br para baixar."}});return}
   const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));
   if(a==="ver"){const w=window.open(url,"_blank");if(!w){m.hidden=false;m.innerHTML=`O navegador bloqueou a nova aba. <a href="${url}" target="_blank" rel="noopener">Abrir a prévia</a>.`}}
@@ -127,21 +129,84 @@ $("ex_ler").addEventListener("click",()=>{
   const r=ofiExtrai(t);
   P={autos:r.autos,classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
 $("ex_manual").addEventListener("click",()=>{
   P={autos:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
   msg("");pintaProc(false);$("ex_out").hidden=false;
-  if(MODO==="auto")autoInicia();else{CARDS=[novoCard()];desenha()}$("ex_p_autos").focus()});
+  if(MODO==="auto")autoInicia();else if(CAT)catDesenha();else{CARDS=[novoCard()];desenha()}$("ex_p_autos").focus()});
 $("ex_add").addEventListener("click",()=>{CARDS.push(novoCard());desenha();$("ex_dest"+CARDS[CARDS.length-1].id).focus()});
 
 /* ----- auto de divisão ----- */
-document.querySelectorAll("#ex_root [data-modo]").forEach(b=>b.addEventListener("click",()=>{
-  MODO=b.dataset.modo;document.querySelectorAll("#ex_root [data-modo]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-  const au=MODO==="auto";$("ex_ofi").hidden=au;$("ex_auto").hidden=!au;$("ex_como_auto").hidden=!au;$("ex_como_ofi").hidden=au;
-  $("ex_p_magrot").textContent=au?"Magistrado(a)":"Por ordem";
-  if(au&&P&&!A)autoInicia();if(!au&&P&&!CARDS.length){CARDS=[novoCard()];desenha()}}));
+(function montaTipos(){const s=$("ex_tipo"),g={};
+  s.innerHTML="";
+  const og=(rot,itens)=>{const o=document.createElement("optgroup");o.label=rot;
+    itens.forEach(([v,n])=>{const x=document.createElement("option");x.value=v;x.textContent=n;o.appendChild(x)});s.appendChild(o)};
+  og("Ofício",[["ofi","Ofício, com leitura da decisão"]]);
+  EXP_DOCS.forEach(d=>{(g[d.grupo]=g[d.grupo]||[]).push([d.id,d.nome])});
+  Object.keys(g).forEach(k=>og(k,g[k]));
+  og("Divisão de terras",[["auto","Auto de divisão e folhas de pagamento"]])})();
+$("ex_tipo").addEventListener("change",()=>{
+  MODO=$("ex_tipo").value;CAT=expDoc(MODO)||null;
+  const au=MODO==="auto";
+  $("ex_ofi").hidden=au||!!CAT;$("ex_auto").hidden=!au;$("ex_cat").hidden=!CAT;
+  $("ex_como_auto").hidden=!au;$("ex_como_ofi").hidden=au||!!CAT;$("ex_como_cat").hidden=!CAT;
+  $("ex_p_magrot").textContent=(au||(CAT&&CAT.quem!=="ordem"))?"Magistrado(a)":"Por ordem";
+  if(au&&P&&!A)autoInicia();
+  if(CAT&&P)catDesenha();
+  if(!au&&!CAT&&P&&!CARDS.length){CARDS=[novoCard()];desenha()}});
+
+/* ----- documentos do catálogo ----- */
+function catCampoHtml(f){
+  const id="ex_k_"+f.k,v=esc(CATD[f.k]||""),req=f.req?'<span class="ex-req">obrigatório</span>':"",
+    dica=f.d?` <span class="ex-src">${esc(f.d)}</span>`:"",rot=`<label class="fl" for="${id}">${esc(f.r)}${req}${dica}</label>`;
+  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`;
+  if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
+  const extra=f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"";
+  return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
+function catDesenha(){
+  if(!CAT)return;
+  const H=[];let fila=[];
+  const descarrega=()=>{if(!fila.length)return;
+    H.push(fila.length>1?`<div class="ex-pr">${fila.map(x=>"<div>"+x+"</div>").join("")}</div>`:fila[0]);fila=[]};
+  CAT.campos.forEach(f=>{const h=catCampoHtml(f);
+    if(f.meia){fila.push(h);if(fila.length===2)descarrega()}else{descarrega();H.push(h)}});
+  descarrega();
+  $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome)}</p><div class="box">${H.join("")}</div>`;
+  if(!$("ex_catarq").value||$("ex_catarq").dataset.auto!=="0")
+    {$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);$("ex_catarq").dataset.auto="1"}
+  catMarca()}
+$("ex_catarq").addEventListener("input",()=>{$("ex_catarq").dataset.auto="0"});
+$("ex_catf").addEventListener("input",e=>{const el=e.target;if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
+  if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;catMarca()}});
+function catFaltam(){const f=[];
+  if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
+  if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem assina e o cargo (Dados da serventia)");
+  if(!String((P&&P.autos)||"").trim())f.push("número dos autos");
+  if(CAT.quem!=="servidor"&&!String((P&&P.magNome)||"").trim())f.push("nome do magistrado");
+  CAT.campos.filter(x=>x.req).forEach(x=>{if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase())});
+  return f}
+function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.hidden=true}
+function catGera(acao,bt){
+  const m=$("ex_catmiss"),f=catFaltam();
+  if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;m.scrollIntoView({behavior:"smooth",block:"center"});return}
+  m.hidden=true;
+  const pp={...P,magCargo:$("ex_p_magCargo").value};
+  let spec;try{spec=expSpec(CAT,cfg,pp,CATD,new Date())}catch(err){m.hidden=false;m.textContent="Não foi possível montar o documento: "+err.message;return}
+  const nome=($("ex_catarq").value||"Documento.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
+  if(acao==="html"){autoCopia(docHtml(spec),nome,bt);return}
+  let u;try{u=docPdfAjustado(spec)}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  if(DL){DL.save({filename:nome,data:u}).catch(()=>{});return}
+  const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));
+  if(acao==="ver"){const w=window.open(url,"_blank");if(!w){m.hidden=false;m.innerHTML=`O navegador bloqueou a nova aba. <a href="${url}" target="_blank" rel="noopener">Abrir a prévia</a>.`}}
+  else{const l=document.createElement("a");l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove()}
+  setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$("ex_catver").addEventListener("click",()=>catGera("ver"));
+$("ex_cathtml").addEventListener("click",e=>catGera("html",e.currentTarget));
+$("ex_catpdf").addEventListener("click",()=>catGera("baixar"));
 let fseq=0;
 function novaFolha(o){return Object.assign({id:++fseq,rotulo:"",quinhoeiros:"",denominacao:"",area:"",perimetro:"",referencia:"",baseTec:"",linhas:"",benf:"",serv:""},o||{})}
 function autoInicia(){

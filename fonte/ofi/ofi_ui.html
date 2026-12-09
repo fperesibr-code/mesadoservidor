@@ -38,7 +38,7 @@
 <div id="ex_root">
   <h2 class="t2">Gerador de expedientes</h2>
   <p class="lead">Cole a decisão e monte o ofício ou o auto de divisão em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
-  <div class="ex-modo" role="group" aria-label="Tipo de expediente"><button type="button" data-modo="ofi" aria-pressed="true">Ofício</button><button type="button" data-modo="auto" aria-pressed="false">Auto de divisão</button></div>
+  <label class="fl" for="ex_tipo">Que documento você vai gerar</label><select class="in" id="ex_tipo"></select>
 
   <details class="box" id="ex_cfgbox">
     <summary>Dados da serventia <small id="ex_cfgsum">preencha uma vez; fica salvo neste navegador</small></summary>
@@ -90,6 +90,14 @@
     <p class="ex-sec" id="ex_cnt"></p>
     <div id="ex_cards"></div>
     <div class="row"><button type="button" class="btn ghost" id="ex_add">+ Outro ofício para estes autos</button></div>
+    </div>
+    <div id="ex_cat" hidden>
+      <div id="ex_catf"></div>
+      <div class="box">
+        <div class="ex-fn"><div><label class="fl" for="ex_catarq">Nome do arquivo</label><input class="in" id="ex_catarq"></div>
+          <button type="button" class="btn ghost" id="ex_catver">Ver prévia</button><button type="button" class="btn ghost" id="ex_cathtml">Copiar para o Projudi</button><button type="button" class="btn" id="ex_catpdf">Baixar o PDF</button></div>
+        <p class="ex-miss" id="ex_catmiss" hidden></p>
+      </div>
     </div>
     <div id="ex_auto" hidden>
       <p class="ex-sec">Imóvel</p>
@@ -147,6 +155,16 @@
         <p class="ex-miss" id="ex_a_miss" hidden></p>
       </div>
     </div>
+  </div>
+
+  <div class="box" style="margin-top:28px" id="ex_como_cat" hidden>
+    <p class="lt">Como funciona</p>
+    <ul class="small" style="margin:0;padding-left:18px">
+      <li>Cole a decisão no alto: os autos, a classe, os polos e o magistrado saem dela. Depois preencha só o que é próprio deste documento.</li>
+      <li><b>Baixar o PDF</b> dá o arquivo para juntar por upload. <b>Copiar para o Projudi</b> põe o documento na área de transferência em HTML, para colar no editor e seguir à assinatura do magistrado.</li>
+      <li>O cabeçalho, a serventia e quem assina vêm de Dados da serventia. Confira antes da primeira vez.</li>
+      <li>Tudo é feito neste navegador. Nada do que é colado ou preenchido é enviado a lugar nenhum.</li>
+    </ul>
   </div>
 
   <div class="box" style="margin-top:28px" id="ex_como_auto" hidden>

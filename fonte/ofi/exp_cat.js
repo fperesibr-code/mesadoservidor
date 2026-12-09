@@ -1,0 +1,347 @@
+// Catálogo dos expedientes da Secretaria: cada tipo declara os campos do formulário
+// e monta os blocos do documento. O mesmo documento sai em PDF (docPdfAjustado) e em
+// HTML para o editor do Projudi (docHtml).
+
+function expMov(v){return String(v||"").trim().replace(/^(movs?\.?|mov)\s*/i,"")}
+function expRef(mov,arq){const m=expMov(mov),a=String(arq||"").trim();
+  return m?"mov. "+m+(a?", arq. "+a:""):""}
+function expPonto(s){return String(s||"").trim().replace(/\s*\.?$/,".")}
+function expData(c,d){return [c.cidade,ofiDataExtenso(d)].filter(Boolean).join(", ")+"."}
+function expQuadro(P,cpf){
+  const nm=(v,q)=>ofiLista(v).map(x=>x.trim()).filter(Boolean);
+  return [["Autos n.",P.autos,1],["Procedimento",P.classe],
+    ["Polo ativo",nm(P.ativo)],["Polo passivo",nm(P.passivo)]]}
+function expAssin(quem,c,P){
+  if(quem==="juiz")return {t:"assin",pessoas:[{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]};
+  return {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:quem==="ordem"?"Assinado eletronicamente, por ordem da autoridade judicial":"Assinado eletronicamente"}]}}
+function expPorOrdem(P){return P.magNome?"Por ordem de "+P.magNome+", "+(P.magCargo||"Juiz de Direito")+", ":""}
+
+/* ---------- o catálogo ---------- */
+// campos: k chave, r rótulo, t tipo (in|ta|num|sel|data), ph exemplo, d dica, req obrigatório,
+//         op opções do select, lin linhas do textarea, meia meia largura
+const EXP_DOCS=[
+{id:"edital-incertos",arq:"Edital de citacao - interessados incertos",grupo:"Editais",nome:"Edital de citação · interessados incertos",
+ titulo:"Edital de citação",sub:"Réus e interessados incertos ou desconhecidos",quem:"ordem",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1},
+  {k:"objeto",r:"Bem ou direito em discussão",t:"ta",lin:90,req:1,
+   ph:"Descrição do imóvel, com matrícula e confrontações, ou do bem ou direito em discussão",
+   d:"sai no quadro OBJETO DA AÇÃO"},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o edital precisa dizer"}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`${expPorOrdem(P)}e em cumprimento à decisão de ${expRef(d.mov)}, ficam citados os réus e interessados incertos ou desconhecidos, para, querendo, contestar a ação, nos termos dos arts. 256, I, e 259 do Código de Processo Civil (CPC). A ação tem por objeto o bem ou direito descrito abaixo.`.replace(/^e em/,"Em")});
+  B.push({t:"secao",texto:"Objeto da ação"},{t:"quadro",linhas:[["Descrição",d.objeto]]});
+  if(d.obs)B.push({t:"par",texto:expPonto(d.obs)});
+  B.push({t:"secao",texto:"Prazos"});
+  B.push({t:"par",texto:`O prazo deste edital é de ${d.prazo||"[X]"} dias, contados da publicação (art. 257, III, do CPC). Encerrado esse prazo, o prazo de 15 (quinze) dias para contestar começa a correr no dia útil seguinte (arts. 231, IV, e 335, III, do CPC).`});
+  B.push({t:"secao",texto:"Advertência"});
+  B.push({t:"par",texto:"Não havendo contestação, será decretada a revelia e nomeado curador especial (arts. 72, II, e 257, IV, do CPC). A petição inicial e os documentos podem ser consultados na Secretaria ou pelo Balcão Virtual indicado no cabeçalho."});
+  B.push({t:"secao",texto:"Publicação"});
+  B.push({t:"par",texto:"Este edital será publicado no sítio do Tribunal de Justiça do Estado de Goiás e na Plataforma de Editais do Conselho Nacional de Justiça, com certidão nos autos (art. 257, II, do CPC)."});
+  return B}},
+
+{id:"edital-incerto",arq:"Edital de citacao - local incerto",grupo:"Editais",nome:"Edital de citação · pessoa em local incerto",
+ titulo:"Edital de citação",sub:"Pessoa em local incerto ou não sabido",quem:"ordem",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1},
+  {k:"nome",r:"Nome de quem é citado",t:"in",req:1,meia:1},
+  {k:"cpf",r:"CPF ou CNPJ",t:"in",meia:1},
+  {k:"diligencias",r:"Diligências já tentadas",t:"ta",lin:64,
+   ph:"ex.: cartas devolvidas (movs. 20 e 34), mandado negativo (mov. 41) e consultas pelo Sisbajud e Infojud (mov. 48)",
+   d:"o edital só cabe esgotadas as tentativas; descrevê-las blinda a citação"},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"secao",texto:"Pessoa citada"},{t:"quadro",linhas:[["Nome",d.nome,1],["CPF/CNPJ n.",d.cpf]]});
+  B.push({t:"par",texto:`${expPorOrdem(P)}e em cumprimento à decisão de ${expRef(d.mov)}, fica citada a pessoa indicada acima, que se encontra em local incerto ou não sabido, para contestar a ação, nos termos do art. 256, II, do Código de Processo Civil (CPC).`.replace(/^e em/,"Em")});
+  if(d.diligencias)B.push({t:"par",texto:"A citação por edital se dá depois de esgotadas as tentativas de localização: "+expPonto(d.diligencias)});
+  if(d.obs)B.push({t:"par",texto:expPonto(d.obs)});
+  B.push({t:"secao",texto:"Prazos"});
+  B.push({t:"par",texto:`O prazo deste edital é de ${d.prazo||"[X]"} dias, contados da publicação (art. 257, III, do CPC). Encerrado esse prazo, o prazo de 15 (quinze) dias para contestar começa a correr no dia útil seguinte (arts. 231, IV, e 335, III, do CPC).`});
+  B.push({t:"secao",texto:"Advertência"});
+  B.push({t:"par",texto:"Não havendo contestação, será decretada a revelia e nomeado curador especial (arts. 72, II, e 257, IV, do CPC). A petição inicial e os documentos podem ser consultados na Secretaria ou pelo Balcão Virtual indicado no cabeçalho."});
+  B.push({t:"secao",texto:"Publicação"});
+  B.push({t:"par",texto:"Este edital será publicado no sítio do Tribunal de Justiça do Estado de Goiás e na Plataforma de Editais do Conselho Nacional de Justiça, com certidão nos autos (art. 257, II, do CPC)."});
+  return B}},
+
+{id:"penhora-imovel",arq:"Termo de penhora - imovel",grupo:"Penhora",nome:"Termo de penhora · imóvel",
+ titulo:"Termo de penhora",sub:"Imóvel, por termo nos autos",quem:"juiz",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou a penhora",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"movDoc",r:"Mov. da certidão da matrícula",t:"in",ph:"ex.: 34",req:1,meia:1},
+  {k:"descricao",r:"Descrição do imóvel, conforme a matrícula",t:"ta",lin:90,req:1,
+   ph:"Descrição do imóvel ou da fração ideal penhorada, como está na matrícula"},
+  {k:"matricula",r:"Matrícula n.",t:"in",req:1,meia:1},
+  {k:"cartorio",r:"Registro de Imóveis de",t:"in",ph:"ex.: Hidrolândia/GO",req:1,meia:1},
+  {k:"fracao",r:"Fração penhorada",t:"in",ph:"ex.: 50% do imóvel, ou a integralidade",meia:1},
+  {k:"avaliacao",r:"Avaliação",t:"in",ph:"ex.: R$ 180.000,00 (mov. 34)",meia:1,d:"opcional"},
+  {k:"onus",r:"Ônus e gravames na matrícula",t:"in",ph:"ex.: hipoteca em favor do Banco X (R.5)",d:"opcional"},
+  {k:"depNome",r:"Depositário",t:"in",req:1,meia:1},
+  {k:"depCpf",r:"CPF do depositário",t:"in",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, com fundamento no art. 845, § 1º, do Código de Processo Civil (CPC), à vista da certidão de matrícula de ${expRef(d.movDoc)}. Assim, fica penhorado, para garantia da execução, o imóvel descrito abaixo.`});
+  B.push({t:"secao",texto:"Bem penhorado"});
+  B.push({t:"quadro",linhas:[["Descrição",d.descricao],["Matrícula n.",d.matricula,1],
+    ["Cartório",d.cartorio?"Registro de Imóveis de "+d.cartorio:""],["Fração penhorada",d.fracao],
+    ["Avaliação",d.avaliacao],["Ônus",d.onus]]});
+  B.push({t:"secao",texto:"Depositário"});
+  B.push({t:"quadro",linhas:[["Nome",d.depNome,1],["CPF n.",d.depCpf]]});
+  B.push({t:"par",texto:"Conforme a decisão, o imóvel fica sob a guarda da pessoa depositária indicada acima, que responde pela sua conservação. Se infiel, responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC)."});
+  B.push({t:"secao",texto:"Intimações"});
+  B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC). Da mesma forma, fica a parte exequente intimada para providenciar a averbação da penhora na matrícula, mediante apresentação de cópia deste termo, independentemente de mandado judicial (art. 844 do CPC)."});
+  return B}},
+
+{id:"penhora-veiculo",arq:"Termo de penhora - veiculo",grupo:"Penhora",nome:"Termo de penhora · veículo",
+ titulo:"Termo de penhora",sub:"Veículo automotor, por termo nos autos",quem:"juiz",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou a penhora",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"movDoc",r:"Mov. do documento do veículo",t:"in",ph:"ex.: 34",req:1,meia:1},
+  {k:"marca",r:"Marca e modelo",t:"in",req:1,meia:1},
+  {k:"ano",r:"Ano fab./mod.",t:"in",ph:"ex.: 2018/2019",meia:1},
+  {k:"cor",r:"Cor",t:"in",meia:1},
+  {k:"placa",r:"Placa",t:"in",req:1,meia:1},
+  {k:"renavam",r:"Renavam",t:"in",meia:1},
+  {k:"chassi",r:"Chassi",t:"in",meia:1},
+  {k:"local",r:"Onde o veículo se encontra",t:"in",ph:"ex.: na residência da parte executada",d:"opcional",meia:1},
+  {k:"avaliacao",r:"Avaliação",t:"in",ph:"ex.: R$ 42.000,00 (mov. 34)",d:"opcional",meia:1},
+  {k:"gravames",r:"Restrições e gravames",t:"in",ph:"ex.: alienação fiduciária em favor do Banco X",d:"opcional"},
+  {k:"depNome",r:"Depositário",t:"in",req:1,meia:1},
+  {k:"depCpf",r:"CPF do depositário",t:"in",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, com fundamento no art. 845, § 1º, do Código de Processo Civil (CPC), à vista do documento de ${expRef(d.movDoc)}, que atesta a existência do veículo. Assim, fica penhorado, para garantia da execução, o veículo descrito abaixo.`});
+  B.push({t:"secao",texto:"Bem penhorado"});
+  B.push({t:"quadro",linhas:[["Marca/modelo",d.marca,1],["Ano fab./mod.",d.ano],["Cor",d.cor],
+    ["Placa",d.placa,1],["Renavam",d.renavam],["Chassi",d.chassi],["Localização",d.local],
+    ["Avaliação",d.avaliacao],["Gravames",d.gravames]]});
+  B.push({t:"secao",texto:"Depositário"});
+  B.push({t:"quadro",linhas:[["Nome",d.depNome,1],["CPF n.",d.depCpf]]});
+  B.push({t:"par",texto:"Conforme a decisão, o veículo fica sob a guarda da pessoa depositária indicada acima, que responde pela sua conservação. Se infiel, responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC)."});
+  B.push({t:"secao",texto:"Intimações"});
+  B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC). A restrição no Renajud, se determinada, é lançada pela Secretaria nos próprios autos."});
+  return B}},
+
+{id:"penhora-diversos",arq:"Termo de penhora - bens diversos",grupo:"Penhora",nome:"Termo de penhora · bens e direitos diversos",
+ titulo:"Termo de penhora",sub:"Bens e direitos diversos, por termo nos autos",quem:"juiz",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou a penhora",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"movDoc",r:"Mov. do documento que comprova o bem",t:"in",ph:"ex.: 34",meia:1},
+  {k:"descricao",r:"Descrição do bem ou direito",t:"ta",lin:90,req:1,
+   ph:"Características do bem ou direito penhorado e o documento que o comprova"},
+  {k:"local",r:"Onde o bem se encontra",t:"in",d:"opcional",meia:1},
+  {k:"avaliacao",r:"Avaliação",t:"in",ph:"ex.: R$ 12.000,00 (mov. 34)",d:"opcional",meia:1},
+  {k:"depNome",r:"Depositário",t:"in",req:1,meia:1},
+  {k:"depCpf",r:"CPF do depositário",t:"in",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, nos termos do art. 838 do Código de Processo Civil (CPC)${d.movDoc?", à vista do documento de "+expRef(d.movDoc):""}. Assim, fica penhorado, para garantia da execução, o bem ou direito descrito abaixo.`});
+  B.push({t:"secao",texto:"Bem penhorado"});
+  B.push({t:"quadro",linhas:[["Descrição",d.descricao],["Localização",d.local],["Avaliação",d.avaliacao]]});
+  B.push({t:"secao",texto:"Depositário"});
+  B.push({t:"quadro",linhas:[["Nome",d.depNome,1],["CPF n.",d.depCpf]]});
+  B.push({t:"par",texto:"Conforme a decisão, o bem fica sob a guarda da pessoa depositária indicada acima, que responde pela sua conservação. Se infiel, responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC)."});
+  B.push({t:"secao",texto:"Intimação"});
+  B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC)."});
+  return B}},
+
+{id:"adjudicacao",arq:"Auto de adjudicacao",grupo:"Expropriação",nome:"Auto de adjudicação",
+ titulo:"Auto de adjudicação",sub:"Art. 877 do Código de Processo Civil",quem:"adj",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que deferiu a adjudicação",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"adjNome",r:"Pessoa adjudicatária",t:"in",req:1,meia:1},
+  {k:"adjCpf",r:"CPF ou CNPJ",t:"in",meia:1},
+  {k:"adjQual",r:"Qualificação",t:"in",d:"opcional; sai junto do nome no quadro",
+   ph:"ex.: brasileiro, casado, inscrito na OAB/GO 00000"},
+  {k:"descricao",r:"Bem adjudicado",t:"ta",lin:90,req:1,
+   ph:"Descrição do bem, com matrícula e cartório, se imóvel"},
+  {k:"avaliacao",r:"Avaliação",t:"in",ph:"ex.: R$ 180.000,00 (mov. 34)",req:1,meia:1},
+  {k:"valor",r:"Valor da adjudicação",t:"in",ph:"ex.: R$ 180.000,00",req:1,meia:1},
+  {k:"deposito",r:"Diferença depositada",t:"in",d:"opcional; quando o valor supera o crédito (art. 876, § 4º, I)",
+   ph:"ex.: R$ 20.000,00 depositados em mov. 40"},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, que deferiu a adjudicação, fica lavrado o presente auto, nos termos do art. 877 do Código de Processo Civil (CPC). Assim, o bem descrito abaixo, penhorado e avaliado nestes autos, fica adjudicado à pessoa adjudicatária, pelo valor indicado.`});
+  B.push({t:"secao",texto:"Pessoa adjudicatária"});
+  B.push({t:"quadro",linhas:[["Nome",[d.adjNome,d.adjQual].filter(Boolean).join(", "),1],["CPF/CNPJ n.",d.adjCpf]]});
+  B.push({t:"secao",texto:"Bem adjudicado"});
+  B.push({t:"quadro",linhas:[["Descrição",d.descricao],["Avaliação",d.avaliacao],["Valor",d.valor,1],["Depósito",d.deposito]]});
+  if(d.obs)B.push({t:"par",texto:expPonto(d.obs)});
+  B.push({t:"secao",texto:"Providências"});
+  B.push({t:"par",texto:"A adjudicação se considera perfeita e acabada com a assinatura deste auto pelo juiz, pela pessoa adjudicatária e pelo servidor da escrivania (art. 877, § 1º, do CPC). Em seguida, serão expedidos a carta de adjudicação e o mandado de imissão na posse, se o bem for imóvel, ou a ordem de entrega, se o bem for móvel (art. 877, § 1º, I e II, do CPC)."});
+  B.push({t:"par",negrito:true,texto:"Este auto, assinado eletronicamente pelo juiz e pelo servidor, deve ser assinado pela pessoa adjudicatária, de forma manuscrita ou eletrônica, e juntado aos autos em 5 (cinco) dias, ficando ela intimada para tanto."});
+  return B},
+ assin(d,c,P){return [{t:"assin",pessoas:[{nome:d.adjNome||"",cargo:"Pessoa adjudicatária",manuscrita:true,obs:"Assinatura manuscrita ou eletrônica"},
+    {nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente"}]},
+   {t:"assin",pessoas:[{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]}]}},
+
+{id:"alvara-hibrido",arq:"Alvara hibrido",grupo:"Alvará",nome:"Alvará híbrido",
+ titulo:"Alvará híbrido",sub:"Ofício de transferência bancária, com validade de 90 dias",quem:"juiz",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que autorizou",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"arq",r:"Arq. da decisão",t:"in",ph:"ex.: 2",meia:1},
+  {k:"benNome",r:"Pessoa beneficiária",t:"in",req:1,meia:1},
+  {k:"benCpf",r:"CPF ou CNPJ",t:"in",meia:1},
+  {k:"advNome",r:"Advocacia autorizada",t:"in",ph:'nome e OAB/UF, ou deixe em branco se não se aplica',meia:1},
+  {k:"advProc",r:"Procuração",t:"in",ph:"ex.: mov. 1, arq. 5",meia:1},
+  {k:"oBanco",r:"Banco da conta judicial",t:"in",req:1,meia:1},
+  {k:"oAg",r:"Agência",t:"in",meia:1},
+  {k:"oConta",r:"Conta judicial",t:"in",ph:"operação/conta-DV",req:1,meia:1},
+  {k:"dBanco",r:"Banco de destino",t:"in",req:1,meia:1},
+  {k:"dAg",r:"Agência de destino",t:"in",meia:1},
+  {k:"dConta",r:"Conta de destino",t:"in",ph:"número-DV",req:1,meia:1},
+  {k:"dTipo",r:"Tipo da conta",t:"sel",op:["corrente","poupança","pagamento"],meia:1},
+  {k:"dTitular",r:"Titular da conta de destino",t:"in",req:1},
+  {k:"dTitCpf",r:"CPF ou CNPJ do titular",t:"in",meia:1},
+  {k:"quanto",r:"Valor a transferir",t:"sel",op:["Total da conta, com os acréscimos legais","Parcial"],req:1,meia:1},
+  {k:"valor",r:"Valor, se parcial",t:"in",ph:"ex.: R$ 12.345,67",meia:1},
+  {k:"ate",r:"Atualizado até",t:"in",ph:"ex.: 30/11/2026",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`Em cumprimento ao Provimento n. 35/2020 da Corregedoria-Geral da Justiça do Estado de Goiás e à decisão de ${expRef(d.mov,d.arq)}, este alvará, assinado eletronicamente por ${P.magNome||"[magistrado]"}, autoriza a instituição bancária indicada abaixo a transferir o valor depositado na conta judicial vinculada a este juízo para a conta de destino, conforme os dados a seguir.`});
+  B.push({t:"secao",texto:"Pessoa beneficiária"});
+  B.push({t:"quadro",linhas:[["Nome",d.benNome,1],["CPF/CNPJ n.",d.benCpf]]});
+  B.push({t:"secao",texto:"Advocacia autorizada"});
+  B.push({t:"quadro",linhas:[["Nome",d.advNome||"não se aplica",1],
+    ["Procuração",d.advNome?(expRef(d.advProc)||"")+(d.advProc?", ":"")+"com poderes para receber e dar quitação (art. 105 do Código de Processo Civil)":""]]});
+  B.push({t:"secao",texto:"Conta de origem (depósito judicial)"});
+  B.push({t:"quadro",linhas:[["Banco",d.oBanco],["Agência",d.oAg],["Conta judicial",d.oConta,1]]});
+  B.push({t:"secao",texto:"Conta de destino"});
+  B.push({t:"quadro",linhas:[["Banco",d.dBanco],["Agência",d.dAg],
+    ["Conta",d.dConta?d.dConta+(d.dTipo?" ("+d.dTipo+")":""):"",1],
+    ["Titular",[d.dTitular,d.dTitCpf?"CPF/CNPJ n. "+d.dTitCpf:""].filter(Boolean).join(", ")]]});
+  B.push({t:"secao",texto:"Valor a transferir"});
+  B.push({t:"par",negrito:true,texto:/^Parcial/.test(d.quanto||"")
+    ?`Parcial, no valor exato de ${d.valor||"[X]"}${d.ate?", atualizado até "+d.ate:""}.`
+    :"Total da conta, com os acréscimos legais."});
+  if(!d.ate&&!/^Parcial/.test(d.quanto||""))B.push({t:"par",texto:"O valor será atualizado desde o primeiro depósito até a data da transferência."});
+  B.push({t:"secao",texto:"Observação"});
+  B.push({t:"par",texto:"A instituição bancária deve reter os tributos incidentes sobre os valores levantados a título de honorários advocatícios de qualquer natureza, nos termos do Ofício Circular n. 377/2020 da Corregedoria-Geral da Justiça do Estado de Goiás."});
+  B.push({t:"par",texto:"Este alvará tem validade de 90 (noventa) dias, contados da assinatura."});
+  return B}},
+
+{id:"cert-generica",arq:"Certidao",grupo:"Certidões",nome:"Certidão genérica",
+ titulo:"Certidão",sub:"",quem:"servidor",
+ campos:[{k:"texto",r:"Texto da certidão",t:"ta",lin:120,req:1,
+   ph:"Certifico que ... (escreva só o que vem depois de \"Certifico que\")"}],
+ blocos(d,c,P){return [{t:"quadro",linhas:expQuadro(P)},
+   {t:"par",texto:"Certifico que "+expPonto(String(d.texto||"").replace(/^certifico que\s*/i,""))}]}},
+
+{id:"cert-narrativa",arq:"Certidao narrativa",grupo:"Certidões",nome:"Certidão narrativa",
+ titulo:"Certidão narrativa",sub:"",quem:"servidor",
+ campos:[
+  {k:"acao",r:"Ação",t:"in",ph:"ex.: Usucapião extraordinária",meia:1},
+  {k:"distribuicao",r:"Distribuição",t:"in",ph:"ex.: 14/03/2020",meia:1},
+  {k:"valorCausa",r:"Valor da causa",t:"in",ph:"ex.: R$ 50.000,00",meia:1},
+  {k:"historico",r:"Histórico processual",t:"ta",lin:140,req:1,
+   ph:"Um ato por linha, em ordem cronológica",d:"cada linha vira um parágrafo"},
+  {k:"situacao",r:"Situação atual",t:"in",req:1,ph:"ex.: aguarda o cumprimento da carta precatória de mov. 88"}],
+ blocos(d,c,P){const L=expQuadro(P);
+  L.splice(2,0,["Ação",d.acao],["Distribuição",d.distribuicao],["Valor da causa",d.valorCausa],["Magistrado",P.magNome]);
+  const B=[{t:"quadro",linhas:L},{t:"par",texto:"Certifico, a requerimento da parte interessada, que dos autos consta o seguinte:"}];
+  ofiLista(d.historico).forEach(x=>B.push({t:"par",texto:expPonto(x)}));
+  B.push({t:"rotulo",k:"Situação atual:",v:expPonto(d.situacao)});
+  return B}},
+
+{id:"cert-credito",arq:"Certidao de credito",grupo:"Certidões",nome:"Certidão de crédito",
+ titulo:"Certidão de crédito",sub:"",quem:"servidor",
+ campos:[
+  {k:"valor",r:"Valor do crédito",t:"in",ph:"ex.: R$ 12.345,67",req:1,meia:1},
+  {k:"movCalc",r:"Mov. do cálculo",t:"in",ph:"ex.: 72",req:1,meia:1},
+  {k:"ate",r:"Atualizado até",t:"in",ph:"ex.: 30/11/2026",meia:1},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:"Certifico que nestes autos há crédito em favor da parte exequente que ainda não foi satisfeito. Assim, para garantia do direito da parte credora, expeço a presente certidão, com os dados abaixo."});
+  B.push({t:"secao",texto:"Dados do crédito"});
+  B.push({t:"quadro",linhas:[["Valor",d.valor,1],["Cálculo",expRef(d.movCalc)],["Atualizado até",d.ate]]});
+  B.push({t:"par",texto:"O valor indicado corresponde ao último cálculo juntado aos autos e deve ser atualizado até a data do pagamento. Por isso, esta certidão deve ser apresentada acompanhada do cálculo indicado."});
+  if(d.obs)B.push({t:"par",texto:expPonto(d.obs)});
+  return B}},
+
+{id:"cert-828",arq:"Certidao de admissao da execucao",grupo:"Certidões",nome:"Certidão de admissão da execução · art. 828",
+ titulo:"Certidão",sub:"Admissão da execução, para averbação",quem:"servidor",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que admitiu a execução",t:"in",ph:"ex.: 4",req:1,meia:1},
+  {k:"valor",r:"Valor da causa ou da execução",t:"in",ph:"ex.: R$ 50.000,00",req:1,meia:1},
+  {k:"cpfAtivo",r:"CPF ou CNPJ do polo ativo",t:"in",meia:1},
+  {k:"cpfPassivo",r:"CPF ou CNPJ do polo passivo",t:"in",meia:1}],
+ blocos(d,c,P){const L=expQuadro(P);
+  if(d.cpfAtivo)L[2][1]=ofiLista(P.ativo).map((x,i)=>i?x:x+", CPF/CNPJ n. "+d.cpfAtivo);
+  if(d.cpfPassivo)L[3][1]=ofiLista(P.passivo).map((x,i)=>i?x:x+", CPF/CNPJ n. "+d.cpfPassivo);
+  const B=[{t:"quadro",linhas:L}];
+  B.push({t:"par",texto:`Nos termos do art. 828 do Código de Processo Civil (CPC), certifico que a execução foi admitida pelo juízo, conforme a decisão de ${expRef(d.mov)}, e que o valor da causa é de ${d.valor||"[X]"}. A certidão se destina à averbação no registro de imóveis, de veículos ou de outros bens sujeitos a penhora, arresto ou indisponibilidade.`});
+  B.push({t:"par",texto:"Fica a parte exequente ciente de que deve comunicar ao juízo as averbações efetivadas no prazo de 10 (dez) dias de sua concretização (art. 828, § 1º, do CPC)."});
+  return B}},
+
+{id:"cert-517",arq:"Certidao para protesto",grupo:"Certidões",nome:"Certidão do teor da decisão, para protesto · art. 517",
+ titulo:"Certidão",sub:"Teor da decisão, para protesto",quem:"servidor",
+ campos:[
+  {k:"exeqNome",r:"Exequente",t:"in",req:1,meia:1},
+  {k:"exeqCpf",r:"CPF ou CNPJ do exequente",t:"in",meia:1},
+  {k:"execNome",r:"Executado",t:"in",req:1,meia:1},
+  {k:"execCpf",r:"CPF ou CNPJ do executado",t:"in",meia:1},
+  {k:"mov",r:"Mov. da decisão",t:"in",ph:"ex.: 60",req:1,meia:1},
+  {k:"arq",r:"Arq. da decisão",t:"in",ph:"ex.: 2",meia:1},
+  {k:"transito",r:"Trânsito em julgado",t:"in",ph:'data, ou "não se aplica" em alimentos (art. 528, § 1º)',req:1,meia:1},
+  {k:"valor",r:"Valor da dívida",t:"in",ph:"ex.: R$ 12.345,67",req:1,meia:1},
+  {k:"movCalc",r:"Mov. do cálculo",t:"in",ph:"ex.: 72",meia:1},
+  {k:"ate",r:"Atualizado até",t:"in",ph:"ex.: 30/11/2026",meia:1},
+  {k:"decurso",r:"Fim do prazo para pagamento voluntário",t:"in",ph:"ex.: 28/11/2026",req:1,meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Procedimento",P.classe]]}];
+  B.push({t:"par",texto:"Nos termos do art. 517, § 2º, do Código de Processo Civil (CPC), certifico o teor da decisão proferida nestes autos, para fins de protesto, com os dados abaixo."});
+  B.push({t:"secao",texto:"Dados do título"});
+  B.push({t:"quadro",linhas:[
+    ["Exequente",[d.exeqNome,d.exeqCpf?"CPF/CNPJ n. "+d.exeqCpf:""].filter(Boolean).join(", ")],
+    ["Executado",[d.execNome,d.execCpf?"CPF/CNPJ n. "+d.execCpf:""].filter(Boolean).join(", "),1],
+    ["Decisão",expRef(d.mov,d.arq)],["Trânsito em julgado",d.transito],
+    ["Valor da dívida",[d.valor,d.movCalc?"conforme cálculo de "+expRef(d.movCalc):"",d.ate?"atualizado até "+d.ate:""].filter(Boolean).join(", "),1],
+    ["Decurso do prazo",d.decurso?d.decurso+" (fim do prazo para pagamento voluntário)":""]]});
+  B.push({t:"par",texto:"Esta certidão deve ser apresentada ao tabelionato de protesto acompanhada da decisão indicada acima."});
+  return B}},
+
+{id:"ofi-junta",arq:"Oficio - Junta Medica",grupo:"Ofícios",nome:"Ofício · Junta Médica, ação acidentária",
+ titulo:"Ofício",sub:"",quem:"ordem",numera:true,
+ campos:[
+  {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
+  {k:"mov",r:"Mov. da decisão que determinou a perícia",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"codigo",r:"Código de acesso aos autos",t:"in",ph:"ex.: 1A2B3C",meia:1},
+  {k:"quesitos",r:"Quesitos além dos do Anexo II",t:"ta",lin:64,ph:"opcional"}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},
+   {t:"quadro",linhas:[["Destinatário","Junta Médica Oficial do Tribunal de Justiça do Estado de Goiás",1]]}];
+  B.push({t:"par",texto:`${expPorOrdem(P)}encaminho a essa Junta Médica cópia da decisão de ${expRef(d.mov)}, que determinou a realização de perícia médica oficial nos autos indicados acima. A perícia tem por objeto verificar eventual incapacidade ou redução da capacidade laborativa da parte autora decorrente de acidente de trabalho ou doença ocupacional.`.replace(/^encaminho/,"Encaminho")});
+  B.push({t:"par",texto:"O laudo deve responder aos quesitos do Anexo II da Portaria Conjunta TJGO/PFGO n. 15/2024, sem prejuízo de outros quesitos indicados na decisão anexa."});
+  if(d.quesitos)B.push({t:"par",texto:"Acrescentam-se os seguintes quesitos: "+expPonto(d.quesitos)});
+  B.push({t:"par",texto:"Solicito que a data, o horário e o local da perícia sejam informados a este juízo com antecedência, para a intimação das partes (art. 474 do Código de Processo Civil). Concluído o exame, o laudo deve ser encaminhado a este juízo com referência ao número dos autos e deste ofício."});
+  if(d.codigo)B.push({t:"par",texto:"Os autos podem ser consultados no Projudi por meio do código de acesso "+d.codigo+"."});
+  return B}},
+
+{id:"ofi-generico",arq:"Oficio",grupo:"Ofícios",nome:"Ofício genérico, em HTML",
+ titulo:"Ofício",sub:"",quem:"ordem",numera:true,
+ campos:[
+  {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
+  {k:"mov",r:"Mov. do ato judicial",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"destino",r:"Destinatário",t:"in",ph:"ex.: Banco do Brasil S.A., Agência 1234",req:1},
+  {k:"providencia",r:"Providência",t:"ta",lin:110,req:1,
+   ph:"O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa"},
+  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"ex.: 10",meia:1},
+  {k:"resposta",r:"Para onde responder",t:"in",ph:"deixe em branco para usar o canal da serventia",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},
+   {t:"quadro",linhas:[["Destinatário",d.destino,1]]}];
+  B.push({t:"par",texto:`${expPorOrdem(P)}encaminho cópia do ato judicial de ${expRef(d.mov)}, proferido nos autos indicados acima, para cumprimento da providência abaixo.`.replace(/^encaminho/,"Encaminho")});
+  B.push({t:"secao",texto:"Providência"});
+  B.push({t:"par",texto:expPonto(d.providencia)});
+  const canal=d.resposta||c.email||"";
+  B.push({t:"par",texto:`Solicito que a comprovação do cumprimento, ou a informação sobre eventual impedimento, seja encaminhada${canal?" para "+canal:" a este juízo"} no prazo de ${d.prazo||"10"} (${ofiExtenso?ofiExtenso(+(d.prazo||10)):""}) dias, salvo prazo diverso fixado no ato judicial, com referência ao número dos autos e deste ofício.`.replace(/\(\)\s/,"")});
+  return B}}
+];
+
+function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
+// monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
+function expSpec(def,c,P,d,data){
+  const cab={comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato};
+  const B=def.blocos(d,c,P).slice();
+  B.push({t:"par",texto:expData(c,data||new Date())});
+  (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
+  const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
+  return {cab,titulo:tit,sub:def.sub||"",semData:true,numeroRef:def.titulo,autos:P.autos,
+    cidade:c.cidade,data:autoDataCurta(data||new Date()),blocos:B}}
+function expNomeArquivo(def,P,d){
+  const a=ofiAutosCurto(P.autos||"");
+  return [def.arq||def.titulo,d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}

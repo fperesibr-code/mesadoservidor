@@ -131,7 +131,7 @@ function docPdf(o,D){
       const h=ls.reduce((a,l)=>a+l.length*4.6+1,0)+4.4;cabe(Math.min(h,40));
       cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true,1.2);
       let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
-      y+=h+7*K;cor(25)},
+      y+=h+5*K;cor(25)},
     secao(b){cabe(24);cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=5;cor(25)},
     dest(b){cabe(14);B.secao({texto:"Destinatário"});ofiQuebra(b.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
       if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4*K},
@@ -149,13 +149,13 @@ function docPdf(o,D){
       txt(b.texto,L,top+11,"b",12.5);cor(95);txt(b.obs||"",L+2+ofiLarg(b.texto,"b",12.5),top+11,"n",9);
       if(temR){cor(95);txt(b.dir[0],xR,top+5.4,"b",7.5);cor(20);txt(b.dir[1],xR,top+11,"n",10)}
       cor(25);y=top+h+7*K},
-    assin(b){y+=8*K;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
+    assin(b){y+=6*K;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
       cabe(b.pessoas.some(p=>p.manuscrita)?26:18);let yy=y;
       par2.forEach((p,j)=>{const cx=par2.length===2?L+col*j+col/2:CX;let ly=yy;
         if(p.manuscrita){ly+=9;cor(25);linha(cx-30,ly-4.2,cx+30,ly-4.2,.25)}
         cor(25);txt(p.nome,cx,ly,"b",11,"c");ly+=4.8;txt(p.cargo,cx,ly,"n",10,"c");ly+=4.4;
         cor(95);txt(p.obs||(p.manuscrita?"Assinatura manuscrita ou eletrônica":"Assinado eletronicamente"),cx,ly,"i",8.5,"c")});
-      y=yy+(par2.some(p=>p.manuscrita)?9:0)+16}cor(25)},
+      y=yy+(par2.some(p=>p.manuscrita)?9:0)+14}cor(25)},
     espaco(b){y+=b.mm},
     quebra(){pagina();cor(25)},                 // nova página (folha de pagamento, anexo)
     titulo2(b){cabe(20);txt(b.texto,CX,y,"b",13,"c");y+=5;if(b.sub){cor(95);ofiQuebra(b.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}y+=4}};
@@ -234,55 +234,57 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}
 
 /* ---------- o mesmo documento em HTML, para colar no editor do Projudi ---------- */
-// Segue o modelo do Projudi: Arial em span, tamanho em px, tabela sem borda,
-// duas linhas horizontais emoldurando o quadro e o título, parágrafos com recuo de 70px.
-const OFI_HF=14;
+// Segue os modelos do Projudi: Verdana em span, tamanho em px, line-height 1, tabela sem borda,
+// duas linhas horizontais emoldurando o título, parágrafos com recuo de 70px.
+const OFI_HFONTE="Verdana",OFI_HF=12,OFI_HFUNDO="#f4f4f4";
 function ofiHesc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function ofiHsp(s,{sz=OFI_HF,b=false,i=false}={}){let x=ofiHesc(s);if(b)x="<strong>"+x+"</strong>";if(i)x="<em>"+x+"</em>";
-  return `<span style="font-family:Arial"><span style="font-size:${sz}px"><span style="color:#000000">${x}</span></span></span>`}
-function ofiHpar(s,{al="justify",b=false,sz=OFI_HF,ind=true}={}){
-  return `<p style="line-height:30px; text-align:${al}${ind&&al==="justify"?"; text-indent:70px":""}">${ofiHsp(s,{b,sz})}</p>`}
+function ofiHsp(s,{sz=OFI_HF,b=false,i=false,bruto=false}={}){let x=bruto?s:ofiHesc(s);if(b)x="<strong>"+x+"</strong>";if(i)x="<em>"+x+"</em>";
+  return `<span style="color:#000000"><span style="font-size:${sz}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span></span>`}
+function ofiHpar(s,{al="justify",b=false,sz=OFI_HF,ind=true,bruto=false}={}){
+  return `<p style="line-height:1; text-align:${al}${ind&&al==="justify"?"; text-indent:70px":""}">${ofiHsp(s,{b,sz,bruto})}</p>`}
+// títulos saem espaçados, como nos modelos: "T E R M O  D E  P E N H O R A"
+function ofiHtit(s){return String(s).toUpperCase().split(/\s+/).map(w=>w.split("").join(" ")).join("&nbsp; &nbsp;")}
 function ofiHcab(c){
   if(!c)return"";
-  const img=OFI_D.png?`<img src="data:image/png;base64,${OFI_D.png}" style="height:52px" />`:"&nbsp;";
-  const n=[`<strong>PODER JUDICIÁRIO</strong>`,`<strong>TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS</strong>`,
-    ofiHesc([c.comarca,c.vara].filter(Boolean).join(" - "))].join("<br />");
+  const L=[];
+  if(OFI_D.png)L.push(`<span style="font-size:14px"><img src="data:image/png;base64,${OFI_D.png}" style="height:52px" /></span>`);
+  L.push(`<span style="font-size:14px"><strong>PODER JUDICIÁRIO</strong><br /><strong>TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS</strong>`+
+    ([c.comarca,c.vara].filter(Boolean).length?`<br />${ofiHesc([c.comarca,c.vara].filter(Boolean).join(" - "))}`:"")+`</span>`);
   const e=[c.end,c.contato].filter(Boolean).map(ofiHesc).join("<br />");
-  return `<table align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:auto"><tbody><tr>`+
-    `<td style="vertical-align:middle">${img}</td><td style="width:16px">&nbsp;</td>`+
-    `<td style="vertical-align:middle"><span style="color:#000000"><span style="font-size:14px"><span style="font-family:Arial">${n}</span></span>`+
-    (e?`<br /><span style="font-size:11px"><span style="font-family:Arial">${e}</span></span>`:"")+`</span></td></tr></tbody></table>`}
+  if(e)L.push(`<span style="font-size:10px"><em>${e}</em></span>`);
+  return `<p style="line-height:1; text-align:center"><span style="font-family:${OFI_HFONTE}"><span style="color:#000000">${L.join("<br />")}</span></span></p>`}
 function ofiHtab(linhas){
+  const F=`background-color:${OFI_HFUNDO}; line-height:1; vertical-align:top`;
   const rows=linhas.filter(r=>[].concat(r[1]).some(v=>v)).map(r=>{
-    const v=[].concat(r[1]).filter(Boolean).map(x=>ofiHsp(x,{sz:12,b:!!r[2]})).join("<br />");
-    return `<tr><td style="vertical-align:top; width:150px">${ofiHsp(String(r[0]).toUpperCase(),{sz:12,b:true})}</td><td style="vertical-align:top">${v}</td></tr>`});
-  return `<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>${rows.join("")}</tbody></table>`}
+    const v=[].concat(r[1]).filter(Boolean).map(x=>ofiHsp(x,{b:!!r[2]})).join("<br />");
+    return `<tr><td style="${F}; white-space:nowrap; width:150px">${ofiHsp(String(r[0]).toUpperCase(),{b:true})}</td><td style="${F}">${v}</td></tr>`});
+  return `<table border="0" cellpadding="4" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>${rows.join("")}</tbody></table>`}
 function ofiHassin(P){
-  const um=p=>`<p style="text-align:center"><span style="color:#000000"><span style="font-size:16px"><span style="font-family:Arial"><strong>${ofiHesc(p.nome)}</strong></span></span>`+
-    `<br /><span style="font-size:14px"><span style="font-family:Arial">${ofiHesc(p.cargo||"")}</span></span>`+
-    `<br /><span style="font-size:10px"><span style="font-family:Arial">(datado e assinado eletronicamente)</span></span></span></p>`;
-  if(P.length===2)return `<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr>`+
-    P.map(p=>`<td style="width:50%">${um(p)}</td>`).join("")+`</tr></tbody></table>`;
-  return P.map(um).join("\n")}
+  const um=p=>(p.manuscrita?ofiHsp("_______________________________________",{})+"<br />":"")+
+    ofiHsp(p.nome,{b:true})+"<br />"+ofiHsp(p.cargo||"")+"<br />"+ofiHsp(p.obs||"Assinado eletronicamente",{i:true});
+  if(P.length===2)return `<table align="center" border="0" cellpadding="2" cellspacing="1" style="width:520px"><tbody><tr>`+
+    P.map(p=>`<td style="line-height:1; text-align:center; vertical-align:bottom">${um(p)}</td>`).join("")+`</tr></tbody></table>`;
+  return P.map(p=>`<p style="line-height:1; text-align:center">${um(p)}</p>`).join("\n")}
+const OFI_HD100=`<p style="line-height:1; text-align:center"><span style="color:#000000"><span style="font-size:10px"><span style="font-family:${OFI_HFONTE}">É um dever de todos, sem exceção, proteger crianças e adolescentes contra a violência infantil.<br /><em>Canal de comunicação para proteção de crianças e adolescentes - Disque 100<br />(Art. 2º, Recomendação CNJ nº 111/2021)</em></span></span></span></p>`;
 function docHtml(o){
   const H=[],B=(o.blocos||[]).slice();const c=ofiHcab(o.cab);if(c)H.push(c);
   H.push(`<hr />`);
-  if(B[0]&&B[0].t==="quadro")H.push(ofiHtab(B.shift().linhas));   // o quadro do processo fica acima do título
-  H.push(`<p style="text-align:center">${ofiHsp(o.titulo,{sz:16,b:true})}</p>`);
-  if(o.sub)H.push(`<p style="text-align:center">${ofiHsp(o.sub,{sz:11,i:true})}</p>`);
+  H.push(`<p style="line-height:1; text-align:center">${ofiHsp(ofiHtit(o.titulo),{sz:14,b:true,bruto:true})}`+
+    (o.sub?`<br />${ofiHsp("("+String(o.sub).replace(/^\(|\)$/g,"")+")",{sz:10,i:true})}`:"")+`</p>`);
   H.push(`<hr />`);
   B.forEach(b=>{
     switch(b.t){
-      case"quadro":H.push(ofiHtab(b.linhas),`<p>&nbsp;</p>`);break;
-      case"secao":H.push(ofiHpar(b.texto.toUpperCase(),{al:"left",b:true}));break;
-      case"titulo2":H.push(`<p style="text-align:center">${ofiHsp(b.texto,{sz:16,b:true})}</p>`);
-        if(b.sub)H.push(`<p style="text-align:center">${ofiHsp(b.sub,{sz:11,i:true})}</p>`);break;
+      case"quadro":H.push(ofiHtab(b.linhas));break;
+      case"secao":H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.texto.toUpperCase(),{b:true})}</p>`);break;
+      case"titulo2":H.push(`<p style="line-height:1; text-align:center">${ofiHsp(ofiHtit(b.texto),{sz:14,b:true,bruto:true})}`+
+        (b.sub?`<br />${ofiHsp("("+String(b.sub).replace(/^\(|\)$/g,"")+")",{sz:10,i:true})}`:"")+`</p>`);break;
       case"par":H.push(ofiHpar(b.texto,{b:!!b.negrito}));break;
-      case"destaque":if(b.rotulo)H.push(ofiHpar(b.rotulo.toUpperCase(),{al:"left",b:true}));H.push(ofiHpar(b.texto));break;
-      case"rotulo":H.push(`<p style="line-height:30px; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
-      case"dest":H.push(ofiHpar("DESTINATÁRIO",{al:"left",b:true}),ofiHpar(b.nome,{al:"left",b:true}));
-        [].concat(b.linhas||[]).filter(Boolean).forEach(l=>H.push(ofiHpar(l,{al:"left"})));break;
+      case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
+      case"rotulo":H.push(`<p style="line-height:1; text-align:justify; text-indent:70px">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
+      case"dest":H.push(ofiHtab([["Destinatário",[b.nome,b.envio].filter(Boolean)]]));break;
       case"espaco":H.push(`<p>&nbsp;</p>`);break;
       case"quebra":H.push(`<p style="page-break-after:always">&nbsp;</p>`);break;
-      case"assin":H.push(`<p>&nbsp;</p>`,ofiHassin(b.pessoas||[]));break}});
+      case"prazo":H.push(ofiHtab([["Prazo para resposta",[b.texto,b.obs].filter(Boolean).join(", "),1],["Resposta para",b.dir&&b.dir[1]]]));break;
+      case"assin":H.push(ofiHassin(b.pessoas||[]));break}});
+  H.push(OFI_HD100);
   return H.join("\n")+"\n"}
