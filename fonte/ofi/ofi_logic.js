@@ -42,7 +42,10 @@ function ofiPolo(L,rot){
   // 2) cabeçalho: rótulo e primeira parte na mesma linha, demais nas linhas de baixo
   i=L.findIndex(l=>new RegExp("^"+rot+"\\s+\\S").test(l));
   if(i>=0){const o=[L[i].slice(rot.length).trim()];
-    for(let j=i+1;j<L.length;j++){const l=L[j];if(!l)continue;if(/^(POLO |D ?E ?C ?I ?S ?Ã ?O|DESPACHO|S ?E ?N ?T ?E ?N ?Ç ?A|COM FORÇA|AUTOS|SERVENTIA|PROCEDIMENTO|CLASSE)/i.test(l)||l.length>90)break;o.push(l)}
+    for(let j=i+1;j<L.length;j++){const l=L[j];if(!l)continue;if(/^(POLO |D ?E ?C ?I ?S ?Ã ?O|DESPACHO|S ?E ?N ?T ?E ?N ?Ç ?A|COM FORÇA|AUTOS|SERVENTIA|PROCEDIMENTO|CLASSE)/i.test(l)||l.length>90)break;
+      // "226, DETERMINO:" e rodape nao sao nome de parte
+      if(/^[\d(]/.test(l)||/[:;]/.test(l))break;
+      o.push(l)}
     return o.filter(Boolean)}
   return[]}
 function ofiExtrai(texto){
