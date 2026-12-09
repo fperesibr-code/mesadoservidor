@@ -232,3 +232,35 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
     {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
     {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}
+
+/* ---------- o mesmo documento em HTML, para colar no editor do Projudi ---------- */
+// Só formatação que o editor reproduz pelos botões da barra: negrito, itálico, alinhamento,
+// recuo de primeira linha e tabela sem borda. Duas linhas horizontais, emoldurando o título.
+function ofiHesc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function ofiHpar(t,ind){return `<p style="text-align: justify;${ind===false?"":" text-indent: 2cm;"}">${ofiHesc(t)}</p>`}
+function ofiHtab(linhas){
+  const rows=linhas.filter(r=>[].concat(r[1]).some(v=>v)).map(r=>{
+    const v=[].concat(r[1]).filter(Boolean).map(ofiHesc).join("<br />");
+    return `<tr><td valign="top" width="25%"><b>${ofiHesc(r[0])}</b></td><td valign="top">${r[2]?"<b>"+v+"</b>":v}</td></tr>`});
+  return `<table border="0" cellpadding="3" cellspacing="0" width="100%">${rows.join("")}</table>`}
+function docHtml(o){
+  const H=[`<hr />`,`<p style="text-align: center;"><b>${ofiHesc(o.titulo)}</b></p>`];
+  if(o.sub)H.push(`<p style="text-align: center;"><i>${ofiHesc(o.sub)}</i></p>`);
+  H.push(`<hr />`);
+  (o.blocos||[]).forEach(b=>{
+    switch(b.t){
+      case"quadro":H.push(ofiHtab(b.linhas),`<p>&nbsp;</p>`);break;
+      case"secao":H.push(`<p><b>${ofiHesc(b.texto.toUpperCase())}</b></p>`);break;
+      case"titulo2":H.push(`<p style="text-align: center;"><b>${ofiHesc(b.texto)}</b></p>`);
+        if(b.sub)H.push(`<p style="text-align: center;"><i>${ofiHesc(b.sub)}</i></p>`);break;
+      case"par":H.push(b.negrito?`<p style="text-align: justify; text-indent: 2cm;"><b>${ofiHesc(b.texto)}</b></p>`:ofiHpar(b.texto));break;
+      case"destaque":if(b.rotulo)H.push(`<p><b>${ofiHesc(b.rotulo.toUpperCase())}</b></p>`);H.push(ofiHpar(b.texto));break;
+      case"rotulo":H.push(`<p style="text-align: justify;"><b>${ofiHesc(b.k)}</b> ${ofiHesc(b.v)}</p>`);break;
+      case"dest":H.push(`<p><b>${ofiHesc(b.nome)}</b></p>`);[].concat(b.linhas||[]).filter(Boolean).forEach(l=>H.push(ofiHpar(l,false)));break;
+      case"espaco":H.push(`<p>&nbsp;</p>`);break;
+      case"quebra":H.push(`<p style="page-break-after: always;">&nbsp;</p>`);break;
+      case"assin":{const P=b.pessoas||[];H.push(`<p>&nbsp;</p>`);
+        // duas assinaturas vão lado a lado, em tabela de duas colunas sem borda
+        if(P.length===2)H.push(`<table border="0" cellpadding="0" cellspacing="0" width="100%"><tr>${P.map(p=>`<td align="center" width="50%"><b>${ofiHesc(p.nome)}</b><br />${ofiHesc(p.cargo)}</td>`).join("")}</tr></table>`);
+        else P.forEach(p=>H.push(`<p style="text-align: center;"><b>${ofiHesc(p.nome)}</b><br />${ofiHesc(p.cargo)}</p>`));break}}});
+  return H.join("\n")+"\n"}

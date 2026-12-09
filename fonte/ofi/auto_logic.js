@@ -132,13 +132,13 @@ function autoSemPerito(a){return !a.perito||!String(a.perito.nome||"").trim()}
 function autoAssin(p,a){
   const L=[{nome:p.magNome,cargo:p.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}];
   if(!autoSemPerito(a))L.push({nome:a.perito.nome,cargo:a.perito.cargo||"Perito",obs:"Assinado eletronicamente"});
-  L.push({nome:a.quem.nome,cargo:a.quem.cargo,obs:"Assinado eletronicamente"});
   return {t:"assin",pessoas:L}}
+function autoQuem(a){const q=a.quem||{};return [q.nome,q.cargo].filter(Boolean).join(", ")}
 function autoSpecAuto(cab,c,p,a,d,dc){
   const vara=String(c.vara||"").split(" - ")[0].trim()||"Secretaria";
   const local=`na Secretaria da ${vara}${c.comarca?" da "+c.comarca:""}`,B=[];
   B.push({t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)],["IMÓVEL",a.imovel]]});
-  B.push({t:"par",texto:`${autoAbertura(d)}, ${local}, em cumprimento à decisão de mov. ${autoMov(p.mov)} e nos termos do art. 597, §§ 1º, 3º e 4º, do Código de Processo Civil (CPC), lavra-se o auto de divisão do imóvel acima.${a.base?" "+a.base.trim().replace(/\.?$/,"."):""}`});
+  B.push({t:"par",texto:`${autoAbertura(d)}, ${local}, ${autoQuem(a)?autoQuem(a)+", ":""}em cumprimento à decisão de mov. ${autoMov(p.mov)} e nos termos do art. 597, §§ 1º, 3º e 4º, do Código de Processo Civil (CPC), lavra o auto de divisão do imóvel acima.${a.base?" "+a.base.trim().replace(/\.?$/,"."):""}`});
   B.push({t:"secao",texto:"I. Confinações e extensão do imóvel"});
   B.push({t:"par",texto:`O imóvel tem ${a.areaTotal} ha${a.matricula?" e é descrito na matrícula "+a.matricula:" e é descrito no título"} pelas seguintes divisas: "${String(a.divisas).trim().replace(/^"|"$/g,"")}"${a.divisasRef?" ("+a.divisasRef.trim()+")":""}.`});
   B.push({t:"secao",texto:"II. Classificação e avaliação das terras"});
@@ -151,7 +151,7 @@ function autoSpecAuto(cab,c,p,a,d,dc){
   autoDivisaBlocos(a).forEach(x=>B.push(x));
   const anexos=String(a.anexos||"").trim();
   B.push({t:"par",texto:`Acompanham este auto ${a.folhas.length===1?"a folha de pagamento do quinhão":a.folhas.length+" folhas de pagamento, uma para cada quinhão"}${anexos?", e integram-no "+anexos.replace(/\.$/,""):""}.`+
-    (autoSemPerito(a)?` Como não houve perito nomeado, em razão da dispensa da prova pericial${autoMov(a.dispensaMov)?" (mov. "+autoMov(a.dispensaMov)+")":""}, o auto vai assinado pelo juiz e por quem o lavrou.`:"")});
+    (autoSemPerito(a)?` Como não houve perito nomeado, em razão da dispensa da prova pericial${autoMov(a.dispensaMov)?" (mov. "+autoMov(a.dispensaMov)+")":""}, o auto vai assinado pelo juiz.`:"")});
   B.push(autoAssin(p,a));
   return {cab,titulo:"AUTO DE DIVISÃO",sub:"Art. 597 do Código de Processo Civil",semData:true,
     numeroRef:"Auto de divisão",autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}
@@ -172,6 +172,7 @@ function autoSpecFolha(cab,c,p,a,f,k,dc){
   String(f.linhas||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).forEach((x,i)=>B.push({t:"destaque",rotulo:i?"":"Linhas divisórias",texto:x}));
   B.push({t:"rotulo",k:"Benfeitorias e culturas:",v:(String(f.benf||"").trim()||"nenhuma foi indicada nos autos.").replace(/\.?$/,"."),sz:10});
   B.push({t:"rotulo",k:"Servidões instituídas:",v:(String(f.serv||"").trim()||"nenhuma.").replace(/\.?$/,"."),sz:10});
+  if(autoQuem(a))B.push({t:"rotulo",k:"Lavrada por:",v:autoQuem(a)+".",sz:10});
   B.push(autoAssin(p,a));
   return {cab,titulo:"FOLHA DE PAGAMENTO Nº "+k,sub:[f.rotulo,`integra o auto de divisão lavrado em ${dc} nos autos acima`].filter(Boolean).join(" · "),
     semData:true,numeroRef:"Folha de pagamento nº "+k,autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}

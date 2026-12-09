@@ -166,7 +166,7 @@ function folhaHtml(f,i){
   ${campo("benf","Benfeitorias e culturas <span class=\"ex-src\">do quinhoeiro e as indenizadas</span>","em branco: nenhuma foi indicada nos autos")}
   ${campo("serv","Servidões instituídas","em branco: nenhuma")}
   <div class="ex-fn"><div class="small">Sai em PDF próprio, para seguir sozinha ao registro deste quinhão.</div>
-    <button type="button" class="btn ghost" data-fver="${f.id}">Ver prévia</button><button type="button" class="btn" data-fdl="${f.id}">Baixar esta folha</button></div>
+    <button type="button" class="btn ghost" data-fver="${f.id}">Ver prévia</button><button type="button" class="btn ghost" data-fhtml="${f.id}">Copiar para o Projudi</button><button type="button" class="btn" data-fdl="${f.id}">Baixar esta folha</button></div>
   </div></article>`}
 function folhasDesenha(){$("ex_a_folhas").innerHTML=A.folhas.map(folhaHtml).join("");
   const sel=$("ex_a_memofolha"),v=sel.value;sel.innerHTML=A.folhas.map((f,i)=>`<option value="${f.id}">folha nº ${i+1}${f.rotulo?" · "+esc(f.rotulo):""}</option>`).join("");if(v)sel.value=v}
@@ -180,9 +180,9 @@ $("ex_a_folhas").addEventListener("input",e=>{const el=e.target;if(!el.dataset.f
 $("ex_a_folhas").addEventListener("click",e=>{
   const rm=e.target.closest("[data-frm]");
   if(rm){A.folhas=A.folhas.filter(f=>f.id!==+rm.dataset.frm);folhasDesenha();autoMarca();return}
-  const b=e.target.closest("[data-fdl],[data-fver]");if(!b)return;
-  const id=+(b.dataset.fdl||b.dataset.fver),i=A.folhas.findIndex(f=>f.id===id);
-  if(i>=0)autoGera(b.dataset.fver?"ver":"baixar",i+1)});
+  const b=e.target.closest("[data-fdl],[data-fver],[data-fhtml]");if(!b)return;
+  const id=+(b.dataset.fdl||b.dataset.fver||b.dataset.fhtml),i=A.folhas.findIndex(f=>f.id===id);
+  if(i>=0)autoGera(b.dataset.fhtml?"html":b.dataset.fver?"ver":"baixar",i+1,b)});
 $("ex_a_addf").addEventListener("click",()=>{A.folhas.push(novaFolha());folhasDesenha();autoMarca();$("ex_frotulo"+A.folhas[A.folhas.length-1].id).focus()});
 // memorial
 $("ex_a_ler").addEventListener("click",()=>{if(!A)return;const t=$("ex_a_memo").value,box=$("ex_a_memores");
@@ -222,14 +222,28 @@ function autoFaltam(){const f=[];
   if(A.perm==="perito"&&!A.peritoNome.trim())f.push("nome do perito (ou marque a perícia como dispensada)");
   return f}
 function autoMarca(){if(!A)return;const m=$("ex_a_miss");if(!m.hidden&&!autoFaltam().length)m.hidden=true}
+// copia o HTML com os dois sabores: text/html para colar no editor, text/plain para colar no código-fonte
+function autoCopia(h,nome,bt){
+  const aviso=ok=>{if(!bt)return;const t0=bt.textContent;bt.textContent=ok?"Copiado":"Baixando o HTML";setTimeout(()=>{bt.textContent=t0},2200)};
+  const baixa=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([h],{type:"text/html;charset=utf-8"}));
+    l.download=String(nome||"documento").replace(/\.pdf$/i,"")+".html";document.body.appendChild(l);l.click();l.remove();aviso(false)};
+  try{if(navigator.clipboard&&window.ClipboardItem){
+      navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([h],{type:"text/plain"})})])
+        .then(()=>aviso(true),()=>autoCopiaTxt(h,aviso,baixa));return}}catch(e){}
+  autoCopiaTxt(h,aviso,baixa)}
+function autoCopiaTxt(h,aviso,baixa){
+  const ta=document.createElement("textarea");ta.value=h;ta.style.position="fixed";ta.style.top="-2000px";document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  ta.remove();ok?aviso(true):baixa()}
 // idx 0: o auto. idx 1..n: a folha de pagamento daquele quinhão (art. 597, § 1º, do CPC).
-function autoGera(acao,idx){const m=$("ex_a_miss"),f=autoFaltam();
+function autoGera(acao,idx,bt){const m=$("ex_a_miss"),f=autoFaltam();
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;m.scrollIntoView({behavior:"smooth",block:"center"});return}
   m.hidden=true;const dd=String(A.data||"").split("-"),data=dd.length===3?new Date(+dd[0],+dd[1]-1,+dd[2]):new Date();
   const dados={data,imovel:A.imovel,matricula:A.matricula,areaTotal:A.areaTotal,divisas:A.divisas,divisasRef:A.divisasRef,classif:A.classif,base:A.base,obs:A.obs,anexos:A.anexos,arquivo:A.arquivo,
     divisa:A.memo&&A.grupo>=0?{memo:A.memo,grupo:A.grupo}:{texto:A.divman},perito:A.perm==="perito"?{nome:A.peritoNome,cargo:A.peritoCargo}:null,dispensaMov:A.dispMov,
     quem:{nome:cfg.nome,cargo:cfg.cargo},folhas:A.folhas};
   let doc;try{doc=autoDocs(cfg,{...P,magCargo:$("ex_p_magCargo").value},dados)[idx||0]}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  if(acao==="html"){autoCopia(docHtml(doc.spec),doc.nome,bt);return}
   let u;try{u=docPdfAjustado(doc.spec)}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
   const nome=(doc.nome||"Auto de divisao.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
   if(DL){DL.save({filename:nome,data:u}).catch(()=>{});return}
@@ -237,5 +251,6 @@ function autoGera(acao,idx){const m=$("ex_a_miss"),f=autoFaltam();
   if(acao==="ver"){const w=window.open(url,"_blank");if(!w){m.hidden=false;m.innerHTML=`O navegador bloqueou a nova aba. <a href="${url}" target="_blank" rel="noopener">Abrir a prévia</a>.`}}
   else{const l=document.createElement("a");l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove()}
   setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$("ex_a_html").addEventListener("click",e=>autoGera("html",0,e.currentTarget));
 $("ex_a_ver").addEventListener("click",()=>autoGera("ver",0));$("ex_a_baixar").addEventListener("click",()=>autoGera("baixar",0));
 })();
