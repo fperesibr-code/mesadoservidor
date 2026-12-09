@@ -184,7 +184,7 @@ $("ex_a_ler").addEventListener("click",()=>{if(!A)return;const t=$("ex_a_memo").
   if(!t.trim()){box.hidden=false;box.innerHTML='<span class="ex-av">Cole o texto do memorial na caixa acima.</span>';return}
   const r=autoMemorial(t);A.memo=r.vertices.length?r:null;
   if(!A.memo){box.hidden=false;box.innerHTML=`<span class="ex-av">${esc(r.avisos.join(" "))}</span>`;$("ex_a_memouso").hidden=true;A.grupo=-1;$("ex_a_divmanbox").hidden=false;autoMarca();return}
-  const ok=r.avisos.length?"":` · perímetro e área conferidos pelas coordenadas`;
+  const ok=r.avisos.length?"":(r.perimetro&&r.area?` · perímetro e área conferidos pelas coordenadas`:` · sem o cabeçalho do memorial, não dá para conferir o perímetro e a área declarados`);
   box.hidden=false;box.innerHTML=`<b>${esc(autoNome(r.imovel)||"Memorial lido")}</b>: ${r.vertices.length} vértices, ${r.segs.length} segmentos${r.areaTxt?", "+esc(r.areaTxt)+" ha":""}${r.perimetroTxt?", perímetro de "+esc(r.perimetroTxt)+" m":""}${ok}.
     <ul>${r.grupos.map(g=>`<li>${esc(g.de)} a ${esc(g.ate)}: ${esc(g.conf)} (${g.n} ${g.n===1?"segmento":"segmentos"}${r.completo?", "+autoNum(g.total,2)+" m":""})</li>`).join("")}</ul>
     ${r.avisos.map(a=>`<div class="ex-av">${esc(a)}</div>`).join("")}`;
