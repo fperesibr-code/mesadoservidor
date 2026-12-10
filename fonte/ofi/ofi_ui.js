@@ -158,7 +158,7 @@ $("ex_ler").addEventListener("click",()=>{
   const r=ofiExtrai(t);
   P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -183,6 +183,8 @@ $("ex_tipo").addEventListener("change",()=>{
   $("ex_ofi").hidden=au||!!CAT;$("ex_auto").hidden=!au;$("ex_cat").hidden=!CAT;
   $("ex_como_auto").hidden=!au;$("ex_como_ofi").hidden=au||!!CAT;$("ex_como_cat").hidden=!CAT;
   $("ex_p_magrot").textContent=(au||(CAT&&CAT.quem!=="ordem"))?"Magistrado(a)":"Por ordem";
+  // mov. da decisão só no ofício e no auto: nos documentos do catálogo, cada um pede o mov. que cita
+  $("ex_p_movbox").hidden=!!CAT;
   if(au&&P&&!A)autoInicia();
   if(CAT&&P)catDesenha();
   if(!au&&!CAT&&P&&!CARDS.length){CARDS=[novoCard()];desenha()}});
