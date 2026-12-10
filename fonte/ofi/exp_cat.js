@@ -550,6 +550,8 @@ EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatór
   desc(d){const M=aoMarcados(d);if(!M.length)return"";
     if(M.length===1){const {a,v}=M[0];return (a.dsx||aoQuem(v.parte||a.p)+" "+a.ds).slice(0,80)}
     let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
+// no menu, o ato de escolher na lista vem primeiro; custas e texto livre logo depois
+{const i=EXP_DOCS.findIndex(x=>x.id==="ato-ordinatorio"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");if(i>j&&j>=0)EXP_DOCS.splice(j,0,EXP_DOCS.splice(i,1)[0])}
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){
