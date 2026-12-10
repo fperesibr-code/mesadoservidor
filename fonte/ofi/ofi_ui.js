@@ -18,7 +18,9 @@ function resumoCfg(){const s=[cfg.comarca,(cfg.vara||"").split(" - ")[0]].filter
 // Gancho para quem embute a ferramenta (o app de uma unidade): window.MESA_OFI = {padrao:{campo:valor},
 // assinantes:[{nome,cargo}], eu:"nome"}. O padrão só preenche campo vazio; o site público não define nada disso.
 const EXT=(window.MESA_OFI&&typeof window.MESA_OFI==="object")?window.MESA_OFI:null;
-if(EXT&&EXT.padrao){let mud=0;CFG_CAMPOS.forEach(k=>{const v=EXT.padrao[k];if(v&&!String(cfg[k]||"").trim()){cfg[k]=v;mud=1}});if(mud)salvaCfg()}
+if(EXT&&EXT.padrao){let mud=0;const ant=EXT.padraoAntes||{};
+  CFG_CAMPOS.forEach(k=>{const v=EXT.padrao[k],atual=String(cfg[k]||"").trim();
+    if(v&&(!atual||(ant[k]&&[].concat(ant[k]).includes(atual)))){cfg[k]=v;mud=1}});if(mud)salvaCfg()}
 const ASS=EXT&&Array.isArray(EXT.assinantes)?EXT.assinantes.filter(p=>p&&p.nome):[];
 if(ASS.length&&!String(cfg.nome||"").trim()){const eu=ASS.find(p=>p.nome===EXT.eu)||null;if(eu){cfg.nome=eu.nome;salvaCfg()}}
 CFG_CAMPOS.forEach(k=>{const el=$("ex_c_"+k);if(cfg[k]!=null)el.value=cfg[k];
@@ -40,16 +42,21 @@ if(ASS.length){const inp=$("ex_c_nome"),sel=document.createElement("select");sel
   inp.parentNode.insertBefore(sel,inp);inp.style.marginTop="8px";inp.hidden=sel.value!=="outra";
   const lb=inp.parentNode.querySelector("label");if(lb)lb.htmlFor="ex_c_quem";
   if(sel.value!=="outra"&&!cfg.nome){cfg.nome=ASS[0].nome;$("ex_c_nome").value=cfg.nome;salvaCfg()}
+  // com o cargo no cadastro, a pessoa não escolhe: sai o que o gestor definiu ("Cargo na assinatura")
+  const travaCargo=()=>{const p=sel.value!=="outra"?ASS[+sel.value]:null,c=p&&String(p.cargo||"").trim();
+    csel.disabled=!!c;cinp.disabled=!!c;const nt=$("ex_c_cargonota");if(nt)nt.hidden=!c;
+    if(c&&cfg.cargo!==c){cfg.cargo=c;salvaCfg()}pintaCargo()};
   sel.addEventListener("change",()=>{if(sel.value==="outra"){inp.hidden=false;inp.value="";cfg.nome="";inp.focus()}
     else{const p=ASS[+sel.value];inp.hidden=true;cfg.nome=p.nome;inp.value=p.nome}
-    salvaCfg();CARDS.forEach(atualiza)})}
+    salvaCfg();travaCargo();CARDS.forEach(atualiza)});
+  travaCargo()}
 pintaCargo();resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
 
 /* ----- processo ----- */
 function pintaProc(src){
   if(P.classe&&expClasse(P.classe))P.classe=expClasse(P.classe);
   ["autos","serventia","classe","magNome","mov"].forEach(k=>$("ex_p_"+k).value=P[k]||"");clsMarca();
-  $("ex_p_ativo").value=(P.ativo||[]).join("\n");$("ex_p_passivo").value=(P.passivo||[]).join("\n");
+  poloDesenha("ativo");poloDesenha("passivo");
   const sel=$("ex_p_magCargo");if(P.magCargo&&![...sel.options].some(o=>o.value===P.magCargo))sel.add(new Option(P.magCargo));sel.value=P.magCargo||cfg.magCargo||"Juiz de Direito";P.magCargo=sel.value;
   $("ex_p_magsrc").textContent=src&&P._magLido?"lido da assinatura":"";
   $("ex_p_src").textContent=src?"Autos, serventia, classe e partes copiados do texto colado. Confira antes de gerar; tudo pode ser editado.":"";
@@ -65,6 +72,14 @@ $("ex_p_classe").addEventListener("blur",clsMarca);
 // guarda as serventias já usadas, para aparecerem na lista da próxima vez
 function servGuarda(){const s=String((P&&P.serventia)||"").trim();if(!s)return;const L=cfg.servs||[];
   if(!L.includes(s)){cfg.servs=[s,...L].slice(0,12);salvaCfg();const ds=$("ex_servs");if(ds)ds.innerHTML=cfg.servs.map(x=>`<option value="${esc(x)}">`).join("")}}
+// partes: uma caixa por nome, com botão para acrescentar e remover (mais simples do que "um nome por linha")
+function poloDesenha(k){const L=(P[k]||[]).filter(x=>x!=null);if(!L.length)L.push("");P[k]=L;
+  $("ex_p_"+k).innerHTML=L.map((v,i)=>`<div class="ex-pl"><input class="in" data-pk="${k}" data-pi="${i}" value="${esc(v)}" aria-label="${k==="ativo"?"Polo ativo":"Polo passivo"}, parte ${i+1}" placeholder="Nome da parte">${L.length>1?`<button type="button" class="ex-x" data-pkx="${k}" data-pi="${i}" aria-label="Remover esta parte">Remover</button>`:""}</div>`).join("")}
+function poloMuda(k){if(!P)return;CARDS.forEach(atualiza)}
+$("ex_root").addEventListener("input",e=>{const el=e.target;if(!el.dataset||!el.dataset.pk||!P)return;P[el.dataset.pk][+el.dataset.pi]=el.value;poloMuda(el.dataset.pk)});
+$("ex_root").addEventListener("click",e=>{const a=e.target.closest("[data-poloadd],[data-pkx]");if(!a||!P)return;
+  if(a.dataset.poloadd){const k=a.dataset.poloadd;(P[k]=P[k]||[]).push("");poloDesenha(k);const ins=$("ex_p_"+k).querySelectorAll("input");ins[ins.length-1].focus()}
+  else{const k=a.dataset.pkx;P[k].splice(+a.dataset.pi,1);poloDesenha(k);poloMuda(k)}});
 function marcaMov(){$("ex_p_mov").classList.toggle("ex-need",!String(P.mov||"").trim())}
 document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("input",()=>{
   const k=el.dataset.p;P[k]=k==="ativo"||k==="passivo"?el.value.split("\n"):el.value;if(k==="mov")marcaMov();
@@ -194,7 +209,7 @@ function catDesenha(){
     if(f.meia){fila.push(h);if(fila.length===2)descarrega()}else{descarrega();H.push(h)}});
   descarrega();
   $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome)}</p>`+(CAT.aviso?`<p class="small ex-aviso">${esc(CAT.aviso)}</p>`:"")+`<div class="box">${H.join("")}</div>`+
-    (CAT.desc?`<div class="box ex-desc"><label class="fl" for="ex_catdesc">Descrição da movimentação no Projudi <span class="ex-src">até 80 caracteres</span></label><div class="ex-dl"><input class="in" id="ex_catdesc" readonly><button type="button" class="btn ghost" id="ex_catdesccp">Copiar</button></div></div>`:"");
+    (CAT.desc?`<div class="box ex-desc"><label class="fl" for="ex_catdesc">Copie e cole no Projudi, no campo "Descrição da Movimentação" <span class="ex-src">até 80 caracteres</span></label><div class="ex-dl"><input class="in" id="ex_catdesc" readonly><button type="button" class="btn ghost" id="ex_catdesccp">Copiar</button></div></div>`:"");
   catDescPinta();
   if(!$("ex_catarq").value||$("ex_catarq").dataset.auto!=="0")
     {$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);$("ex_catarq").dataset.auto="1"}

@@ -20,6 +20,7 @@
 #ex_root .ex-fn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
 #ex_root .ex-fn>div{flex:1 1 280px}
 #ex_root .ex-serv{display:grid;gap:6px;margin:2px 0 6px}#ex_root .ex-sv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px}#ex_root .ex-sv label{display:flex;gap:10px;align-items:flex-start;flex:1 1 320px;cursor:pointer;line-height:1.35}#ex_root .ex-sv input[type=checkbox]{flex:none;width:17px;height:17px;margin:1px 0 0}#ex_root .ex-sv label .ex-src{margin-left:4px}#ex_root .ex-svq{padding-left:27px}#ex_root .ex-dl{display:flex;gap:8px;align-items:center}#ex_root .ex-dl .in{flex:1;margin:0}#ex_root .ex-svq{display:flex;align-items:center;gap:6px}#ex_root .ex-svq .in{width:64px;margin:0;padding:4px 8px}#ex_root .ex-aviso{margin:-4px 0 8px}#ex_root .ex-desc{margin-top:12px}#ex_root .ex-sv{padding:3px 0}
+#ex_root .ex-polo{display:grid;gap:6px}#ex_root .ex-pl{display:flex;gap:6px;align-items:center}#ex_root .ex-pl .in{margin:0;flex:1}#ex_root .ex-pl .ex-x{flex:none}#ex_root .ex-padd{margin-top:6px;padding:4px 12px;font-size:13px}
 #ex_root .ex-miss{color:#9b0040;font-size:14px;margin:10px 0 0}
 #ex_root select.in{appearance:auto}
 #ex_root .ex-g4{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 12px}
@@ -61,6 +62,7 @@
       <div><label class="fl" for="ex_c_nome">Quem assina</label><input class="in" id="ex_c_nome" data-c="nome"></div>
       <div><label class="fl" for="ex_c_cargosel">Cargo</label><select class="in" id="ex_c_cargosel"><option value="">Escolha o cargo</option><option>Gestor de Escrivania</option><option>Analista Judiciário</option><option>Assistente de Secretaria</option><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Assessor de Juiz</option><option>Assessora de Juiz</option><option value="outro">Outro…</option></select><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="Digite o cargo" style="margin-top:8px" hidden></div>
     </div>
+    <p class="small" id="ex_c_cargonota" hidden>O cargo vem do cadastro da equipe (campo "Cargo na assinatura"). Para mudar, peça ao gestor.</p>
     <p class="small" id="ex_c_juiznota" hidden>Com o cargo de Juiz ou Juíza de Direito, assina quem está indicado em "Por ordem", e o ofício sai sem a fórmula "por ordem".</p>
     <p class="small">O canal para resposta sai em todo ofício, ao lado do prazo. Use o e-mail institucional da serventia, nunca um e-mail pessoal.</p>
   </details>
@@ -80,8 +82,8 @@
       <label class="fl" for="ex_p_classe">Classe <span class="ex-src">digite parte do nome e escolha na lista da TPU</span></label><input class="in" id="ex_p_classe" data-p="classe" list="ex_tpu" autocomplete="off" placeholder="ex.: execução de título extrajudicial"><datalist id="ex_tpu"></datalist>
       <p class="ex-miss" id="ex_p_clsav" hidden></p>
       <div class="ex-pr">
-        <div><label class="fl" for="ex_p_ativo">Polo ativo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_ativo" data-p="ativo"></textarea></div>
-        <div><label class="fl" for="ex_p_passivo">Polo passivo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_passivo" data-p="passivo"></textarea></div>
+        <div><p class="fl">Polo ativo</p><div class="ex-polo" id="ex_p_ativo" data-polo="ativo"></div><button type="button" class="btn ghost ex-padd" data-poloadd="ativo">Adicionar parte</button></div>
+        <div><p class="fl">Polo passivo</p><div class="ex-polo" id="ex_p_passivo" data-polo="passivo"></div><button type="button" class="btn ghost ex-padd" data-poloadd="passivo">Adicionar parte</button></div>
       </div>
       <div class="ex-g4">
         <div><label class="fl" for="ex_p_magCargo" id="ex_p_magrot">Por ordem</label><select class="in" id="ex_p_magCargo" data-p="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
