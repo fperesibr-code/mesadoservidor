@@ -7,6 +7,7 @@ const EXP_CLS=/*OFICLS*/[];
 function expNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim()}
 // devolve a grafia da TPU quando o texto bate com uma classe; "" quando não bate
 function expClasse(v){const n=expNorm(v);if(!n)return"";return EXP_CLS.find(c=>expNorm(c)===n)||""}
+function expParas(s){return String(s||"").replace(/\r/g,"").split(/\n\s*\n/).map(x=>x.replace(/\s*\n\s*/g," ").trim()).filter(Boolean)}
 function expMov(v){return String(v||"").trim().replace(/^(movs?\.?|mov)\s*/i,"")}
 function expRef(mov,arq){const m=expMov(mov),a=String(arq||"").trim();
   return m?"mov. "+m+(a?", arq. "+a:""):""}
@@ -223,11 +224,24 @@ const EXP_DOCS=[
   return B}},
 
 {id:"cert-generica",arq:"Certidao",grupo:"Certidões",nome:"Certidão genérica",
- titulo:"Certidão",sub:"",quem:"servidor",
- campos:[{k:"texto",r:"Texto da certidão",t:"ta",lin:120,req:1,
-   ph:"Certifico que ... (escreva só o que vem depois de \"Certifico que\")"}],
- blocos(d,c,P){return [{t:"quadro",linhas:expQuadro(P)},
-   {t:"par",texto:"Certifico que "+expPonto(String(d.texto||"").replace(/^certifico que\s*/i,""))}]}},
+ titulo:"Certidão",sub:"",quem:"servidor",livre:1,
+ campos:[{k:"sub",r:"Assunto",t:"in",ph:"ex.: Decurso de prazo para contestar",d:"sai abaixo do título e no nome do arquivo"},
+  {k:"texto",r:"Texto da certidão",t:"ta",lin:140,req:1,
+   ph:"Certifico que ... (escreva só o que vem depois de \"Certifico que\"). Linha em branco começa outro parágrafo."}],
+ blocos(d,c,P){const ps=expParas(d.texto);if(ps[0]&&!/^certifico\b/i.test(ps[0]))ps[0]="Certifico que "+ps[0]; // quem já começou com "Certifico" fica como escreveu
+  return [{t:"quadro",linhas:expQuadro(P)},...ps.map(s=>({t:"par",texto:expPonto(s)}))]}},
+
+{id:"ato-generico",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · texto livre",
+ titulo:"Ato ordinatório",sub:"",quem:"servidor",livre:1,
+ campos:[{k:"sub",r:"Assunto",t:"in",ph:"ex.: Manifestação sobre a resposta do ofício",d:"sai abaixo do título e no nome do arquivo"},
+  {k:"texto",r:"Texto do ato",t:"ta",lin:140,req:1,
+   ph:"ex.: Nos termos do art. 203, § 4º, do CPC, fica a parte autora intimada para... Linha em branco começa outro parágrafo."},
+  {k:"prazo",r:"Prazo em destaque, em dias",t:"num",ph:"opcional",meia:1,d:"aparece na faixa de prazo"},
+  {k:"prazoRot",r:"Rótulo da faixa",t:"in",ph:"ex.: PRAZO PARA MANIFESTAÇÃO",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},...expParas(d.texto).map(s=>({t:"par",texto:expPonto(s)}))];
+  const pz=parseInt(d.prazo,10);
+  if(pz>0)B.push({t:"prazo",rotulo:String(d.prazoRot||"Prazo").toUpperCase(),texto:`${pz} (${ofiExtenso(pz)}) dias`});
+  return B}},
 
 {id:"cert-narrativa",arq:"Certidao narrativa",grupo:"Certidões",nome:"Certidão narrativa",
  titulo:"Certidão narrativa",sub:"",quem:"servidor",
@@ -395,9 +409,10 @@ function expSpec(def,c,P,d,data){
   B.push({t:"par",texto:expData(c,data||new Date())});
   (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
   const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
-  return {cab,titulo:tit,sub:def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
+  return {cab,titulo:tit,sub:(def.livre&&String(d.sub||"").trim())||def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
     meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe,mov:d.mov||P.mov},
     cidade:c.cidade,data:autoDataCurta(data||new Date()),blocos:B}}
 function expNomeArquivo(def,P,d){
   const a=ofiAutosCurto(P.autos||"");
-  return [def.arq||def.titulo,d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}
+  const as=def.livre&&String(d.sub||"").trim()?ofiSemAcento(String(d.sub).trim()).replace(/[\\\/:*?"<>|]/g,"-").slice(0,60):"";
+  return [def.arq||def.titulo,as,d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}
