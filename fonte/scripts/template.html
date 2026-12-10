@@ -357,6 +357,10 @@ details.allmv>summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--
 details.allmv>summary::before{content:"▸ ";color:var(--soft)}details.allmv[open]>summary::before{content:"▾ "}
 details.allmv .lead{font-size:14px;margin:8px 0 10px}
 .clar{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amb,#f0b23a);border-radius:12px;padding:12px 14px;margin:0 0 14px}.clar b{display:block;font-size:15px;margin-bottom:8px}.clar div{display:flex;flex-wrap:wrap;gap:8px}.clar .chip{font-size:13.5px;padding:7px 12px;min-height:34px;text-align:left}
+
+/* seta própria nos campos de escolha: a nativa muda de lugar conforme o sistema e o tema */
+select.in{appearance:none;-webkit-appearance:none;padding-right:34px;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.3 1.6 6 6.3l4.7-4.7' fill='none' stroke='%238b8b93' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px}
+select.in::-ms-expand{display:none}
 </style>
 </head>
 <body>
