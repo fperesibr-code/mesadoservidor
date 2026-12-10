@@ -360,6 +360,7 @@ const EXP_SERV=[
  {k:"iii",ref:"Tabela IX, item 16, III",n:"restauração de autos",c:"restauração"},
  {k:"iv",ref:"Tabela IX, item 16, IV",n:"publicação no Diário da Justiça",c:"publicação no DJ"},
  {k:"v",ref:"Tabela IX, item 16, V",n:"porte e remessa de autos físicos",c:"porte e remessa"},
+ {k:"loc",ref:"Tabelas de Locomoção do CNPFJ",n:"locomoção do oficial de justiça",c:"locomoção",u:["locomoção","locomoções"],d:"veja Locomoções do mandado"},
  {k:"vi",ref:"Tabela IX, item 16, VI",n:"despesas postais",c:"postais",u:["postagem","postagens"],d:"uma por carta com AR"},
  {k:"vii",ref:"Tabela IX, item 16, VII",n:"emissão de ato de comunicação (citação, intimação ou notificação)",c:"comunicação",u:["ato","atos"],d:"um por mandado ou carta"},
  {k:"viii",ref:"Tabela IX, item 16, VIII",n:"emissão de ato de constrição",c:"constrição",u:["ato","atos"],d:"cada sistema é 1 ato (Sisbajud, Renajud...)"},
@@ -390,7 +391,8 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
   // a parte precisa ver o prazo de relance
   B.push({t:"prazo",rotulo:"PRAZO PARA RECOLHER E COMPROVAR",texto:`${pz} (${ofiExtenso(pz)}) dias`});
   B.push({t:"secao",texto:"Como emitir a guia"});
-  B.push({t:"par",texto:"A guia pode ser emitida no Projudi (https://projudi.tjgo.jus.br), pelo ícone \"$\" no alto da página, ou no site do TJGO, no menu Processos > Emissão de Guias (https://www.tjgo.jus.br/index.php/processos/emissao-de-guias)."});
+  B.push({t:"par",texto:"A guia pode ser emitida no Projudi (https://projudi.tjgo.jus.br), pelo ícone \"$\" no alto da página, ou no site do TJGO, no menu Processos > Emissão de Guias (https://www.tjgo.jus.br/index.php/processos/emissao-de-guias)."+
+    (S.some(s=>s.k==="des")?" Para desarquivamento, a opção é \"GRS de Desarquivamento\", e o valor é calculado pelo próprio sistema na emissão da guia.":"")});
   B.push({t:"par",texto:`Após o pagamento, o comprovante deve ser juntado aos autos por petição. Em caso de dúvida, a Secretaria atende pelo Balcão Virtual indicado no cabeçalho. Juntado o comprovante, ${um?"o serviço será realizado":"os serviços serão realizados"}. Sem pagamento, os autos irão à conclusão.`});
   return B},
  // descrição da movimentação no Projudi (até 80 caracteres)
@@ -400,6 +402,142 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
   let t=quem+" intimada a recolher custas de "+(it.length>1?it.slice(0,-1).join(", ")+" e "+it[it.length-1]:it[0]||"serviço");
   if(t.length>80)t=quem+" intimada a recolher custas de "+it.length+" serviços";
   return t.slice(0,80)}});
+
+
+/* ---------- atos ordinatórios da série 2026 (Código de Normas e Procedimentos do Foro Judicial) ---------- */
+// Cada ato: texto do modelo 2026 da Secretaria, quem é intimado (escolha), prazo (com o do modelo já preenchido),
+// faixa de prazo e descrição da movimentação. Texto base: o que estava salvo no Projudi em 09/12/2026.
+const CNPFJ="do Código de Normas e Procedimentos do Foro Judicial (CNPFJ)";
+function aoIntim(p){return p==="partes"?"ficam as partes intimadas":"fica a "+p+" intimada"}
+function aoQuem(p){return p==="partes"?"Partes intimadas":(p==="parte interessada"||p==="parte contrária")?p.replace(/^./,x=>x.toUpperCase())+" intimada":p.replace(/^parte /,"").replace(/^./,x=>x.toUpperCase())+" intimada"}
+function aoPz(d,pd){const n=parseInt(d.prazo,10)||pd;return n+" ("+ofiExtenso(n)+") dias"}
+const AO_PARTES=["parte autora","parte ré","parte exequente","parte executada","parte interessada","parte contrária","parte requerente","parte requerida","partes"];
+function aoPartes(def,plural){return [def,...AO_PARTES.filter(x=>x!==def&&(plural||x!=="partes"))]}
+// i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
+const AO=[
+ {k:"arresto",n:"Citação após arresto",i:1,p:"parte exequente",pz:5,fx:"Prazo para promover a citação",
+  t:(d,P)=>`Nos termos do art. 130, XLIX, "f", ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, promover a citação da parte executada, sob pena de desconstituição do arresto.`,
+  s:"Requerida a citação, será expedida a carta ou o mandado. Sem manifestação, os autos irão à conclusão.",
+  ds:"a promover a citação após arresto"},
+ {k:"sem-embargos",n:"Ausência de embargos ou impugnação",i:1,p:"parte exequente",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, XXXII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, requerer o que entender de direito, porque não houve oposição de embargos ou de impugnação.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a requerer: sem embargos ou impugnação"},
+ {k:"carta-endereco",n:"Carta com endereço incorreto",i:1,p:"parte interessada",pz:5,fx:"Prazo para informar novo endereço",
+  t:(d,P)=>`Nos termos do art. 130, VI, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, informar novo endereço, porque a carta${d.mov?" de mov. "+expMov(d.mov):""} retornou com indicação de mudança, destinatário desconhecido ou endereço inexistente ou insuficiente.`,
+  s:"Informado novo endereço, será expedida nova carta ou mandado. Sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da carta devolvida",t:"in",ph:"opcional",meia:1}],ds:"a informar novo endereço (carta devolvida)"},
+ {k:"oficial-negativa",n:"Certidão negativa do oficial de justiça",i:1,p:"parte interessada",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, VII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a certidão negativa do oficial de justiça${d.mov?" de mov. "+expMov(d.mov):""} e informar novo endereço, se for o caso.`,
+  s:"Informado novo endereço, será reemitido o mandado ou expedida nova carta precatória, conforme o caso. Sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da certidão do oficial",t:"in",ph:"opcional",meia:1}],ds:"sobre certidão negativa do oficial"},
+ {k:"constricao-frustrada",n:"Constrição de bens frustrada",i:1,p:"parte exequente",pz:5,fx:"Prazo para dar andamento",
+  t:(d,P)=>`Nos termos do art. 921, III e § 1º, do Código de Processo Civil (CPC) e do art. 130, XLIX, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, dar andamento ao processo, sob pena de suspensão.`,
+  s:"Havendo manifestação, os autos irão à conclusão. Sem manifestação, será certificado o início da suspensão por 1 (um) ano, com o seu termo final, e as partes serão comunicadas. Vencida a suspensão sem andamento, os autos serão arquivados provisoriamente (art. 921, § 2º, do CPC e art. 130, XLIX, \"a\" e \"b\", do CNPFJ).",
+  ds:"a dar andamento: constrição frustrada"},
+ {k:"deposito",n:"Depósito",i:1,p:"parte exequente",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, XXVI e XXXII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre o depósito realizado${d.mov?" (mov. "+expMov(d.mov)+")":""}.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. do depósito",t:"in",ph:"opcional",meia:1}],ds:"sobre o depósito"},
+ {k:"documentos-ilegiveis",n:"Documentos ilegíveis",i:1,p:"parte interessada",pz:15,fx:"Prazo para juntar os documentos",
+  t:(d,P)=>`Nos termos do art. 130, LVI, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,15)}, juntar novamente, de forma nítida, legível e integral, os documentos${d.mov?" de mov. "+expMov(d.mov):""} que não atendem a esses requisitos.`,
+  s:"Decorrido o prazo, o processo retoma o andamento que estava pendente e, se não houver ato pendente, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. dos documentos",t:"in",ph:"opcional",meia:1}],ds:"a juntar documentos legíveis"},
+ {k:"documentos-novos",n:"Documentos novos",i:1,p:"parte contrária",pz:15,
+  t:(d,P)=>`Nos termos do art. 437, § 1º, do Código de Processo Civil (CPC) e do art. 130, X, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,15)}, manifestar-se sobre os documentos novos juntados aos autos${d.mov?" (mov. "+expMov(d.mov)+")":""}.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. dos documentos",t:"in",ph:"opcional",meia:1}],ds:"sobre documentos novos"},
+ {k:"execucao-sem-andamento",n:"Execução sem tentativa de citação ou constrição",i:1,p:"parte exequente",pz:5,fx:"Prazo para dar andamento",
+  t:(d,P)=>`Nos termos do art. 130, XLIX, "e", ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, dar andamento ao processo, porque ainda não houve tentativa de citação ou de constrição de bens, sob pena de extinção.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a dar andamento à execução"},
+ {k:"laudo",n:"Laudo pericial",i:1,p:"partes",pz:15,
+  t:(d,P)=>`Nos termos do art. 477, § 1º, do Código de Processo Civil (CPC) e do art. 130, X, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,15)}, manifestar-se sobre o laudo pericial${d.mov?" de mov. "+expMov(d.mov):""}.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. do laudo",t:"in",ph:"opcional",meia:1}],ds:"sobre o laudo pericial"},
+ {k:"penhora",n:"Penhora",i:1,p:"parte exequente",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, XXXII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a penhora realizada${d.mov?" (mov. "+expMov(d.mov)+")":""}.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da penhora",t:"in",ph:"opcional",meia:1}],ds:"sobre a penhora"},
+ {k:"planilha",n:"Planilha atualizada do débito",i:1,p:"parte exequente",pz:5,fx:"Prazo para juntar a planilha",
+  t:(d,P)=>`Nos termos do art. 130, LII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, juntar planilha atualizada do débito ao pedido de constrição de bens.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a juntar planilha atualizada do débito"},
+ {k:"procuracao",n:"Procuração e atos constitutivos",i:1,p:"parte autora",pz:15,fx:"Prazo para juntar os documentos",
+  t:(d,P)=>`Nos termos do art. 130, III, "c", ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,15)}, juntar procuração e, se for pessoa jurídica, os atos constitutivos, sob pena de indeferimento da petição inicial.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a juntar procuração e atos constitutivos"},
+ {k:"proposta-acordo",n:"Proposta de acordo ou pagamento",i:1,p:"parte contrária",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, XXVI, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a proposta de acordo ou de pagamento apresentada${d.mov?" (mov. "+expMov(d.mov)+")":""}.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da proposta",t:"in",ph:"opcional",meia:1}],ds:"sobre proposta de acordo ou pagamento"},
+ {k:"honorarios-periciais",n:"Proposta de honorários periciais",i:1,p:"partes",pz:5,
+  t:(d,P)=>`Nos termos do art. 465, § 3º, do Código de Processo Civil (CPC) e do art. 130, X, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a proposta de honorários periciais${d.mov?" (mov. "+expMov(d.mov)+")":""}. Havendo concordância, a parte responsável pela prova deve depositar o valor proposto.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão para o arbitramento dos honorários (art. 465, § 3º, do CPC).",
+  c:[{k:"mov",r:"Mov. da proposta",t:"in",ph:"opcional",meia:1}],ds:"sobre proposta de honorários periciais"},
+ {k:"resposta-oficio",n:"Resposta a ofício",i:1,p:"partes",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, XVII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a resposta ao ofício juntada aos autos${d.mov?" (mov. "+expMov(d.mov)+")":""}.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da resposta",t:"in",ph:"opcional",meia:1}],ds:"sobre a resposta ao ofício"},
+ {k:"andamento-advogado",n:"Andamento do processo pelo advogado",i:1,p:"parte autora",pz:5,fx:"Prazo para dar andamento",
+  t:(d,P)=>`Nos termos do art. 130, XIII, ${CNPFJ}, ${aoIntim(P)}, na pessoa de seu advogado, para dar andamento ao processo em ${aoPz(d,5)}, sob pena de extinção.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a dar andamento ao processo"},
+ {k:"curador-especial",n:"Curadoria especial do réu citado por edital",i:1,p:null,pz:15,fx:"Prazo para contestar",
+  t:(d)=>`Nos termos do art. 72, II, do Código de Processo Civil (CPC) e do art. 130, XXVIII, ${CNPFJ}, decorrido o prazo da citação por edital sem resposta, fica intimada a pessoa nomeada como defensora dativa na decisão de mov. ${expMov(d.mov)||"[X]"} para, em ${aoPz(d,15)}, atuar como curadora especial e apresentar contestação.`,
+  s:"Apresentada a contestação, a parte autora será intimada para réplica (art. 130, XXIV, do CNPFJ). Sem contestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da decisão que nomeou",t:"in",req:1,meia:1}],dsx:"Curador especial intimado a contestar (réu citado por edital)"},
+ {k:"leilao-negativo",n:"Leilão negativo",i:1,p:"parte exequente",pz:5,
+  t:(d,P)=>`Nos termos do art. 130, LIII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre o prosseguimento da execução, inclusive quanto ao interesse na adjudicação do bem ou na alienação por iniciativa particular.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"sobre o prosseguimento: leilão negativo"},
+ {k:"replica",n:"Réplica",i:1,p:"parte autora",pz:15,fx:"Prazo para réplica",
+  t:(d,P)=>`Nos termos dos arts. 350 e 351 do Código de Processo Civil (CPC) e do art. 130, XXIV, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,15)}, apresentar réplica à contestação${d.mov?" de mov. "+expMov(d.mov):""}.`,
+  s:"Decorrido o prazo, apresentada ou não a réplica, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. da contestação",t:"in",ph:"opcional",meia:1}],ds:"para réplica à contestação",
+  sin:"impugnação à contestação, impugnar contestação, manifestar sobre contestação"},
+ {k:"parcela-custas",n:"Parcela de custas vencida",i:1,p:"parte autora",pz:15,fx:"Prazo para comprovar o pagamento",
+  t:(d,P)=>`Nos termos do art. 130, IV, ${CNPFJ}, do art. 203, § 4º, do Código de Processo Civil (CPC) e do art. 3º, § 5º, da Resolução TJGO n. 81/2017, considerando a parcela vencida e não paga das custas processuais parceladas, ${aoIntim(P)} para, em ${parseInt(d.prazo,10)||15} (${ofiExtenso(parseInt(d.prazo,10)||15)}) dias úteis, comprovar o recolhimento do valor remanescente das custas.`,
+  s:"Sem o pagamento, a intimação será renovada pessoalmente, sob pena de extinção do processo e cancelamento da distribuição.",
+  fxt:d=>(parseInt(d.prazo,10)||15)+" ("+ofiExtenso(parseInt(d.prazo,10)||15)+") dias úteis",ds:"a pagar parcela vencida das custas"},
+ // atos da própria Secretaria, sem prazo para a parte
+ {k:"desarquivamento",n:"Desarquivamento",p:"parte requerente",
+  t:(d,P)=>`Nos termos do art. 130, XXII, ${CNPFJ}, a requerimento da parte, desarquivo os autos. ${aoIntim(P).replace(/^f/,"F")} do desarquivamento.`,
+  s:d=>`Sem manifestação em ${aoPz(d,30)}, os autos retornarão ao arquivo.`,sel:1,
+  c:[{k:"prazo",r:"Dias para voltar ao arquivo",t:"num",req:1,meia:1}],dsx:"Autos desarquivados a pedido; parte intimada"},
+ {k:"dilacao",n:"Dilação de prazo",p:"parte autora",sel:1,
+  t:(d,P)=>`Nos termos do art. 130, XIII, ${CNPFJ}, concedo à ${P==="partes"?"parte":P} a dilação do prazo pelo período requerido, limitado a 15 (quinze) dias, para cumprimento da diligência já determinada.`,
+  s:"Decorrido o prazo, será observado o andamento previsto para a diligência e, se não houver, os autos irão à conclusão.",
+  dsx:"Concedida dilação de prazo (até 15 dias)"},
+ {k:"prioridade",n:"Prioridade de tramitação",
+  t:()=>`Nos termos do art. 1.048, I, do Código de Processo Civil (CPC) e do art. 130, XXX, ${CNPFJ}, concedo à pessoa idosa a prioridade de tramitação requerida e procedo às anotações no sistema.`,
+  s:"O processo segue o andamento regular, com a anotação de prioridade.",dsx:"Concedida e anotada prioridade de tramitação (pessoa idosa)"},
+ {k:"reiteracao-oficio",n:"Reiteração de ofício",
+  t:(d)=>`Nos termos do art. 130, XLVII, ${CNPFJ}, esgotado o prazo sem resposta, providencio a expedição de novo ofício${d.mov?", reiterando os termos do ofício de mov. "+expMov(d.mov):", reiterando os termos do anterior"}.`,
+  s:"Não havendo resposta em 15 (quinze) dias, os autos irão à conclusão (art. 130, XLVII, \"a\", do CNPFJ).",
+  c:[{k:"mov",r:"Mov. do ofício reiterado",t:"in",ph:"opcional",meia:1}],dsx:"Reiterado ofício sem resposta"},
+ {k:"remessa-tribunal",n:"Remessa ao Tribunal",
+  t:()=>`Nos termos do art. 1.010, § 3º, do Código de Processo Civil (CPC) e do art. 130, XXXIV, ${CNPFJ}, interposta apelação e decorrido o prazo de contrarrazões, remeto os autos ao Tribunal de Justiça do Estado de Goiás.`,
+  s:"Retornando o processo do Tribunal, os autos irão à conclusão.",dsx:"Autos remetidos ao TJGO (apelação)"},
+ {k:"suspensao-partes",n:"Suspensão a pedido das partes",
+  t:()=>`Nos termos do art. 313, II e § 4º, do Código de Processo Civil (CPC) e do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido pelas partes, limitado a 6 (seis) meses.`,
+  s:"Vencida a suspensão sem manifestação, a parte autora será intimada, na pessoa de seu advogado, para dar andamento ao processo (art. 130, XIII, do CNPFJ).",dsx:"Processo suspenso a pedido das partes (até 6 meses)"},
+ {k:"suspensao-parte",n:"Suspensão a pedido de uma parte",
+  t:()=>`Nos termos do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido, limitado a 30 (trinta) dias.`,
+  s:"Vencida a suspensão sem manifestação, a parte autora será intimada, na pessoa de seu advogado, para dar andamento ao processo (art. 130, XIII, do CNPFJ).",dsx:"Processo suspenso a pedido de uma parte (até 30 dias)"},
+ {k:"vista-mp",n:"Vista ao Ministério Público",
+  t:()=>`Nos termos do art. 130, II, ${CNPFJ}, abro vista dos autos ao Ministério Público.`,s:"Juntado o parecer, os autos irão à conclusão.",dsx:"Vista dos autos ao Ministério Público"},
+ {k:"alvara-pericia",n:"Alvará de honorários periciais",
+  t:()=>`Nos termos do art. 130, XI, ${CNPFJ}, entregue o laudo pericial, providencio a expedição de alvará para levantamento dos honorários periciais, que será submetido à assinatura do juiz.`,
+  s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"}
+];
+AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR")).forEach(a=>{
+  const campos=[];
+  if(a.p&&(a.i||a.sel))campos.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(a.p,a.i),meia:1});
+  if(a.i)campos.push({k:"prazo",r:"Prazo, em dias",t:"num",ph:String(a.pz),def:String(a.pz),meia:1,d:a.pz+" dias, salvo se a decisão fixou outro"});
+  (a.c||[]).forEach(f=>campos.push(f));
+  EXP_DOCS.push({id:"ao-"+a.k,arq:"Ato ordinatorio - "+ofiSemAcento(a.n),grupo:"Atos ordinatórios",nome:"Ato ordinatório · "+a.n.charAt(0).toLowerCase()+a.n.slice(1),
+    titulo:"Ato ordinatório",sub:a.n,quem:"servidor",sin:a.sin||"",campos,
+    blocos(d,c,P){const pt=d.parte||a.p;
+      const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]},{t:"par",texto:a.t(d,pt)}];
+      if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(d):aoPz(d,a.pz)});
+      B.push({t:"par",texto:typeof a.s==="function"?a.s(d):a.s});
+      return B},
+    desc(d){const pt=d.parte||a.p;return (a.dsx||aoQuem(pt)+" "+a.ds).slice(0,80)}})});
 
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
