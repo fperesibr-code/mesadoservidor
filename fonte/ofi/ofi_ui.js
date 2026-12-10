@@ -162,36 +162,55 @@ $("ex_tipo").addEventListener("change",()=>{
 function catCampoHtml(f){
   const id="ex_k_"+f.k,v=esc(CATD[f.k]||""),req=f.req?'<span class="ex-req">obrigatório</span>':"",
     dica=f.d?` <span class="ex-src">${esc(f.d)}</span>`:"",rot=`<label class="fl" for="${id}">${esc(f.r)}${req}${dica}</label>`;
+  if(f.t==="serv"){const S=CATD.servicos||{};
+    return rot+`<div class="ex-serv" id="${id}">`+EXP_SERV.map(s=>{const o=S[s.k]||{};
+      return `<div class="ex-sv"><label><input type="checkbox" data-sv="${s.k}"${o.on?" checked":""}><span>${esc(s.n.charAt(0).toUpperCase()+s.n.slice(1))} <span class="ex-src">${esc(s.ref)}</span></span></label>`+
+        (s.u?`<span class="ex-svq"><input class="in" data-svq="${s.k}" inputmode="numeric" value="${esc(o.qtd||"")}" placeholder="qtd."${o.on?"":" disabled"} aria-label="Quantidade de ${esc(s.u[1])}"> <span class="ex-src">${esc(s.u[1])}${s.d?" · "+esc(s.d):""}</span></span>`:"")+`</div>`}).join("")+`</div>`}
   if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`;
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"";
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
 function catDesenha(){
   if(!CAT)return;
+  CAT.campos.forEach(f=>{if(f.t==="sel"&&!CATD[f.k])CATD[f.k]=(f.op||[])[0]});
   const H=[];let fila=[];
   const descarrega=()=>{if(!fila.length)return;
     H.push(fila.length>1?`<div class="ex-pr">${fila.map(x=>"<div>"+x+"</div>").join("")}</div>`:fila[0]);fila=[]};
   CAT.campos.forEach(f=>{const h=catCampoHtml(f);
     if(f.meia){fila.push(h);if(fila.length===2)descarrega()}else{descarrega();H.push(h)}});
   descarrega();
-  $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome)}</p><div class="box">${H.join("")}</div>`;
+  $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome)}</p>`+(CAT.aviso?`<p class="small ex-aviso">${esc(CAT.aviso)}</p>`:"")+`<div class="box">${H.join("")}</div>`+
+    (CAT.desc?`<div class="box ex-desc"><label class="fl" for="ex_catdesc">Descrição da movimentação no Projudi <span class="ex-src">até 80 caracteres</span></label><div class="ex-dl"><input class="in" id="ex_catdesc" readonly><button type="button" class="btn ghost" id="ex_catdesccp">Copiar</button></div></div>`:"");
+  catDescPinta();
   if(!$("ex_catarq").value||$("ex_catarq").dataset.auto!=="0")
     {$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);$("ex_catarq").dataset.auto="1"}
   catMarca()}
 $("ex_catarq").addEventListener("input",()=>{$("ex_catarq").dataset.auto="0"});
-$("ex_catf").addEventListener("input",e=>{const el=e.target;if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
+function catDescPinta(){const el=$("ex_catdesc");if(el&&CAT&&CAT.desc)el.value=CAT.desc(CATD)}
+$("ex_catf").addEventListener("click",e=>{if(e.target.id!=="ex_catdesccp")return;const el=$("ex_catdesc");
+  autoCopiaTxt(el.value,ok=>{e.target.textContent=ok?"Copiado":"Copie à mão";setTimeout(()=>{e.target.textContent="Copiar"},2000)},()=>{})});
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(!el.dataset.sv)return;
+  const S=CATD.servicos=CATD.servicos||{},o=S[el.dataset.sv]=S[el.dataset.sv]||{};o.on=el.checked;
+  const q=$("ex_catf").querySelector(`[data-svq="${el.dataset.sv}"]`);if(q){q.disabled=!el.checked;if(el.checked)q.focus()}
+  catDescPinta();catMarca()});
+$("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){const S=CATD.servicos=CATD.servicos||{};
+    (S[el.dataset.svq]=S[el.dataset.svq]||{}).qtd=el.value.replace(/\D/g,"");catDescPinta();return}
+  if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;catDescPinta();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
-$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;catMarca()}});
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;catDescPinta();catMarca()}});
 function catFaltam(){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
   if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem assina e o cargo (Dados da serventia)");
   if(!String((P&&P.autos)||"").trim())f.push("número dos autos");
   if(CAT.quem!=="servidor"&&!String((P&&P.magNome)||"").trim())f.push("nome do magistrado");
-  CAT.campos.filter(x=>x.req).forEach(x=>{if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase())});
+  CAT.campos.filter(x=>x.req).forEach(x=>{
+    if(x.t==="serv"){if(!expServMarcados(CATD).length)f.push("ao menos um serviço")}
+    else if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase())});
   return f}
 function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.hidden=true}
 function catGera(acao,bt){
   const m=$("ex_catmiss"),f=catFaltam();
+  if(CAT.id==="ato-custas"&&/juizado/i.test((P&&P.classe)||"")){m.hidden=false;m.textContent="Este processo é do Juizado Especial ("+P.classe+"). Lá, as custas de serviço não são cobradas: só nos casos da Tabela XI da Resolução TJGO n. 81/2017.";return}
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;m.scrollIntoView({behavior:"smooth",block:"center"});return}
   m.hidden=true;
   const pp={...P,magCargo:$("ex_p_magCargo").value};

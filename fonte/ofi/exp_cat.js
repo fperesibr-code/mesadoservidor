@@ -20,7 +20,7 @@ function expPorOrdem(P){return P.magNome?"Por ordem de "+P.magNome+", "+(P.magCa
 // campos: k chave, r rótulo, t tipo (in|ta|num|sel|data), ph exemplo, d dica, req obrigatório,
 //         op opções do select, lin linhas do textarea, meia meia largura
 const EXP_DOCS=[
-{id:"edital-incertos",arq:"Edital de citacao - interessados incertos",grupo:"Editais",nome:"Edital de citação · interessados incertos",
+{id:"edital-incertos",arq:"Edital de citacao - interessados incertos",grupo:"Editais",d100:1,nome:"Edital de citação · interessados incertos",
  titulo:"Edital de citação",sub:"Réus e interessados incertos ou desconhecidos",quem:"ordem",
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
@@ -41,7 +41,7 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Este edital será publicado no sítio do Tribunal de Justiça do Estado de Goiás e na Plataforma de Editais do Conselho Nacional de Justiça, com certidão nos autos (art. 257, II, do CPC)."});
   return B}},
 
-{id:"edital-incerto",arq:"Edital de citacao - local incerto",grupo:"Editais",nome:"Edital de citação · pessoa em local incerto",
+{id:"edital-incerto",arq:"Edital de citacao - local incerto",grupo:"Editais",d100:1,nome:"Edital de citação · pessoa em local incerto",
  titulo:"Edital de citação",sub:"Pessoa em local incerto ou não sabido",quem:"ordem",
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
@@ -296,7 +296,7 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Esta certidão deve ser apresentada ao tabelionato de protesto acompanhada da decisão indicada acima."});
   return B}},
 
-{id:"ofi-junta",arq:"Oficio - Junta Medica",grupo:"Ofícios",nome:"Ofício · Junta Médica, ação acidentária",
+{id:"ofi-junta",arq:"Oficio - Junta Medica",grupo:"Ofícios",d100:1,nome:"Ofício · Junta Médica, ação acidentária",
  titulo:"Ofício",sub:"",quem:"ordem",numera:true,
  campos:[
   {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
@@ -312,7 +312,7 @@ const EXP_DOCS=[
   if(d.codigo)B.push({t:"par",texto:"Os autos podem ser consultados no Projudi por meio do código de acesso "+d.codigo+"."});
   return B}},
 
-{id:"ofi-generico",arq:"Oficio",grupo:"Ofícios",nome:"Ofício genérico, em HTML",
+{id:"ofi-generico",arq:"Oficio",grupo:"Ofícios",d100:1,nome:"Ofício genérico, em HTML",
  titulo:"Ofício",sub:"",quem:"ordem",numera:true,
  campos:[
   {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
@@ -332,6 +332,54 @@ const EXP_DOCS=[
   return B}}
 ];
 
+/* ---------- ato ordinatório de custas de serviço (Resolução TJGO n. 81/2017) ---------- */
+// u: unidade cobrada, quando a tabela cobra por unidade (o servidor informa a quantidade)
+const EXP_SERV=[
+ {k:"i",ref:"Tabela IX, item 16, I",n:"certidão de decisão",c:"certidão"},
+ {k:"ii",ref:"Tabela IX, item 16, II",n:"traslado ou outra certidão",c:"traslado ou certidão"},
+ {k:"des",ref:"Tabela IX, item 16, II",n:"desarquivamento dos autos",c:"desarquivamento"},
+ {k:"iii",ref:"Tabela IX, item 16, III",n:"restauração de autos",c:"restauração"},
+ {k:"iv",ref:"Tabela IX, item 16, IV",n:"publicação no Diário da Justiça",c:"publicação no DJ"},
+ {k:"v",ref:"Tabela IX, item 16, V",n:"porte e remessa de autos físicos",c:"porte e remessa"},
+ {k:"vi",ref:"Tabela IX, item 16, VI",n:"despesas postais",c:"postais",u:["postagem","postagens"],d:"uma por carta com AR"},
+ {k:"vii",ref:"Tabela IX, item 16, VII",n:"emissão de ato de comunicação (citação, intimação ou notificação)",c:"comunicação",u:["ato","atos"],d:"um por mandado ou carta"},
+ {k:"viii",ref:"Tabela IX, item 16, VIII",n:"emissão de ato de constrição",c:"constrição",u:["ato","atos"],d:"cada sistema é 1 ato (Sisbajud, Renajud...)"},
+ {k:"ix",ref:"Tabela IX, item 16, IX",n:"formal de partilha ou carta de sentença, de adjudicação, de arrematação ou de remição",c:"formal ou carta"},
+ {k:"x",ref:"Tabela IX, item 16, X",n:"cumprimento de carta precatória, rogatória ou de ordem",c:"cumprimento de precatória"},
+ {k:"xi",ref:"Tabela IX, item 16, XI",n:"citação, intimação ou notificação por meio eletrônico",c:"comunicação eletrônica",u:["pessoa","pessoas"],d:"uma por pessoa"},
+ {k:"c131",ref:"Tabela VII, item 13.1",n:"atualização de cálculo, apuração de custas finais ou atualização ou reemissão de guia, pela Contadoria",c:"contadoria"},
+ {k:"c132",ref:"Tabela VII, item 13.2",n:"cálculo de liquidação de sentença, pela Contadoria",c:"liquidação"},
+ {k:"aval",ref:"Tabela IV, item 10",n:"auto de avaliação de bens",c:"avaliação"}];
+function expServMarcados(d){const S=d.servicos||{};
+  return EXP_SERV.filter(s=>S[s.k]&&S[s.k].on).map(s=>{const q=parseInt(S[s.k].qtd,10);return {...s,q:q>0?q:0}})}
+function expServLinha(s){const q=s.u&&s.q?", "+s.q+" "+(s.q===1?s.u[0]:s.u[1]):"";
+  return s.n.charAt(0).toUpperCase()+s.n.slice(1)+q+" ("+s.ref+")."}
+const EXP_PARTES=["parte interessada","parte autora","parte ré","parte exequente","parte executada","parte requerente","parte requerida"];
+EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"Atos ordinatórios",nome:"Ato ordinatório · custas de serviço",
+ titulo:"Ato ordinatório",sub:"Custas de serviço",quem:"servidor",semPartes:1,
+ aviso:"Não use em processo do Juizado Especial: lá, as custas só são devidas nos casos da Tabela XI da Resolução TJGO n. 81/2017.",
+ campos:[
+  {k:"parte",r:"Quem é intimado",t:"sel",op:EXP_PARTES,meia:1,d:"quem requereu o ato"},
+  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",meia:1},
+  {k:"servicos",r:"Serviços",t:"serv",req:1,d:"marque um ou mais; a quantidade é por serviço"}],
+ blocos(d,c,P){
+  const S=expServMarcados(d),um=S.length===1,pz=parseInt(d.prazo,10)||5,parte=d.parte||EXP_PARTES[0];
+  const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Procedimento",P.classe]]}];
+  B.push({t:"par",texto:`Com fundamento no art. 203, § 4º, do Código de Processo Civil (CPC), fica a ${parte} intimada para, em ${pz} (${ofiExtenso(pz)}) dias, recolher as custas ${um?"do serviço indicado":"dos serviços indicados"} abaixo e juntar o comprovante aos autos. O pagamento antecipado cabe a quem requereu o ato (art. 82 do CPC e art. 3º, § 8º, da Resolução TJGO n. 81/2017).`});
+  B.push({t:"secao",texto:um?"Serviço":"Serviços"});
+  S.forEach(s=>B.push({t:"par",texto:expServLinha(s)}));
+  B.push({t:"secao",texto:"Como emitir a guia"});
+  B.push({t:"par",texto:"A guia pode ser emitida no Projudi (https://projudi.tjgo.jus.br), pelo ícone \"$\" no alto da página, ou no site do TJGO, no menu Processos > Emissão de Guias (https://www.tjgo.jus.br/index.php/processos/emissao-de-guias)."});
+  B.push({t:"par",texto:`Após o pagamento, o comprovante deve ser juntado aos autos por petição. Em caso de dúvida, a Secretaria atende pelo Balcão Virtual indicado no cabeçalho. Juntado o comprovante, ${um?"o serviço será realizado":"os serviços serão realizados"}. Sem pagamento, os autos irão à conclusão.`});
+  return B},
+ // descrição da movimentação no Projudi (até 80 caracteres)
+ desc(d){const S=expServMarcados(d),p=d.parte||"parte interessada",
+    quem=p==="parte interessada"?"Parte interessada":p.replace(/^parte /,"").replace(/^./,x=>x.toUpperCase());
+  const it=S.map(s=>s.c+(s.u&&s.q?" ("+s.q+")":""));
+  let t=quem+" intimada a recolher custas de "+(it.length>1?it.slice(0,-1).join(", ")+" e "+it[it.length-1]:it[0]||"serviço");
+  if(t.length>80)t=quem+" intimada a recolher custas de "+it.length+" serviços";
+  return t.slice(0,80)}});
+
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){
@@ -340,7 +388,7 @@ function expSpec(def,c,P,d,data){
   B.push({t:"par",texto:expData(c,data||new Date())});
   (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
   const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
-  return {cab,titulo:tit,sub:def.sub||"",semData:true,numeroRef:def.titulo,autos:P.autos,
+  return {cab,titulo:tit,sub:def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
     cidade:c.cidade,data:autoDataCurta(data||new Date()),blocos:B}}
 function expNomeArquivo(def,P,d){
   const a=ofiAutosCurto(P.autos||"");

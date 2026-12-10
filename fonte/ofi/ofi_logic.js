@@ -105,6 +105,8 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //           {t:"espaco", mm}
 //           {t:"quebra"}                          começa página nova
 //           {t:"titulo2", texto, sub}             título centralizado de página interna (folha de pagamento)
+//   spec.d100: aviso do Disque 100 depois da assinatura (art. 2º da Recomendação CNJ nº 111/2021):
+//              só em mandado e em documento que sai do processo (ofício, carta, edital)
 //   spec.semData: título centralizado, sem cidade e data no alto (auto e termo trazem a data no texto)
 function docPdf(o,D){
   // D: densidade (ver docPdfAjustado). K encolhe os espaços entre blocos; S e LH, o corpo do texto.
@@ -177,8 +179,8 @@ function docPdf(o,D){
   y+=2;
   o.blocos.forEach(b=>B[b.t](b));
   // aviso do Disque 100 no corpo, depois das assinaturas
-  y+=1;cabe(4);cor(95);txt("É dever de todos proteger crianças e adolescentes contra a violência. Denúncias: Disque 100.",CX,y,"n",7.5,"c");y+=3.3;
-  txt("Recomendação CNJ nº 111/2021, art. 2º",CX,y,"n",7.5,"c");
+  if(o.d100){y+=1;cabe(4);cor(95);txt("É dever de todos proteger crianças e adolescentes contra a violência. Denúncias: Disque 100.",CX,y,"n",7.5,"c");y+=3.3;
+  txt("Recomendação CNJ nº 111/2021, art. 2º",CX,y,"n",7.5,"c")}
   pagina();
   // da 2ª página em diante, identificação no alto (dentro da margem segura)
   const n=pages.length,autC=ofiAutosCurto(o.autos);
@@ -219,7 +221,7 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
   const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
   const envio=[f.envio,(f.destEnd||"").trim()].filter(Boolean).join(": ");
-  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,numeroRef:"Ofício nº "+f.numero,
+  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,numeroRef:"Ofício nº "+f.numero,
     autos:p.autos,cidade:c.cidade,data:ofiDataExtenso(f.dataObj),blocos:[
     {t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
     {t:"dest",nome:f.dest,envio},
@@ -286,5 +288,5 @@ function docHtml(o){
       case"quebra":H.push(`<p style="page-break-after:always">&nbsp;</p>`);break;
       case"prazo":H.push(ofiHtab([["Prazo para resposta",[b.texto,b.obs].filter(Boolean).join(", "),1],["Resposta para",b.dir&&b.dir[1]]]));break;
       case"assin":H.push(ofiHassin(b.pessoas||[]));break}});
-  H.push(OFI_HD100);
+  if(o.d100)H.push(OFI_HD100);
   return H.join("\n")+"\n"}
