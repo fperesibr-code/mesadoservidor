@@ -191,6 +191,7 @@ $("ex_tipo").addEventListener("change",()=>{
 function catCampoHtml(f){
   const id="ex_k_"+f.k,v=esc(CATD[f.k]||""),req=f.req?'<span class="ex-req">obrigatório</span>':"",
     dica=f.d?` <span class="ex-src">${esc(f.d)}</span>`:"",rot=`<label class="fl" for="${id}">${esc(f.r)}${req}${dica}</label>`;
+  if(f.t==="atos")return rot+`<input class="in ex-aobusca" id="ex_aobusca" placeholder="Buscar o ato: réplica, laudo, endereço, penhora..." autocomplete="off" value="${esc(AOBUSCA)}"><div class="ex-serv" id="${id}">${aoLista()}</div>`;
   if(f.t==="serv"){const S=CATD.servicos||{};
     return rot+`<div class="ex-serv" id="${id}">`+EXP_SERV.map(s=>{const o=S[s.k]||{};
       return `<div class="ex-sv"><label><input type="checkbox" data-sv="${s.k}"${o.on?" checked":""}><span>${esc(s.n.charAt(0).toUpperCase()+s.n.slice(1))} <span class="ex-src">${esc(s.ref)}</span></span></label>`+
@@ -199,6 +200,26 @@ function catCampoHtml(f){
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"";
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
+// lista dos atos ordinatórios: caixa de marcar; marcado, abre as opções do ato logo abaixo
+let AOBUSCA="";
+function aoLista(){const S=CATD.atos||{},q=expNorm(AOBUSCA);
+  const vis=AO.filter(a=>!q||(S[a.k]&&S[a.k].on)||expNorm(a.n+" "+(a.sin||"")+" "+(a.ds||a.dsx||"")).includes(q));
+  if(!vis.length)return `<p class="small">Nenhum ato com esse nome. Para um caso sem modelo, use "Ato ordinatório · texto livre".</p>`;
+  return vis.map(a=>{const o=S[a.k]||{},on=!!o.on;
+    const op=on?aoOpcoes(a).map(f=>{const v=o[f.k]!=null?o[f.k]:(f.k==="parte"?a.p:f.def||"");
+      const ctl=f.t==="sel"?`<select class="in" data-aof="${a.k}|${f.k}">${f.op.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
+        :`<input class="in" data-aof="${a.k}|${f.k}" value="${esc(v)}"${f.t==="num"?' inputmode="numeric"':""} placeholder="${esc(f.ph||"")}">`;
+      return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':""}</span>${ctl}</label>`}).join(""):"";
+    return `<div class="ex-sv"><label><input type="checkbox" data-ao="${a.k}"${on?" checked":""}><span>${esc(a.n)}${a.i?"":' <span class="ex-src">sem prazo para a parte</span>'}</span></label>${op?`<div class="ex-aop">${op}</div>`:""}</div>`}).join("")}
+function aoRedesenha(){const el=$("ex_k_atos");if(el)el.innerHTML=aoLista();catDescPinta();catMarca();
+  if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD)}
+$("ex_catf").addEventListener("input",e=>{const el=e.target;
+  if(el.id==="ex_aobusca"){AOBUSCA=el.value;const l=$("ex_k_atos");if(l)l.innerHTML=aoLista();return}
+  if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;catDescPinta();catMarca()}});
+$("ex_catf").addEventListener("change",e=>{const el=e.target;
+  if(el.dataset&&el.dataset.ao){const S=CATD.atos=CATD.atos||{};(S[el.dataset.ao]=S[el.dataset.ao]||{}).on=el.checked;aoRedesenha();
+    if(el.checked){const q=$("ex_catf").querySelector(`[data-aof^="${el.dataset.ao}|"]`);if(q)q.focus()}}
+  else if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;catDescPinta();catMarca()}});
 function catDesenha(){
   if(!CAT)return;
   CAT.campos.forEach(f=>{if(f.t==="sel"&&!CATD[f.k])CATD[f.k]=(f.op||[])[0];if(f.def!=null&&CATD[f.k]==null)CATD[f.k]=f.def});
@@ -235,7 +256,9 @@ function catFaltam(){const f=[];
   if(CAT.quem!=="servidor"&&!String((P&&P.magNome)||"").trim())f.push("nome do magistrado");
   CAT.campos.filter(x=>x.req).forEach(x=>{
     if(x.t==="serv"){if(!expServMarcados(CATD).length)f.push("ao menos um serviço")}
+    else if(x.t==="atos"){if(!aoMarcados(CATD).length)f.push("ao menos um ato")}
     else if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase())});
+  if(CAT.faltam)CAT.faltam(CATD).forEach(x=>f.push(x));
   return f}
 function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.hidden=true}
 function catGera(acao,bt){

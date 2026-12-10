@@ -525,20 +525,31 @@ const AO=[
   t:()=>`Nos termos do art. 130, XI, ${CNPFJ}, entregue o laudo pericial, providencio a expedição de alvará para levantamento dos honorários periciais, que será submetido à assinatura do juiz.`,
   s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"}
 ];
-AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR")).forEach(a=>{
-  const campos=[];
-  if(a.p&&(a.i||a.sel))campos.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(a.p,a.i),meia:1});
-  if(a.i)campos.push({k:"prazo",r:"Prazo, em dias",t:"num",ph:String(a.pz),def:String(a.pz),meia:1,d:a.pz+" dias, salvo se a decisão fixou outro"});
-  (a.c||[]).forEach(f=>campos.push(f));
-  EXP_DOCS.push({id:"ao-"+a.k,arq:"Ato ordinatorio - "+ofiSemAcento(a.n),grupo:"Atos ordinatórios",nome:"Ato ordinatório · "+a.n.charAt(0).toLowerCase()+a.n.slice(1),
-    titulo:"Ato ordinatório",sub:a.n,quem:"servidor",sin:a.sin||"",campos,
-    blocos(d,c,P){const pt=d.parte||a.p;
-      const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]},{t:"par",texto:a.t(d,pt)}];
-      if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(d):aoPz(d,a.pz)});
-      B.push({t:"par",texto:typeof a.s==="function"?a.s(d):a.s});
-      return B},
-    desc(d){const pt=d.parte||a.p;return (a.dsx||aoQuem(pt)+" "+a.ds).slice(0,80)}})});
-
+AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR"));
+// opções de cada ato marcado: quem é intimado, prazo e campos próprios (mov. etc.)
+function aoOpcoes(a){const L=[];
+  if(a.p&&(a.i||a.sel))L.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(a.p,a.i)});
+  if(a.i)L.push({k:"prazo",r:"Prazo, em dias",t:"num",def:String(a.pz),d:"o do modelo; mude se a decisão fixou outro"});
+  (a.c||[]).forEach(f=>L.push(f));return L}
+function aoMarcados(d){const S=d.atos||{};return AO.filter(a=>S[a.k]&&S[a.k].on).map(a=>({a,v:Object.assign({parte:a.p,prazo:a.pz!=null?String(a.pz):""},S[a.k])}))}
+function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));return f}
+function aoBlocos(a,v,varios){const B=[];
+  if(varios)B.push({t:"secao",texto:a.n});
+  B.push({t:"par",texto:a.t(v,v.parte||a.p)});
+  if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
+  B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
+// um documento só: a pessoa marca o ato (ou mais de um, que saem em seções no mesmo documento)
+EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · série 2026 (marcar o ato)",
+  titulo:"Ato ordinatório",sub:"",quem:"servidor",
+  campos:[{k:"atos",r:"Atos",t:"atos",req:1,d:"busque pelo nome e marque; com mais de um, saem em seções no mesmo documento"}],
+  subf(d){return aoMarcados(d).map(x=>x.a.n).join(" · ")},
+  arqf(d){const M=aoMarcados(d);return "Ato ordinatorio"+(M.length?" - "+ofiSemAcento(M.map(x=>x.a.n).join(" e ")).slice(0,70):"")},
+  faltam:aoFaltam,
+  blocos(d,c,P){const M=aoMarcados(d),B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
+    M.forEach(({a,v})=>aoBlocos(a,v,M.length>1).forEach(b=>B.push(b)));return B},
+  desc(d){const M=aoMarcados(d);if(!M.length)return"";
+    if(M.length===1){const {a,v}=M[0];return (a.dsx||aoQuem(v.parte||a.p)+" "+a.ds).slice(0,80)}
+    let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){
@@ -547,10 +558,10 @@ function expSpec(def,c,P,d,data){
   B.push({t:"par",texto:expData(c,data||new Date())});
   (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
   const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
-  return {cab,titulo:tit,sub:(def.livre&&String(d.sub||"").trim())||def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
+  return {cab,titulo:tit,sub:(def.subf&&def.subf(d))||(def.livre&&String(d.sub||"").trim())||def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
     meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe,mov:d.mov||P.mov},
     cidade:c.cidade,data:autoDataCurta(data||new Date()),blocos:B}}
 function expNomeArquivo(def,P,d){
   const a=ofiAutosCurto(P.autos||"");
   const as=def.livre&&String(d.sub||"").trim()?ofiSemAcento(String(d.sub).trim()).replace(/[\\\/:*?"<>|]/g,"-").slice(0,60):"";
-  return [def.arq||def.titulo,as,d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}
+  return [(def.arqf&&def.arqf(d))||def.arq||def.titulo,as,d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}
