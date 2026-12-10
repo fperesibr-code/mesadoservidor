@@ -182,19 +182,16 @@ function docPdf(o,D){
    const tw=Math.min(TW,Math.max(...T.map(r=>ofiLarg(r[0],r[1],r[2])))),th=T.reduce((s,r)=>s+r[3],0),x0=CX-(bw+gap+tw)/2,top=20,hh=Math.max(bh,th);
    cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(x0)} ${Y(top+(hh-bh)/2+bh)} cm /Im1 Do Q\n`;
    y=top+(hh-th)/2+3.4;T.forEach(r=>{cor(r[4]?95:25);txt(r[0],x0+bw+gap,y,r[1],r[2]);y+=r[3]});y=top+hh+2.5}
-  y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=Math.max(7,9*K);
-  // título centralizado entre fios em todos os documentos
-  let corpo=o.blocos;
-  if(o.semData){ // como no HTML: título espaçado entre os fios e, abaixo, o quadro do processo; a data vem no próprio texto
-    const te=ofiTitEsp(o.titulo);
-    if(ofiLarg(te,"b",12)<=W){txt(te,CX,y,"b",12,"c");y+=5.2}
-    else ofiQuebra(o.titulo.toUpperCase(),"b",12,W).forEach(l=>{txt(l,CX,y,"b",12,"c");y+=5.2});
-    if(o.sub){cor(95);ofiQuebra(o.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}
-    y+=.6;linha(L,y,R,y,.15);y+=6*K}
-  else{ // ofício: o mesmo título centralizado entre fios; cidade e data logo abaixo, à direita
-    txt(ofiTitEsp(o.titulo),CX,y,"b",12,"c");y+=5.2;
-    if(o.sub){cor(95);ofiQuebra(o.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}
-    y+=.6;linha(L,y,R,y,.15);y+=5.5;txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5*K}
+  // sem fios (o Projudi desloca as linhas do HTML quando o juiz assina): o título fica numa faixa cinza
+  // que é a primeira linha do quadro do processo, igual no PDF e no HTML
+  y+=Math.max(5,7*K);cor(25);
+  let corpo=o.blocos.slice();
+  if(!o.semData){txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=Math.max(4,5*K)} // ofício: cidade e data no alto
+  {const tl=ofiQuebra(ofiTitEsp(o.titulo),"b",12,W-8),sl=o.sub?ofiQuebra(o.sub,"i",9,W-8):[];
+   const hb=3.2+tl.length*5.2+sl.length*4+1.6;cabe(hb+20);
+   cor(232);cs+="0.667 G\n";caixa(L,y,W,hb,.2,true,1.2);cor(20);
+   let ty=y+6.2;tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.2});cor(85);sl.forEach(l=>{txt(l,CX,ty-.6,"i",9,"c");ty+=4});cor(25);
+   y+=hb;if(corpo[0]&&corpo[0].t==="quadro")B.quadro(corpo.shift());else y+=Math.max(5,7*K)}
   y+=2;
   corpo.forEach(b=>B[b.t](b));
   // aviso do Disque 100 no corpo, depois das assinaturas
@@ -263,7 +260,7 @@ function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=
 /* ---------- o mesmo documento em HTML, para colar no editor do Projudi ---------- */
 // Segue os modelos do Projudi: Verdana em span, tamanho em px, line-height 1, tabela sem borda,
 // duas linhas horizontais emoldurando o título, parágrafos com recuo de 70px.
-const OFI_HFONTE="Arial",OFI_HF=12,OFI_HFUNDO="#f4f4f4";
+const OFI_HFONTE="Arial",OFI_HF=12,OFI_HFUNDO="#f4f4f4",OFI_HTIT="#e6e6e6";
 function ofiHesc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function ofiHsp(s,{sz=OFI_HF,b=false,i=false,bruto=false}={}){let x=bruto?s:ofiHesc(s);if(b)x="<strong>"+x+"</strong>";if(i)x="<em>"+x+"</em>";
   return `<span style="color:#000000"><span style="font-size:${sz}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span></span>`}
@@ -296,10 +293,14 @@ function ofiHassin(P){
 const OFI_HD100=`<p style="line-height:1; text-align:center"><span style="color:#000000"><span style="font-size:10px"><span style="font-family:${OFI_HFONTE}">É um dever de todos, sem exceção, proteger crianças e adolescentes contra a violência infantil.<br /><em>Canal de comunicação para proteção de crianças e adolescentes - Disque 100<br />(Art. 2º, Recomendação CNJ nº 111/2021)</em></span></span></span></p>`;
 function docHtml(o){
   const H=[],B=(o.blocos||[]).slice();const c=ofiHcab(o.cab);if(c)H.push(c);
-  H.push(`<hr />`);
-  H.push(`<p style="line-height:1; text-align:center">${ofiHsp(ofiHtit(o.titulo),{sz:14,b:true,bruto:true})}`+
-    (o.sub?`<br />${ofiHsp("("+String(o.sub).replace(/^\(|\)$/g,"")+")",{sz:10,i:true})}`:"")+`</p>`);
-  H.push(`<hr />`);
+  // sem <hr />: no Projudi, os fios se deslocam quando o juiz assina. O título vai numa faixa cinza,
+  // primeira linha do quadro do processo (cor de célula não se desloca)
+  H.push(`<p>&nbsp;</p>`);
+  if(!o.semData&&o.cidade)H.push(`<p style="line-height:1; text-align:right">${ofiHsp(o.cidade+", "+o.data+".")}</p>`);
+  const faixa=`<tr><td colspan="2" style="background-color:${OFI_HTIT}; text-align:center; line-height:1.3; padding:8px">${ofiHsp(ofiHtit(o.titulo),{sz:16,b:true,bruto:true})}`+
+    (o.sub?`<br />${ofiHsp(String(o.sub).replace(/^\(|\)$/g,""),{sz:11,i:true})}`:"")+`</td></tr>`;
+  if(B[0]&&B[0].t==="quadro")H.push(ofiHtab(B.shift().linhas).replace("<tbody>","<tbody>"+faixa));
+  else H.push(`<table border="0" cellpadding="4" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>${faixa}</tbody></table>`);
   B.forEach(b=>{
     switch(b.t){
       case"quadro":H.push(ofiHtab(b.linhas));break;
