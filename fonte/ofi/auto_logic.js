@@ -144,7 +144,7 @@ function autoQuem(a){const q=a.quem||{};return [q.nome,q.cargo].filter(Boolean).
 function autoSpecAuto(cab,c,p,a,d,dc){
   const vara=String(c.vara||"").split(" - ")[0].trim()||"Secretaria";
   const local=`na Secretaria da ${vara}${c.comarca?" da "+c.comarca:""}`,B=[];
-  B.push({t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)],["IMÓVEL",a.imovel]]});
+  B.push({t:"quadro",linhas:[["AUTOS",p.autos,1],["SERVENTIA",p.serventia],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)],["IMÓVEL",a.imovel]]});
   B.push({t:"par",texto:`${autoAbertura(d)}, ${local}, ${autoQuem(a)?autoQuem(a)+", ":""}em cumprimento à decisão de mov. ${autoMov(p.mov)} e nos termos do art. 597, §§ 1º, 3º e 4º, do Código de Processo Civil (CPC), lavra o auto de divisão do imóvel acima.${a.base?" "+a.base.trim().replace(/\.?$/,"."):""}`});
   B.push({t:"secao",texto:"I. Confinações e extensão do imóvel"});
   B.push({t:"par",texto:`O imóvel tem ${a.areaTotal} ha${a.matricula?" e é descrito na matrícula "+a.matricula:" e é descrito no título"} pelas seguintes divisas: "${String(a.divisas).trim().replace(/^"|"$/g,"")}"${a.divisasRef?" ("+a.divisasRef.trim()+")":""}.`});
@@ -161,7 +161,7 @@ function autoSpecAuto(cab,c,p,a,d,dc){
     (autoSemPerito(a)?` Como não houve perito nomeado, em razão da dispensa da prova pericial${autoMov(a.dispensaMov)?" (mov. "+autoMov(a.dispensaMov)+")":""}, o auto vai assinado pelo juiz.`:"")});
   B.push(autoAssin(p,a));
   return {cab,titulo:"AUTO DE DIVISÃO",sub:"Art. 597 do Código de Processo Civil",semData:true,
-    numeroRef:"Auto de divisão",autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}
+    numeroRef:"Auto de divisão",meta:{tipo:"Auto de divisão",serventia:p.serventia,classe:p.classe,mov:p.mov},autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}
 function autoDivisaBlocos(a){
   const dv=a.divisa||{},B=[];
   if(dv.memo&&dv.memo.grupos[dv.grupo]){const r=dv.memo,g=r.grupos[dv.grupo];
@@ -182,7 +182,7 @@ function autoSpecFolha(cab,c,p,a,f,k,dc){
   if(autoQuem(a))B.push({t:"rotulo",k:"Lavrada por:",v:autoQuem(a)+".",sz:10});
   B.push(autoAssin(p,a));
   return {cab,titulo:"FOLHA DE PAGAMENTO Nº "+k,sub:[f.rotulo,`integra o auto de divisão lavrado em ${dc} nos autos acima`].filter(Boolean).join(" · "),
-    semData:true,numeroRef:"Folha de pagamento nº "+k,autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}
+    semData:true,meta:{tipo:"Folha de pagamento",serventia:p.serventia,classe:p.classe,mov:p.mov},numeroRef:"Folha de pagamento nº "+k,autos:p.autos,cidade:c.cidade,data:dc,blocos:B}}
 function autoNomeArquivo(autos){const a=ofiAutosCurto(autos);return["Auto de divisao",a].filter(Boolean).join(" - ")+".pdf"}
 function autoNomeFolha(autos,k,f){
   const q=ofiLista(f.quinhoeiros)[0]||"",nome=ofiSemAcento(q.split(",")[0]).replace(/[^A-Za-z0-9 .\-]/g,"").trim().slice(0,40).trim();

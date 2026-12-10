@@ -75,7 +75,11 @@
     <div class="box">
       <div class="ex-pr">
         <div><label class="fl" for="ex_p_autos">Autos</label><input class="in" id="ex_p_autos" data-p="autos"></div>
-        <div><label class="fl" for="ex_p_classe">Classe</label><input class="in" id="ex_p_classe" data-p="classe"></div>
+        <div><label class="fl" for="ex_p_serventia">Serventia <span class="ex-src">ex.: Vara Cível</span></label><input class="in" id="ex_p_serventia" data-p="serventia" list="ex_servs" autocomplete="off"><datalist id="ex_servs"></datalist></div>
+      </div>
+      <label class="fl" for="ex_p_classe">Classe <span class="ex-src">digite parte do nome e escolha na lista da TPU</span></label><input class="in" id="ex_p_classe" data-p="classe" list="ex_tpu" autocomplete="off" placeholder="ex.: execução de título extrajudicial"><datalist id="ex_tpu"></datalist>
+      <p class="ex-miss" id="ex_p_clsav" hidden></p>
+      <div class="ex-pr">
         <div><label class="fl" for="ex_p_ativo">Polo ativo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_ativo" data-p="ativo"></textarea></div>
         <div><label class="fl" for="ex_p_passivo">Polo passivo <span class="ex-src">um nome por linha</span></label><textarea class="ta" style="min-height:64px;margin-top:0" id="ex_p_passivo" data-p="passivo"></textarea></div>
       </div>

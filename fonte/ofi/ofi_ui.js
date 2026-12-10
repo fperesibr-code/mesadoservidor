@@ -47,12 +47,24 @@ pintaCargo();resumoCfg();if(!cfg.comarca||!cfg.vara)$("ex_cfgbox").open=true;
 
 /* ----- processo ----- */
 function pintaProc(src){
-  ["autos","classe","magNome","mov"].forEach(k=>$("ex_p_"+k).value=P[k]||"");
+  if(P.classe&&expClasse(P.classe))P.classe=expClasse(P.classe);
+  ["autos","serventia","classe","magNome","mov"].forEach(k=>$("ex_p_"+k).value=P[k]||"");clsMarca();
   $("ex_p_ativo").value=(P.ativo||[]).join("\n");$("ex_p_passivo").value=(P.passivo||[]).join("\n");
   const sel=$("ex_p_magCargo");if(P.magCargo&&![...sel.options].some(o=>o.value===P.magCargo))sel.add(new Option(P.magCargo));sel.value=P.magCargo||cfg.magCargo||"Juiz de Direito";P.magCargo=sel.value;
   $("ex_p_magsrc").textContent=src&&P._magLido?"lido da assinatura":"";
-  $("ex_p_src").textContent=src?"Autos, classe e partes copiados do texto colado (bloco das partes do Projudi). Confira antes de gerar; tudo pode ser editado.":"";
+  $("ex_p_src").textContent=src?"Autos, serventia, classe e partes copiados do texto colado. Confira antes de gerar; tudo pode ser editado.":"";
   $("ex_forca").hidden=!P.forca;marcaMov()}
+// classe: só vale a grafia da TPU; sem lista carregada, não trava
+(function(){const dl=$("ex_tpu");if(dl&&EXP_CLS.length)dl.innerHTML=EXP_CLS.map(c=>`<option value="${esc(c)}">`).join("");
+  const ds=$("ex_servs");if(ds)ds.innerHTML=(cfg.servs||[]).map(s=>`<option value="${esc(s)}">`).join("")})();
+function clsOk(){const v=String((P&&P.classe)||"").trim();return !v||!EXP_CLS.length||!!expClasse(v)}
+function clsMarca(){const av=$("ex_p_clsav");if(!av)return;const ok=clsOk();av.hidden=ok;$("ex_p_classe").classList.toggle("ex-need",!ok);
+  if(!ok)av.textContent="Esta classe não está na lista da TPU. Escolha uma das opções que aparecem ao digitar."}
+$("ex_p_classe").addEventListener("change",()=>{const c=expClasse($("ex_p_classe").value);if(c){$("ex_p_classe").value=c;P.classe=c}clsMarca()});
+$("ex_p_classe").addEventListener("blur",clsMarca);
+// guarda as serventias já usadas, para aparecerem na lista da próxima vez
+function servGuarda(){const s=String((P&&P.serventia)||"").trim();if(!s)return;const L=cfg.servs||[];
+  if(!L.includes(s)){cfg.servs=[s,...L].slice(0,12);salvaCfg();const ds=$("ex_servs");if(ds)ds.innerHTML=cfg.servs.map(x=>`<option value="${esc(x)}">`).join("")}}
 function marcaMov(){$("ex_p_mov").classList.toggle("ex-need",!String(P.mov||"").trim())}
 document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("input",()=>{
   const k=el.dataset.p;P[k]=k==="ativo"||k==="passivo"?el.value.split("\n"):el.value;if(k==="mov")marcaMov();
@@ -85,6 +97,7 @@ function faltam(c){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!String(cfg.email||"").trim())f.push("canal para resposta (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
   if(!String(cfg.cargo||"").trim())f.push("cargo de quem assina (Dados da serventia)");else if(!/^ju[íi]za?\s+de\s+direito$/i.test(cfg.cargo.trim())&&!String(cfg.nome||"").trim())f.push("quem assina (Dados da serventia)");
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
+  if(!clsOk())f.push("a classe como está na TPU (escolha na lista)");
   if(!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
   if(!c.prov.trim())f.push("providência");if(!(+c.prazo>0))f.push("prazo");return f}
 function atualiza(c){
@@ -112,6 +125,7 @@ $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]
   const f=faltam(c),m=$("ex_m"+c.id);
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;return}
   m.hidden=true;
+  servGuarda();
   let sp;try{sp=ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c})}catch(err){m.hidden=false;m.textContent="Não foi possível montar o ofício: "+err.message;return}
   const nome=(c.arquivo||"Oficio.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
   if(a==="html"){autoCopia(docHtml(sp),nome,b);return}
@@ -127,14 +141,14 @@ function msg(t){const m=$("ex_msg");m.hidden=!t;m.textContent=t||""}
 $("ex_ler").addEventListener("click",()=>{
   const t=$("ex_in").value;if(!t.trim()){msg("Cole a decisão na caixa acima.");return}
   const r=ofiExtrai(t);
-  P={autos:r.autos,classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
+  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
 $("ex_manual").addEventListener("click",()=>{
-  P={autos:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
+  P={autos:"",serventia:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
   msg("");pintaProc(false);$("ex_out").hidden=false;
   if(MODO==="auto")autoInicia();else if(CAT)catDesenha();else{CARDS=[novoCard()];desenha()}$("ex_p_autos").focus()});
 $("ex_add").addEventListener("click",()=>{CARDS.push(novoCard());desenha();$("ex_dest"+CARDS[CARDS.length-1].id).focus()});
@@ -172,7 +186,7 @@ function catCampoHtml(f){
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
 function catDesenha(){
   if(!CAT)return;
-  CAT.campos.forEach(f=>{if(f.t==="sel"&&!CATD[f.k])CATD[f.k]=(f.op||[])[0]});
+  CAT.campos.forEach(f=>{if(f.t==="sel"&&!CATD[f.k])CATD[f.k]=(f.op||[])[0];if(f.def!=null&&CATD[f.k]==null)CATD[f.k]=f.def});
   const H=[];let fila=[];
   const descarrega=()=>{if(!fila.length)return;
     H.push(fila.length>1?`<div class="ex-pr">${fila.map(x=>"<div>"+x+"</div>").join("")}</div>`:fila[0]);fila=[]};
@@ -202,6 +216,7 @@ function catFaltam(){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
   if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem assina e o cargo (Dados da serventia)");
   if(!String((P&&P.autos)||"").trim())f.push("número dos autos");
+  if(!clsOk())f.push("a classe como está na TPU (escolha na lista)");
   if(CAT.quem!=="servidor"&&!String((P&&P.magNome)||"").trim())f.push("nome do magistrado");
   CAT.campos.filter(x=>x.req).forEach(x=>{
     if(x.t==="serv"){if(!expServMarcados(CATD).length)f.push("ao menos um serviço")}
@@ -212,7 +227,7 @@ function catGera(acao,bt){
   const m=$("ex_catmiss"),f=catFaltam();
   if(CAT.id==="ato-custas"&&/juizado/i.test((P&&P.classe)||"")){m.hidden=false;m.textContent="Este processo é do Juizado Especial ("+P.classe+"). Lá, as custas de serviço não são cobradas: só nos casos da Tabela XI da Resolução TJGO n. 81/2017.";return}
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;m.scrollIntoView({behavior:"smooth",block:"center"});return}
-  m.hidden=true;
+  m.hidden=true;servGuarda();
   const pp={...P,magCargo:$("ex_p_magCargo").value};
   let spec;try{spec=expSpec(CAT,cfg,pp,CATD,new Date())}catch(err){m.hidden=false;m.textContent="Não foi possível montar o documento: "+err.message;return}
   const nome=($("ex_catarq").value||"Documento.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
@@ -295,7 +310,7 @@ $("ex_a_usar").addEventListener("click",()=>{const r=A&&A.memo;if(!r)return;
     const tot=parseFloat(String(A.areaTotal).replace(/\./g,"").replace(",",".")),qa=r.area;
     if(A.folhas.length===2&&tot>0&&qa>0){const o=A.folhas.find(x=>x!==f);if(!String(o.area).trim())o.area=autoNum(tot-qa,4)}}
   folhasDesenha();autoMarca();$("ex_a_folhas").scrollIntoView({behavior:"smooth",block:"start"})});
-function autoFaltam(){const f=[];
+function autoFaltam(){const f=[];if(!clsOk())f.push("a classe como está na TPU (escolha na lista)");
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
   if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem lavra o auto e o cargo (Dados da serventia)");
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");if(!String(P.mov||"").trim())f.push("mov. da decisão");

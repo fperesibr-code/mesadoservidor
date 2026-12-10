@@ -48,6 +48,13 @@ function ofiPolo(L,rot){
       o.push(l)}
     return o.filter(Boolean)}
   return[]}
+// serventia do processo: "SERVENTIA" no bloco da decisão, "Serventia" na capa ou a última coluna
+// da tabela de Responsáveis. Sai sem o nome da comarca na frente ("Hidrolândia - Vara Cível" -> "Vara Cível").
+function ofiServ(L){
+  let v=ofiLinhaVal(L,"SERVENTIA");
+  if(!v){const i=L.findIndex(l=>/Serventia do Processo\s*$/i.test(l));
+    if(i>=0)for(let k=i+1;k<Math.min(L.length,i+6);k++){const c=L[k].split("\t").map(s=>s.trim()).filter(Boolean);if(c.length>=3){v=c[c.length-1];break}}}
+  return String(v||"").replace(/^[^-]{2,40}\s-\s(?=(Vara|Juizado|Juízo|Ju[ií]zo|\d))/i,"").trim()}
 function ofiExtrai(texto){
   const t=String(texto||"").replace(/\r/g,"").replace(/ /g," ");
   const L=t.split("\n").map(s=>s.trim());
@@ -56,6 +63,8 @@ function ofiExtrai(texto){
   let m=t.match(/AUTOS\s+N[º°.]*\s*:?\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i)||t.match(/(?:processo|autos)\s+(?:n[º°.]*\s*)?(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i);
   if(m)r.autos=m[1];else{const top=L.slice(0,20).join("\n").match(cnj);if(top)r.autos=top[0]}
   r.classe=ofiLinhaVal(L,"PROCEDIMENTO")||ofiLinhaVal(L,"CLASSE");
+  r.serventia=ofiServ(L);
+  if(!r.autos){const n=t.match(/N[úu]mero\s+(?:do\s+)?Processo\s*\n?\s*\[?(\d{7}-\d{2}(?:\.\d{4}\.\d\.\d{2}\.\d{4})?)/i);if(n)r.autos=n[1]}
   r.ativo=ofiPolo(L,"POLO ATIVO");r.passivo=ofiPolo(L,"POLO PASSIVO");
   for(let i=L.length-1;i>0;i--){const c=L[i].match(/^(Ju[íi]za?|Juiz)\s+(de\s+Direito|Substitut[oa])\b.*$/i);
     if(c){let j=i-1;while(j>0&&!L[j])j--;if(L[j]&&L[j].length<80&&!/[.:;]$/.test(L[j])){r.magNome=L[j];r.magCargo=c[0].replace(/\s+/g," ").trim()}break}}
@@ -108,6 +117,8 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //   spec.d100: aviso do Disque 100 depois da assinatura (art. 2º da Recomendação CNJ nº 111/2021):
 //              só em mandado e em documento que sai do processo (ofício, carta, edital)
 //   spec.semData: título centralizado, sem cidade e data no alto (auto e termo trazem a data no texto)
+// título em caixa alta, sem letras espaçadas: a busca e a leitura por IA acham "ATO ORDINATÓRIO"
+function ofiTitEsp(s){return String(s).toUpperCase()}
 function docPdf(o,D){
   // D: densidade (ver docPdfAjustado). K encolhe os espaços entre blocos; S e LH, o corpo do texto.
   D=D||{S:11,LH:5.2,K:1};const K=D.K;
@@ -133,8 +144,8 @@ function docPdf(o,D){
       const h=ls.reduce((a,l)=>a+l.length*4.6+1,0)+4.4;cabe(Math.min(h,40));
       cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true,1.2);
       let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
-      y+=h+5*K;cor(25)},
-    secao(b){cabe(24);cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=5;cor(25)},
+      y+=h+Math.max(6,7.5*K);cor(25)},
+    secao(b){cabe(24);cor(25);txt(b.texto.toUpperCase(),CX,y,"b",9,"c");y+=5.4},
     dest(b){cabe(14);B.secao({texto:"Destinatário"});ofiQuebra(b.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
       if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4*K},
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
@@ -163,21 +174,29 @@ function docPdf(o,D){
     titulo2(b){cabe(20);txt(b.texto,CX,y,"b",13,"c");y+=5;if(b.sub){cor(95);ofiQuebra(b.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}y+=4}};
 
   // cabeçalho (só na primeira página, como no padrão ofício)
-  y=22;const im=OFI_D.img,bw=12,bh=bw*im.h/im.w;
-  cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(CX-bw/2)} ${Y(y+bh)} cm /Im1 Do Q\n`;y+=bh+4.3;
-  cor(25);txt("PODER JUDICIÁRIO",CX,y,"b",10,"c");y+=4.4;
-  txt("TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS",CX,y,"b",10,"c");y+=4.4;
-  // comarca e vara na mesma linha, como no modelo do Projudi
-  ofiQuebra([o.cab.comarca,o.cab.vara].filter(Boolean).join(" - "),"n",9.5,W).forEach(l=>{txt(l,CX,y,"n",9.5,"c");y+=4.2});
-  cor(95);[o.cab.end,o.cab.contato].filter(Boolean).forEach(s=>ofiQuebra(s,"n",7.5,W).forEach(l=>{txt(l,CX,y,"n",7.5,"c");y+=3.3}));
-  y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=9*K;
-  // título à esquerda, cidade e data à direita (igual em todos os documentos)
-  if(o.semData){ // auto e termo: título no centro e data no próprio texto
-    txt(o.titulo,CX,y,"b",13,"c");y+=5;if(o.sub){cor(95);txt(o.sub,CX,y,"i",9,"c");cor(25);y+=4}}
-  else{txt(o.titulo,L,y,"b",13);txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5;
-    if(o.sub){cor(95);txt(o.sub,L,y,"i",9);cor(25);y+=4}}
+  // como no modelo do Projudi: brasão à esquerda, texto alinhado à esquerda ao lado dele, o conjunto centralizado
+  const im=OFI_D.img;{const bw=15,bh=bw*im.h/im.w,gap=4,TW=W-bw-gap;
+   const T=[["PODER JUDICIÁRIO","b",10,4.4],["TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS","b",10,4.4]];
+   ofiQuebra([o.cab.comarca,o.cab.vara].filter(Boolean).join(" - "),"n",9.5,TW).forEach(l=>T.push([l,"n",9.5,4.2]));
+   [o.cab.end,o.cab.contato].filter(Boolean).forEach(s=>ofiQuebra(s,"n",7.5,TW).forEach(l=>T.push([l,"n",7.5,3.3,1])));
+   const tw=Math.min(TW,Math.max(...T.map(r=>ofiLarg(r[0],r[1],r[2])))),th=T.reduce((s,r)=>s+r[3],0),x0=CX-(bw+gap+tw)/2,top=20,hh=Math.max(bh,th);
+   cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(x0)} ${Y(top+(hh-bh)/2+bh)} cm /Im1 Do Q\n`;
+   y=top+(hh-th)/2+3.4;T.forEach(r=>{cor(r[4]?95:25);txt(r[0],x0+bw+gap,y,r[1],r[2]);y+=r[3]});y=top+hh+2.5}
+  y+=.7;cor(25);linha(L,y,R,y,.5);linha(L,y+.9,R,y+.9,.15);y+=Math.max(7,9*K);
+  // título centralizado entre fios em todos os documentos
+  let corpo=o.blocos;
+  if(o.semData){ // como no HTML: título espaçado entre os fios e, abaixo, o quadro do processo; a data vem no próprio texto
+    const te=ofiTitEsp(o.titulo);
+    if(ofiLarg(te,"b",12)<=W){txt(te,CX,y,"b",12,"c");y+=5.2}
+    else ofiQuebra(o.titulo.toUpperCase(),"b",12,W).forEach(l=>{txt(l,CX,y,"b",12,"c");y+=5.2});
+    if(o.sub){cor(95);ofiQuebra(o.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}
+    y+=.6;linha(L,y,R,y,.15);y+=6*K}
+  else{ // ofício: o mesmo título centralizado entre fios; cidade e data logo abaixo, à direita
+    txt(ofiTitEsp(o.titulo),CX,y,"b",12,"c");y+=5.2;
+    if(o.sub){cor(95);ofiQuebra(o.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}
+    y+=.6;linha(L,y,R,y,.15);y+=5.5;txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=5*K}
   y+=2;
-  o.blocos.forEach(b=>B[b.t](b));
+  corpo.forEach(b=>B[b.t](b));
   // aviso do Disque 100 no corpo, depois das assinaturas
   if(o.d100){y+=1;cabe(4);cor(95);txt("É dever de todos proteger crianças e adolescentes contra a violência. Denúncias: Disque 100.",CX,y,"n",7.5,"c");y+=3.3;
   txt("Recomendação CNJ nº 111/2021, art. 2º",CX,y,"n",7.5,"c")}
@@ -188,7 +207,7 @@ function docPdf(o,D){
     txt([o.numeroRef,"Autos "+autC].filter(Boolean).join("  ·  "),L,TOP-7,"n",8);txt(`Página ${i+1} de ${n}`,R,TOP-7,"n",8,"r");cor(190);linha(L,TOP-5,R,TOP-5,.2);return c+cs});
 
   const ob=[],add=s=>{ob.push(s);return ob.length};
-  const cat=add("<< /Type /Catalog /Pages 2 0 R >>");add("");
+  const cat=add("<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) >>");add("");
   const fn=["Helvetica","Helvetica-Bold","Helvetica-Oblique"].map(b=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${b} /Encoding /WinAnsiEncoding >>`));
   const img=atob(im.dat);
   const imo=add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace [/Indexed /DeviceRGB ${im.pal.length/6-1} <${im.pal}>] /BitsPerComponent ${im.bpc} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${im.bpc} /Columns ${im.w} >> /Length ${img.length} >>\nstream\n${img}\nendstream`);
@@ -196,7 +215,13 @@ function docPdf(o,D){
   const kids=pg.map(c=>{const co=add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
     return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources ${res} /Contents ${co} 0 R >>`)});
   ob[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
-  const info=add(`<< /Title (${ofiEsc(ofiWin([o.numeroRef||o.titulo,"Autos "+o.autos].join(" - ")))}) >>`);
+  // metadados: título, assunto, palavras-chave (tipo, serventia, classe, mov.), autor = a serventia, data.
+  // Nada que identifique pessoa (parte, CPF, endereço): o metadado viaja escondido com o arquivo.
+  const M=o.meta||{},pe=s=>`(${ofiEsc(ofiWin(String(s)))})`,dt=new Date(),z=n=>String(n).padStart(2,"0");
+  const kw=[M.tipo||o.numeroRef||o.titulo,M.serventia,M.classe,M.mov?"mov. "+String(M.mov).replace(/^mov\.?\s*/i,""):""].filter(Boolean).join("; ");
+  const autor=[o.cab&&o.cab.vara,o.cab&&o.cab.comarca].filter(Boolean).join(" - ");
+  const quando=`D:${dt.getFullYear()}${z(dt.getMonth()+1)}${z(dt.getDate())}${z(dt.getHours())}${z(dt.getMinutes())}${z(dt.getSeconds())}${(o=>(o<=0?"+":"-")+z(Math.floor(Math.abs(o)/60))+"'"+z(Math.abs(o)%60)+"'")(dt.getTimezoneOffset())}`;
+  const info=add(`<< /Title ${pe([o.numeroRef||o.titulo,"Autos "+o.autos].join(" - "))}${o.sub?" /Subject "+pe(o.sub):""}${kw?" /Keywords "+pe(kw):""}${autor?" /Author "+pe(autor):""} /Creator (Gerador de expedientes) /CreationDate (${quando}) >>`);
   let s="%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";const off=[];
   ob.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
   const xr=s.length;s+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,"0")+" 00000 n \n").join("");
@@ -221,9 +246,9 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
   const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
   const envio=[f.envio,(f.destEnd||"").trim()].filter(Boolean).join(": ");
-  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,numeroRef:"Ofício nº "+f.numero,
+  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,meta:{tipo:"Ofício",serventia:p.serventia,classe:p.classe,mov:f.mov||p.mov},numeroRef:"Ofício nº "+f.numero,
     autos:p.autos,cidade:c.cidade,data:ofiDataExtenso(f.dataObj),blocos:[
-    {t:"quadro",linhas:[["AUTOS",p.autos,1],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
+    {t:"quadro",linhas:[["AUTOS",p.autos,1],["SERVENTIA",p.serventia],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
     {t:"dest",nome:f.dest,envio},
     {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||"Cumprimento de decisão judicial"},
     {t:"par",texto:juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
@@ -238,23 +263,24 @@ function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=
 /* ---------- o mesmo documento em HTML, para colar no editor do Projudi ---------- */
 // Segue os modelos do Projudi: Verdana em span, tamanho em px, line-height 1, tabela sem borda,
 // duas linhas horizontais emoldurando o título, parágrafos com recuo de 70px.
-const OFI_HFONTE="Verdana",OFI_HF=12,OFI_HFUNDO="#f4f4f4";
+const OFI_HFONTE="Arial",OFI_HF=12,OFI_HFUNDO="#f4f4f4";
 function ofiHesc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function ofiHsp(s,{sz=OFI_HF,b=false,i=false,bruto=false}={}){let x=bruto?s:ofiHesc(s);if(b)x="<strong>"+x+"</strong>";if(i)x="<em>"+x+"</em>";
   return `<span style="color:#000000"><span style="font-size:${sz}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span></span>`}
-function ofiHpar(s,{al="justify",b=false,sz=OFI_HF,ind=true,bruto=false}={}){
+function ofiHpar(s,{al="justify",b=false,sz=OFI_HF,ind=false,bruto=false}={}){
   return `<p style="line-height:1; text-align:${al}${ind&&al==="justify"?"; text-indent:70px":""}">${ofiHsp(s,{b,sz,bruto})}</p>`}
-// títulos saem espaçados, como nos modelos: "T E R M O  D E  P E N H O R A"
-function ofiHtit(s){return String(s).toUpperCase().split(/\s+/).map(w=>w.split("").join(" ")).join("&nbsp; &nbsp;")}
+// títulos em caixa alta, sem letras espaçadas (busca e leitura por IA)
+function ofiHtit(s){return ofiHesc(String(s).toUpperCase())}
 function ofiHcab(c){
   if(!c)return"";
-  const L=[];
-  if(OFI_D.png)L.push(`<span style="font-size:14px"><img src="data:image/png;base64,${OFI_D.png}" style="height:52px" /></span>`);
-  L.push(`<span style="font-size:14px"><strong>PODER JUDICIÁRIO</strong><br /><strong>TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS</strong>`+
-    ([c.comarca,c.vara].filter(Boolean).length?`<br />${ofiHesc([c.comarca,c.vara].filter(Boolean).join(" - "))}`:"")+`</span>`);
-  const e=[c.end,c.contato].filter(Boolean).map(ofiHesc).join("<br />");
-  if(e)L.push(`<span style="font-size:10px"><em>${e}</em></span>`);
-  return `<p style="line-height:1; text-align:center"><span style="font-family:${OFI_HFONTE}"><span style="color:#000000">${L.join("<br />")}</span></span></p>`}
+  const img=OFI_D.png?`<img src="data:image/png;base64,${OFI_D.png}" style="height:56px" />`:"&nbsp;";
+  const cv=[c.comarca,c.vara].filter(Boolean).join(" - ");
+  const e=[c.end,c.contato].filter(Boolean).map(ofiHesc).join("<br />\n");
+  return `<table align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:auto">\n<tbody>\n<tr>\n`+
+    `<td style="vertical-align:middle">${img}</td>\n<td style="width:16px">&nbsp;</td>\n`+
+    `<td style="vertical-align:middle"><span style="color:#000000"><span style="font-size:14px"><span style="font-family:${OFI_HFONTE}"><strong>PODER JUDICIÁRIO</strong><br />\n`+
+    `<strong>TRIBUNAL DE JUSTIÇA DO ESTADO DE GOIÁS</strong>${cv?"<br />\n"+ofiHesc(cv):""}</span></span>`+
+    (e?`<br />\n<span style="font-size:11px"><span style="font-family:${OFI_HFONTE}">${e}</span></span>`:"")+`</span></td>\n</tr>\n</tbody>\n</table>`}
 function ofiHtab(linhas){
   const F=`background-color:${OFI_HFUNDO}; line-height:1; vertical-align:top`;
   const rows=linhas.filter(r=>[].concat(r[1]).some(v=>v)).map(r=>{
@@ -282,11 +308,11 @@ function docHtml(o){
         (b.sub?`<br />${ofiHsp("("+String(b.sub).replace(/^\(|\)$/g,"")+")",{sz:10,i:true})}`:"")+`</p>`);break;
       case"par":H.push(ofiHpar(b.texto,{b:!!b.negrito}));break;
       case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
-      case"rotulo":H.push(`<p style="line-height:1; text-align:justify; text-indent:70px">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
+      case"rotulo":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
       case"dest":H.push(ofiHtab([["Destinatário",[b.nome,b.envio].filter(Boolean)]]));break;
       case"espaco":H.push(`<p>&nbsp;</p>`);break;
       case"quebra":H.push(`<p style="page-break-after:always">&nbsp;</p>`);break;
-      case"prazo":H.push(ofiHtab([["Prazo para resposta",[b.texto,b.obs].filter(Boolean).join(", "),1],["Resposta para",b.dir&&b.dir[1]]]));break;
+      case"prazo":H.push(ofiHtab([[b.rotulo||"Prazo para resposta",[b.texto,b.obs].filter(Boolean).join(", "),1],[(b.dir&&b.dir[0])||"Resposta para",b.dir&&b.dir[1]]]));break;
       case"assin":H.push(ofiHassin(b.pessoas||[]));break}});
   if(o.d100)H.push(OFI_HD100);
   return H.join("\n")+"\n"}

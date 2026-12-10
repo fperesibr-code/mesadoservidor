@@ -2,6 +2,11 @@
 // e monta os blocos do documento. O mesmo documento sai em PDF (docPdfAjustado) e em
 // HTML para o editor do Projudi (docHtml).
 
+// classes do Projudi (TPU do CNJ), as mesmas da ferramenta "Qual é a classe correta"
+const EXP_CLS=/*OFICLS*/[];
+function expNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim()}
+// devolve a grafia da TPU quando o texto bate com uma classe; "" quando não bate
+function expClasse(v){const n=expNorm(v);if(!n)return"";return EXP_CLS.find(c=>expNorm(c)===n)||""}
 function expMov(v){return String(v||"").trim().replace(/^(movs?\.?|mov)\s*/i,"")}
 function expRef(mov,arq){const m=expMov(mov),a=String(arq||"").trim();
   return m?"mov. "+m+(a?", arq. "+a:""):""}
@@ -9,7 +14,7 @@ function expPonto(s){return String(s||"").trim().replace(/\s*\.?$/,".")}
 function expData(c,d){return [c.cidade,ofiDataExtenso(d)].filter(Boolean).join(", ")+"."}
 function expQuadro(P,cpf){
   const nm=(v,q)=>ofiLista(v).map(x=>x.trim()).filter(Boolean);
-  return [["Autos n.",P.autos,1],["Procedimento",P.classe],
+  return [["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe],
     ["Polo ativo",nm(P.ativo)],["Polo passivo",nm(P.passivo)]]}
 function expAssin(quem,c,P){
   if(quem==="juiz")return {t:"assin",pessoas:[{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]};
@@ -284,7 +289,7 @@ const EXP_DOCS=[
   {k:"movCalc",r:"Mov. do cálculo",t:"in",ph:"ex.: 72",meia:1},
   {k:"ate",r:"Atualizado até",t:"in",ph:"ex.: 30/11/2026",meia:1},
   {k:"decurso",r:"Fim do prazo para pagamento voluntário",t:"in",ph:"ex.: 28/11/2026",req:1,meia:1}],
- blocos(d,c,P){const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Procedimento",P.classe]]}];
+ blocos(d,c,P){const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
   B.push({t:"par",texto:"Nos termos do art. 517, § 2º, do Código de Processo Civil (CPC), certifico o teor da decisão proferida nestes autos, para fins de protesto, com os dados abaixo."});
   B.push({t:"secao",texto:"Dados do título"});
   B.push({t:"quadro",linhas:[
@@ -360,14 +365,16 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
  aviso:"Não use em processo do Juizado Especial: lá, as custas só são devidas nos casos da Tabela XI da Resolução TJGO n. 81/2017.",
  campos:[
   {k:"parte",r:"Quem é intimado",t:"sel",op:EXP_PARTES,meia:1,d:"quem requereu o ato"},
-  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",meia:1},
+  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",def:"5",meia:1,d:"5 dias, salvo se a decisão fixou outro"},
   {k:"servicos",r:"Serviços",t:"serv",req:1,d:"marque um ou mais; a quantidade é por serviço"}],
  blocos(d,c,P){
   const S=expServMarcados(d),um=S.length===1,pz=parseInt(d.prazo,10)||5,parte=d.parte||EXP_PARTES[0];
-  const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Procedimento",P.classe]]}];
+  const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
   B.push({t:"par",texto:`Com fundamento no art. 203, § 4º, do Código de Processo Civil (CPC), fica a ${parte} intimada para, em ${pz} (${ofiExtenso(pz)}) dias, recolher as custas ${um?"do serviço indicado":"dos serviços indicados"} abaixo e juntar o comprovante aos autos. O pagamento antecipado cabe a quem requereu o ato (art. 82 do CPC e art. 3º, § 8º, da Resolução TJGO n. 81/2017).`});
   B.push({t:"secao",texto:um?"Serviço":"Serviços"});
   S.forEach(s=>B.push({t:"par",texto:expServLinha(s)}));
+  // a parte precisa ver o prazo de relance
+  B.push({t:"prazo",rotulo:"PRAZO PARA RECOLHER E COMPROVAR",texto:`${pz} (${ofiExtenso(pz)}) dias`});
   B.push({t:"secao",texto:"Como emitir a guia"});
   B.push({t:"par",texto:"A guia pode ser emitida no Projudi (https://projudi.tjgo.jus.br), pelo ícone \"$\" no alto da página, ou no site do TJGO, no menu Processos > Emissão de Guias (https://www.tjgo.jus.br/index.php/processos/emissao-de-guias)."});
   B.push({t:"par",texto:`Após o pagamento, o comprovante deve ser juntado aos autos por petição. Em caso de dúvida, a Secretaria atende pelo Balcão Virtual indicado no cabeçalho. Juntado o comprovante, ${um?"o serviço será realizado":"os serviços serão realizados"}. Sem pagamento, os autos irão à conclusão.`});
@@ -389,6 +396,7 @@ function expSpec(def,c,P,d,data){
   (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
   const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
   return {cab,titulo:tit,sub:def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
+    meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe,mov:d.mov||P.mov},
     cidade:c.cidade,data:autoDataCurta(data||new Date()),blocos:B}}
 function expNomeArquivo(def,P,d){
   const a=ofiAutosCurto(P.autos||"");
