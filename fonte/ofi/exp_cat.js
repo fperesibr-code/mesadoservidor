@@ -404,8 +404,8 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
   return t.slice(0,80)}});
 
 
-/* ---------- atos ordinatórios da série 2026 (Código de Normas e Procedimentos do Foro Judicial) ---------- */
-// Cada ato: texto do modelo 2026 da Secretaria, quem é intimado (escolha), prazo (com o do modelo já preenchido),
+/* ---------- atos ordinatórios (Código de Normas e Procedimentos do Foro Judicial) ---------- */
+// Cada ato: texto do modelo da Secretaria, quem é intimado (escolha), prazo (com o do modelo já preenchido),
 // faixa de prazo e descrição da movimentação. Texto base: o que estava salvo no Projudi em 09/12/2026.
 const CNPFJ="do Código de Normas e Procedimentos do Foro Judicial (CNPFJ)";
 function aoIntim(p){return p==="partes"?"ficam as partes intimadas":"fica a "+p+" intimada"}
@@ -539,7 +539,7 @@ function aoBlocos(a,v,varios){const B=[];
   if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
   B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
 // um documento só: a pessoa marca o ato (ou mais de um, que saem em seções no mesmo documento)
-EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · série 2026 (marcar o ato)",
+EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · escolher na lista",
   titulo:"Ato ordinatório",sub:"",quem:"servidor",
   campos:[{k:"atos",r:"Atos",t:"atos",req:1,d:"busque pelo nome e marque; com mais de um, saem em seções no mesmo documento"}],
   subf(d){return aoMarcados(d).map(x=>x.a.n).join(" · ")},
