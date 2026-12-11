@@ -4,7 +4,7 @@
   <div class="box">
     <div class="g2">
       <div><label class="fl" for="pz_com">Comarca</label><input class="in" id="pz_com" list="pz_coms" autocomplete="off"><datalist id="pz_coms"></datalist></div>
-      <div><label class="fl">Regime de contagem</label><div class="rd"><label><input type="radio" name="pz_reg" value="uteis" checked> Dias úteis (CPC e JEC)</label><label><input type="radio" name="pz_reg" value="eca"> Dias corridos (ECA)</label></div></div>
+      <div><label class="fl">Regime de contagem</label><div class="rd"><label><input type="radio" name="pz_reg" value="uteis" checked> Dias úteis (CPC e JEC)</label><label><input type="radio" name="pz_reg" value="eca"> Dias corridos (ECA)</label><label><input type="radio" name="pz_reg" value="corridos"> Dias corridos (prazo material)</label></div></div>
     </div>
     <p class="small" id="pz_cominfo"></p>
   </div>
@@ -16,13 +16,13 @@
   <div id="pz_um">
     <div class="box">
       <div class="g2">
-        <div><label class="fl" for="pz_meio">Meio de intimação ou citação</label><select class="in" id="pz_meio"></select></div>
+        <div id="pz_meiow"><label class="fl" for="pz_meio">Meio de intimação ou citação</label><select class="in" id="pz_meio"></select></div>
         <div><label class="fl" for="pz_data" id="pz_dlab">Data</label><input class="in" type="date" id="pz_data"></div>
       </div>
       <p class="small" id="pz_hint" style="margin:8px 0 0"></p>
       <div class="g2">
         <div><label class="fl" for="pz_dias">Prazo (em dias)</label><input class="in" type="number" min="1" max="365" id="pz_dias" value="15"></div>
-        <div><label class="fl" for="pz_dobra">Prazo em dobro</label><select class="in" id="pz_dobra"><option value="nao">Não</option><option value="mp">Ministério Público (art. 180 do CPC)</option><option value="faz">Fazenda Pública (art. 183 do CPC)</option><option value="dp">Defensoria Pública (art. 186 do CPC)</option></select></div>
+        <div id="pz_dobraw"><label class="fl" for="pz_dobra">Prazo em dobro</label><select class="in" id="pz_dobra"><option value="nao">Não</option><option value="mp">Ministério Público (art. 180 do CPC)</option><option value="faz">Fazenda Pública (art. 183 do CPC)</option><option value="dp">Defensoria Pública (art. 186 do CPC)</option></select></div>
       </div>
     </div>
     <div id="pz_out"></div>
@@ -39,6 +39,7 @@
     <div class="box">
       <div class="g2"><div><label class="fl" for="cal_ano">Ano</label><select class="in" id="cal_ano"></select></div><div></div></div>
       <div id="cal_list"></div>
+      <div id="cal_exc"></div>
     </div>
     <div class="box">
       <p class="bt">Acrescentar suspensão ou feriado</p>
@@ -57,4 +58,5 @@
       <div id="lc_list"></div>
     </div>
   </div>
+  <p class="small" style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)">Com a contribuição de Rodrigo Ferreira Maia (Analista Judiciário, Escrivania de Família, Sucessões, da Infância e da Juventude e Cível da Comarca de Rialma), que sugeriu a contagem em dias corridos de prazo material e a exclusão de data da base.</p>
 </section>
