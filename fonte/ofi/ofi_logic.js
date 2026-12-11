@@ -172,19 +172,33 @@ function docPdf(o,D){
       y=yy+(par2.some(p=>p.manuscrita)?9:0)+14}cor(25)},
     espaco(b){y+=b.mm},
     quebra(){pagina();cor(25)},                 // nova página (folha de pagamento, anexo)
-    // cartão (pauta): faixa cinza com o essencial numa linha e, embaixo, linhas rótulo/valor, tudo numa moldura só.
-    // Vira a página por linha; a moldura fecha em cada página.
-    cartao(b){const lab=36,pad=4,sz=9.5,lh=4.2,rows=b.linhas.map(r=>[r[0],[].concat(r[1]).filter(Boolean).flatMap(v=>ofiQuebra(v,"n",sz,W-lab-pad*2))]).filter(r=>r[1].length);
-      const hh=9,hr=r=>r[1].length*lh+2.2,total=hh+rows.reduce((a,r)=>a+hr(r),0)+2;
-      ctx="";cabe(Math.min(total,hh+(rows[0]?hr(rows[0]):0)+12));if(total<=BOT-TOP&&y+total>BOT)cabe(total);ctx=b.cont||"";
-      let y0=y;const fecha=()=>{cs+="0.667 G\n";caixa(L,y0,W,y-y0+1,.2,false,1.2);cor(25)};
+    // cartão (pauta): faixa cinza com o essencial numa linha e, embaixo, linhas rótulo/valor numa moldura só.
+    // Valor: texto (principal, preto), {s} (complemento, menor e cinza, linha própria) ou {t,d} (principal com
+    // detalhe cinza entre parênteses na mesma linha). Linhas do mesmo item juntas; itens separados por um respiro
+    // maior; margens internas iguais em cima e embaixo. Vira a página entre itens; a moldura fecha em cada página.
+    cartao(b){const lab=30,pad=4,cw=W-lab-pad*2,SP=9.5,SS=8.5,LP=4,LS=3.6,GAP=3.2,PT=5.4,PB=3.6;
+      const lin=v=>{const o=[];[].concat(v).filter(x=>x!=null&&x!=="").forEach(it=>{
+        if(typeof it==="string"){ofiQuebra(it,"n",SP,cw).forEach(l=>o.push({l,sz:SP,lh:LP,g:25}));return}
+        if(it.s){ofiQuebra(it.s,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}));return}
+        const ls=ofiQuebra(it.t,"n",SP,cw),d=it.d?"("+it.d+")":"";
+        ls.forEach((l,k)=>{const r={l,sz:SP,lh:LP,g:25};if(k===ls.length-1&&d){const wl=ofiLarg(l,"n",SP)+1.6;if(wl+ofiLarg(d,"n",SS)<=cw){r.d=d;r.dx=wl}}o.push(r)});
+        if(d&&!o[o.length-1].d)ofiQuebra(d,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}))});return o};
+      const rows=b.linhas.map(r=>[r[0],lin(r[1])]).filter(r=>r[1].length);
+      const hr=(r,last)=>r[1].slice(1).reduce((a,x)=>a+x.lh,0)+(last?0:r[1][r[1].length-1].lh+GAP-LP);
+      const hh=9,total=hh+PT+rows.reduce((a,r,k)=>a+hr(r,k===rows.length-1),0)+PB+1;
+      ctx="";cabe(Math.min(total,hh+PT+(rows[0]?hr(rows[0],rows.length===1):0)+PB+4));if(total<=BOT-TOP&&y+total>BOT)cabe(total);ctx=b.cont||"";
+      let y0=y;const fecha=()=>{cs+="0.667 G\n";caixa(L,y0,W,y-y0,.2,false,1.2);cor(25)};
       cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true,1.2);cor(20);
       txt(b.forte,L+pad,y+6.2,"b",12);const x1=L+pad+ofiLarg(b.forte,"b",12)+4;
       const dir=b.dir||"",wd=dir?ofiLarg(dir,"n",8.5):0,tmax=R-pad-wd-6-x1;let tt=b.titulo||"";while(tt&&ofiLarg(tt,"b",10)>tmax)tt=tt.slice(0,-2)+"…";
-      txt(tt,x1,y+6.2,"b",10);if(dir){cor(85);txt(dir,R-pad,y+6.1,"n",8.5,"r")}cor(25);y+=hh+2.4;
-      rows.forEach(r=>{const h=hr(r);if(y+h>BOT){fecha();pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}y0=y;y+=2.4}
-        cor(95);txt(r[0].toUpperCase(),L+pad,y+.9,"b",7);cor(25);r[1].forEach((l,i)=>txt(l,L+pad+lab,y+1+i*lh,"n",sz));y+=h});
-      y-=1.2;fecha();ctx="";y+=5.5*K},
+      txt(tt,x1,y+6.2,"b",10);if(dir){cor(85);txt(dir,R-pad,y+6.1,"n",8.5,"r")}cor(25);
+      let by=y+hh+PT;  // linha de base da primeira linha
+      rows.forEach((r,k)=>{const last=k===rows.length-1,h=r[1].slice(1).reduce((a,x)=>a+x.lh,0);
+        if(by+h+PB>BOT){y=by-PT+1;fecha();pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}y0=y;by=y+PT}
+        cor(95);txt(r[0].toUpperCase(),L+pad,by,"b",7);
+        let ly=by;r[1].forEach((x,n)=>{if(n)ly+=x.lh;cor(x.g);txt(x.l,L+pad+lab,ly,"n",x.sz);if(x.d){cor(95);txt(x.d,L+pad+lab+x.dx,ly,"n",SS)}});
+        by=ly+(last?0:r[1][r[1].length-1].lh+GAP)});
+      y=by+PB;fecha();cor(25);ctx="";y+=5.5*K},
     // rótulo pequeno de subseção, à esquerda (pauta)
     sub(b){cabe(b.junto||12);y+=1.5*K;cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=4.4;cor(25)},
     // cabeçalho de item (pauta: hora em destaque e dados ao lado), com fio fino acima a partir do segundo
