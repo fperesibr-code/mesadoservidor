@@ -18,7 +18,17 @@ while i < len(b):
     elif t == b'PLTE': plte = d
     elif t == b'IDAT': idat += d
 assert ct == 3, 'esperado PNG indexado'
+# brasão do HTML do Projudi: o editor ignora o tamanho pedido no <img> e mostra a imagem no
+# tamanho natural, então o PNG já sai do tamanho de exibição (56 px de altura, como o modelo da
+# vara, que usa 40 x 54), desenhado em alta resolução e reduzido com Lanczos para ficar nítido
+import io
+from PIL import Image
+sv = pymupdf.open('ofi/brasao.svg')[0]
+big = Image.open(io.BytesIO(sv.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=True).tobytes('png')))
+HH = 56; WH = round(big.width * HH / big.height)
+buf = io.BytesIO(); big.resize((WH, HH), Image.LANCZOS).save(buf, 'PNG')
 json.dump({'w': W, 'img': {'w': w, 'h': h, 'bpc': bd, 'pal': plte.hex(), 'dat': base64.b64encode(idat).decode()},
-           'png': base64.b64encode(b).decode()},
+           'png': base64.b64encode(b).decode(),
+           'png_html': {'w': WH, 'h': HH, 'b64': base64.b64encode(buf.getvalue()).decode()}},
           open('ofi/data.json', 'w'), separators=(',', ':'))
 print('ok', w, h, bd, len(idat), 'bytes')

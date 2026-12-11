@@ -270,7 +270,9 @@ function ofiHpar(s,{al="justify",b=false,sz=OFI_HF,ind=false,bruto=false}={}){
 function ofiHtit(s){return ofiHesc(String(s).toUpperCase())}
 function ofiHcab(c){
   if(!c)return"";
-  const img=OFI_D.png?`<img src="data:image/png;base64,${OFI_D.png}" style="height:56px" />`:"&nbsp;";
+  // o editor do Projudi descarta o estilo do <img> e mostra o tamanho natural: por isso o PNG próprio,
+  // já com 56 px de altura; largura e altura também nos atributos, para quem respeitar
+  const ph=OFI_D.png_html,img=ph?`<img alt="Brasão" height="${ph.h}" src="data:image/png;base64,${ph.b64}" style="height:${ph.h}px; width:${ph.w}px" width="${ph.w}" />`:"&nbsp;";
   const cv=[c.comarca,c.vara].filter(Boolean).join(" - ");
   const e=[c.end,c.contato].filter(Boolean).map(ofiHesc).join("<br />\n");
   return `<table align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:auto">\n<tbody>\n<tr>\n`+

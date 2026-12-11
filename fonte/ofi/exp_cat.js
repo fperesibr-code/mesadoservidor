@@ -22,6 +22,10 @@ function expAssin(quem,c,P){
   return {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:quem==="ordem"?"Assinado eletronicamente, por ordem da autoridade judicial":"Assinado eletronicamente"}]}}
 function expPorOrdem(P){return P.magNome?"Por ordem de "+P.magNome+", "+(P.magCargo||"Juiz de Direito")+", ":""}
 
+// tipos de sociedade do termo de penhora de quotas ou ações (art. 861 do CPC)
+const EXP_SOC=["Sociedade limitada","Sociedade simples","Sociedade anônima de capital fechado","Sociedade anônima de capital aberto"];
+function expSocAcoes(d){return /anônima/.test(d.socTipo||"")}
+
 /* ---------- o catálogo ---------- */
 // campos: k chave, r rótulo, t tipo (in|ta|num|sel|data), ph exemplo, d dica, req obrigatório,
 //         op opções do select, lin linhas do textarea, meia meia largura
@@ -147,6 +151,46 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Conforme a decisão, o bem fica sob a guarda da pessoa depositária indicada acima, que responde pela sua conservação. Se infiel, responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC)."});
   B.push({t:"secao",texto:"Intimação"});
   B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC)."});
+  return B}},
+
+{id:"penhora-quotas",arq:"Termo de penhora - quotas ou acoes",grupo:"Penhora",nome:"Termo de penhora · quotas ou ações de sociedade",
+ titulo:"Termo de penhora",sub:"Quotas ou ações de sociedade, por termo nos autos",quem:"juiz",
+ subf(d){return expSocAcoes(d)?"Ações de sociedade anônima, por termo nos autos":"Quotas de sociedade, por termo nos autos"},
+ arqf(d){return expSocAcoes(d)?"Termo de penhora - acoes":"Termo de penhora - quotas sociais"},
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou a penhora",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"movDoc",r:"Mov. do contrato social ou da ficha da Junta",t:"in",ph:"ex.: 34",meia:1,d:"opcional; o documento que comprova a participação"},
+  {k:"socNome",r:"Sociedade (nome empresarial)",t:"in",req:1,meia:1},
+  {k:"socCnpj",r:"CNPJ da sociedade",t:"in",meia:1},
+  {k:"socTipo",r:"Tipo de sociedade",t:"sel",op:EXP_SOC,req:1,meia:1},
+  {k:"socReg",r:"Registro",t:"in",ph:"ex.: Junta Comercial do Estado de Goiás, NIRE 52200000000",d:"opcional",meia:1},
+  {k:"socio",r:"Sócio executado, titular das quotas ou ações",t:"in",req:1,meia:1},
+  {k:"socioCpf",r:"CPF ou CNPJ do sócio",t:"in",meia:1},
+  {k:"qtd",r:"Quotas ou ações penhoradas",t:"in",d:"em branco, sai a totalidade das que o sócio executado detiver",
+   ph:"ex.: 5.000 quotas, de R$ 1,00 cada"},
+  {k:"part",r:"Participação no capital social",t:"in",ph:"ex.: 50% do capital social de R$ 10.000,00",d:"opcional",meia:1},
+  {k:"avaliacao",r:"Avaliação",t:"in",ph:"ex.: R$ 25.000,00 (mov. 34)",d:"opcional",meia:1},
+  {k:"prazo",r:"Prazo fixado para a sociedade (art. 861)",t:"in",ph:"ex.: 3 (três) meses",meia:1,
+   d:"como está na decisão; em branco, fica de fora. Não se aplica à S.A. aberta"},
+  {k:"depNome",r:"Depositário",t:"in",meia:1,d:"conforme a decisão (art. 838, IV); em branco, a seção sai do termo"},
+  {k:"depCpf",r:"CPF ou CNPJ do depositário",t:"in",meia:1}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}],ac=expSocAcoes(d),ab=/aberto/.test(d.socTipo||""),
+   bem=ac?"as ações":"as quotas",Bem=ac?"Ações":"Quotas";
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, nos termos do art. 838 do Código de Processo Civil (CPC)${d.movDoc?", à vista do documento de "+expRef(d.movDoc)+", que comprova a participação societária":""}. Assim, ficam penhoradas, para garantia da execução, ${bem} descritas abaixo.`});
+  B.push({t:"secao",texto:"Sociedade"});
+  B.push({t:"quadro",linhas:[["Nome empresarial",d.socNome,1],["CNPJ n.",d.socCnpj],["Tipo",d.socTipo],["Registro",d.socReg]]});
+  B.push({t:"secao",texto:Bem+" penhoradas"});
+  B.push({t:"quadro",linhas:[["Titular",[d.socio,d.socioCpf?"CPF/CNPJ n. "+d.socioCpf:""].filter(Boolean).join(", "),1],
+    ["Quantidade",String(d.qtd||"").trim()||"a totalidade "+(ac?"das ações":"das quotas")+" de titularidade do sócio executado",1],["Participação",d.part],["Avaliação",d.avaliacao]]});
+  if(String(d.depNome||"").trim()){B.push({t:"secao",texto:"Depositário"});
+  B.push({t:"quadro",linhas:[["Nome",d.depNome,1],["CPF/CNPJ n.",d.depCpf]]});
+  B.push({t:"par",texto:`Conforme a decisão, ${bem} ficam sob a guarda da pessoa depositária indicada acima. Se infiel, ela responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC).`})}
+  B.push({t:"secao",texto:"Intimações"});
+  B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC)."});
+  if(ab)B.push({t:"par",texto:"Por se tratar de sociedade anônima de capital aberto, não se aplicam o caput e o § 1º do art. 861 do CPC: as ações serão adjudicadas à parte exequente ou alienadas em bolsa de valores, conforme o caso (art. 861, § 2º, do CPC)."});
+  else{
+   B.push({t:"par",texto:`A sociedade será intimada da penhora, na pessoa de seu representante legal, e fica responsável por informá-la aos demais sócios, aos quais se assegura a preferência (arts. 799, VII, e 876, § 7º, do CPC).`});
+   if(String(d.prazo||"").trim())B.push({t:"par",texto:`Conforme a decisão, a sociedade tem o prazo de ${String(d.prazo).trim()} para apresentar balanço especial, na forma da lei; oferecer ${bem} aos demais sócios, observado o direito de preferência legal ou contratual; e, não havendo interesse dos sócios na aquisição, proceder à liquidação ${ac?"das ações":"das quotas"}, depositando em juízo o valor apurado, em dinheiro (art. 861, I a III, do CPC). Para evitar a liquidação, a própria sociedade pode adquiri-las sem redução do capital social e com utilização de reservas, para manutenção em tesouraria (art. 861, § 1º, do CPC).`})}
   return B}},
 
 {id:"adjudicacao",arq:"Auto de adjudicacao",grupo:"Expropriação",nome:"Auto de adjudicação",
@@ -552,11 +596,19 @@ EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatór
     let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
 // no menu, o ato de escolher na lista vem primeiro; custas e texto livre logo depois
 {const i=EXP_DOCS.findIndex(x=>x.id==="ato-ordinatorio"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");if(i>j&&j>=0)EXP_DOCS.splice(j,0,EXP_DOCS.splice(i,1)[0])}
+// todo documento tem um campo de Observação para o que o modelo não traz; quem já o posiciona
+// no meio do texto (editais, adjudicação, certidão de crédito) fica como está
+EXP_DOCS.forEach(x=>{if(x.livre||x.campos.some(f=>f.k==="obs"))return;
+  x.campos.push({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o documento precisa dizer. Linha em branco começa outro parágrafo."});x.obsFim=1});
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){
   const cab={comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato};
   const B=def.blocos(d,c,P).slice();
+  if(def.obsFim&&String(d.obs||"").trim()){
+    // se o documento já termina numa seção "Observação" (alvará), o texto entra nela
+    const sec=B.filter(b=>b.t==="secao").pop();if(!sec||!/^observa/i.test(sec.texto))B.push({t:"secao",texto:"Observação"});
+    expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
   B.push({t:"par",texto:expData(c,data||new Date())});
   (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
   const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
