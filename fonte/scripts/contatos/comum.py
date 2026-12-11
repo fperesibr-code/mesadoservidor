@@ -55,6 +55,12 @@ def titulo(s):
             saida.append(p[:1].upper() + p[1:])
     return ' '.join(saida)
 
+# E-mails publicados pela fonte que ficam fora de propósito: endereço pessoal no lugar do
+# institucional. A planilha de contatos traz o canal certo.
+RETIRADOS = {
+ 'agenda.presidentejuceg@gmail.com', # Juceg: Gmail da agenda da presidência; ofícios vão a protocolo@juceg.go.gov.br (planilha)
+}
+
 def emails(txt, ddd_dono=None):
     """E-mails de um trecho, em minúscula, sem repetir, já corrigidos."""
     achados, notas = [], []
@@ -64,6 +70,7 @@ def emails(txt, ddd_dono=None):
             novo, nota = CORRECOES[e]
             if nota not in notas: notas.append(nota)
             e = novo
+        if e in RETIRADOS: continue
         if e not in achados: achados.append(e)
     return achados, notas
 
