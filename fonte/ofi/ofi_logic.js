@@ -176,7 +176,7 @@ function docPdf(o,D){
     // Valor: texto (principal, preto), {s} (complemento, menor e cinza, linha própria) ou {t,d} (principal com
     // detalhe cinza entre parênteses na mesma linha). Linhas do mesmo item juntas; itens separados por um respiro
     // maior; margens internas iguais em cima e embaixo. Vira a página entre itens; a moldura fecha em cada página.
-    cartao(b){const lab=30,pad=4,cw=W-lab-pad*2,SP=9.5,SS=8.5,LP=4,LS=3.6,GAP=3.2,PT=5.4,PB=3.6;
+    cartao(b){const lab=30,pad=4,cw=W-lab-pad*2,SP=10,SS=8.5,LP=4.3,LS=3.7,GAP=3.2,PT=5.5,PB=3.6; // três tamanhos só: 10, 8,5 e 7,5 (rótulos)
       const lin=v=>{const o=[];[].concat(v).filter(x=>x!=null&&x!=="").forEach(it=>{
         if(typeof it==="string"){ofiQuebra(it,"n",SP,cw).forEach(l=>o.push({l,sz:SP,lh:LP,g:25}));return}
         if(it.s){ofiQuebra(it.s,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}));return}
@@ -189,13 +189,13 @@ function docPdf(o,D){
       ctx="";cabe(Math.min(total,hh+PT+(rows[0]?hr(rows[0],rows.length===1):0)+PB+4));if(total<=BOT-TOP&&y+total>BOT)cabe(total);ctx=b.cont||"";
       let y0=y;const fecha=()=>{cs+="0.667 G\n";caixa(L,y0,W,y-y0,.2,false,1.2);cor(25)};
       cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true,1.2);cor(20);
-      txt(b.forte,L+pad,y+6.2,"b",12);const x1=L+pad+ofiLarg(b.forte,"b",12)+4;
+      txt(b.forte,L+pad,y+6,"b",10);const x1=L+pad+ofiLarg(b.forte,"b",10)+3.5;
       const dir=b.dir||"",wd=dir?ofiLarg(dir,"n",8.5):0,tmax=R-pad-wd-6-x1;let tt=b.titulo||"";while(tt&&ofiLarg(tt,"b",10)>tmax)tt=tt.slice(0,-2)+"…";
-      txt(tt,x1,y+6.2,"b",10);if(dir){cor(85);txt(dir,R-pad,y+6.1,"n",8.5,"r")}cor(25);
+      txt(tt,x1,y+6,"n",10);if(dir){cor(95);txt(dir,R-pad,y+6,"n",8.5,"r")}cor(25);
       let by=y+hh+PT;  // linha de base da primeira linha
       rows.forEach((r,k)=>{const last=k===rows.length-1,h=r[1].slice(1).reduce((a,x)=>a+x.lh,0);
         if(by+h+PB>BOT){y=by-PT+1;fecha();pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}y0=y;by=y+PT}
-        cor(95);txt(r[0].toUpperCase(),L+pad,by,"b",7);
+        cor(95);txt(r[0].toUpperCase(),L+pad,by,"b",7.5);
         let ly=by;r[1].forEach((x,n)=>{if(n)ly+=x.lh;cor(x.g);txt(x.l,L+pad+lab,ly,"n",x.sz);if(x.d){cor(95);txt(x.d,L+pad+lab+x.dx,ly,"n",SS)}});
         by=ly+(last?0:r[1][r[1].length-1].lh+GAP)});
       y=by+PB;fecha();cor(25);ctx="";y+=5.5*K},
