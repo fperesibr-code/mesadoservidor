@@ -51,7 +51,7 @@ const MEIOS={
  carga:{l:"Retirada dos autos em carga",d:"Data da carga",h:"",f:"Art. 231, VIII, e art. 224 do CPC"},
  outro:{l:"Outro marco (dia do começo já definido)",d:"Dia do começo do prazo",h:"A contagem começa no primeiro dia útil seguinte à data informada.",f:"Art. 224 do CPC"}};
 /* calcula: o={com,meio,data,dias,dobra:'nao'|'mp'|'faz'|'dp',regime:'uteis'|'eca'} */
-function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:cor},av=[],passos=[];let ini;
+function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:cor},av=[],passos=[];let ini,gapBase="";
   const n0=parseInt(o.dias,10);if(!(n0>0)||!o.data)return null;
   let n=n0,dobraTxt="";
   if(o.dobra!=="nao"&&cor)av.push("O prazo em dobro é benefício processual (arts. 180, 183 e 186 do CPC) e não alcança prazo de direito material. O prazo foi contado de forma simples.");
@@ -66,14 +66,15 @@ function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:c
   else if(o.meio==="domicilio"){let d=m;for(let i=0;i<5;i++)d=proxUtil(d,com,E,false);base=d;ini=proxConta(d,com,E,true);passos.push(`Confirmação em ${br(m)}; o prazo começa no quinto dia útil seguinte: ${br(ini)} (art. 231, IX, do CPC).`)}
   else if(o.meio==="edital"){
     const pub=proxUtil(m,com,E,false);base=pub;
-    const edN=Math.max(1,parseInt(o.edDias,10)||30),edCor=o.edReg==="corridos";
+    const edN=Math.max(1,parseInt(o.edDias,10)||30),edCor=o.edReg!=="uteis";
     const fimEdital=(cor2=>{let d2=pub,c2=0,g2=0;while(c2<edN&&g2++<2000){d2=add(d2,1);if(cor2||util(dia(d2,com,E)))c2++}return d2});
     const fimEd=fimEdital(edCor),fimOutro=fimEdital(!edCor);
     passos.push(`Edital disponibilizado em ${br(m)}; considera-se publicado em ${br(pub)}, primeiro dia útil seguinte (art. 224, § 2º, do CPC).`);
     passos.push(`O prazo do edital, de ${edN} ${edCor?"dias corridos":"dias úteis"}, corre da publicação e termina em ${br(fimEd)} (art. 257, III, do CPC). Nesse período nada corre contra o citado: serve só para dar publicidade.`);
     ini=proxConta(fimEd,com,E,false);
+    if(edCor)gapBase=fimEd;/* no edital em dias corridos, os dias do edital foram contados: só o que vem depois dele é dia pulado */
     passos.push(`Terminado o prazo do edital, a contagem da resposta começa no primeiro dia útil seguinte, ${br(ini)}, que é o 1º dia do prazo (art. 231, IV, do CPC).`);
-    av.push(`A forma de contar o prazo do edital é controvertida. Em ${edCor?"dias corridos":"dias úteis"}, como escolhido, ele termina em ${br(fimEd)}; em ${edCor?"dias úteis":"dias corridos"}, terminaria em ${br(fimOutro)}. Troque o campo "Contagem do prazo do edital" para ver o outro resultado inteiro.`)}
+    av.push(`A forma de contar o prazo do edital é controvertida. Em ${edCor?"dias corridos":"dias úteis"}, como escolhido, ele termina em ${br(fimEd)}; em ${edCor?"dias úteis":"dias corridos"}, terminaria em ${br(fimOutro)}. O TJGO conta em dias corridos (3ª Câmara Cível, AC 5091809-30.2025.8.09.0051, j. 17/03/2026). Troque o campo "Contagem do prazo do edital" para ver o outro resultado inteiro.`)}
   else{ini=proxConta(m,com,E,false);passos.push(`Dia do começo: ${br(m)} (${MEIOS[o.meio].f}). Exclui-se esse dia e a contagem começa no primeiro dia útil seguinte: ${br(ini)} (art. 224 do CPC).`)}
   /* contagem */
   const lista=[];let d=add(m,1),cont=0,fim=null,guard=0;
@@ -91,7 +92,7 @@ function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:c
       :`O último dia (${br(fim)}) ${xf.k==="reduzido"?"teve expediente reduzido":"não foi útil"}; o vencimento passa para ${br(venc)} (art. 224, § 1º, do CPC).`);
     let dd=add(fim,1);while(dd<=venc){lista.push({x:dia(dd,com,E),c:0,pr:true});dd=add(dd,1)}}
   const pulados=lista.filter(l=>!l.c&&l.x.r.length);
-  const antes=lista.filter(l=>l.x.s>base&&l.x.s<ini&&dow(l.x.s)%6!==0&&l.x.r.some(r=>r.k!=="naoutil"||!/^(Sábado|Domingo)$/.test(r.t)));
+  const antes=lista.filter(l=>l.x.s>(gapBase||base)&&l.x.s<ini&&dow(l.x.s)%6!==0&&l.x.r.some(r=>r.k!=="naoutil"||!/^(Sábado|Domingo)$/.test(r.t)));
   if(antes.length){const U=new Map();antes.forEach(l=>l.x.r.forEach(r=>{if(/^(Sábado|Domingo)$/.test(r.t))return;const k=r.t.replace(/ \(feriado nacional\)$/,"");if(!U.has(k))U.set(k,r.f)}));
     passos.splice(passos.length-1,0,`${antes.length===1||antes[0].x.s===antes[antes.length-1].x.s?"Em "+br(antes[0].x.s):"Entre "+br(antes[0].x.s)+" e "+br(antes[antes.length-1].x.s)} não houve contagem: ${[...U].map(([k,f])=>k+" ("+f+")").join("; ")}.`)}
   if(lista.some(l=>l.x.semCal)||dia(m,com,E).semCal)av.push(`O calendário de feriados do TJGO de ${[...new Set(lista.filter(l=>l.x.semCal).map(l=>l.x.s.slice(0,4)))].join(" e ")||m.slice(0,4)} ainda não foi carregado. Foram considerados os feriados nacionais fixos, a suspensão do art. 220 do CPC, o recesso já publicado e os feriados municipais. Carnaval, Semana Santa, Corpus Christi e pontos facultativos desse ano ainda não entram: confira quando o calendário sair.`);
