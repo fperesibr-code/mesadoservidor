@@ -176,7 +176,7 @@ function docPdf(o,D){
     // Valor: texto (principal, preto), {s} (complemento, menor e cinza, linha própria) ou {t,d} (principal com
     // detalhe cinza entre parênteses na mesma linha). Linhas do mesmo item juntas; itens separados por um respiro
     // maior; margens internas iguais em cima e embaixo. Vira a página entre itens; a moldura fecha em cada página.
-    cartao(b){const lab=30,pad=4,cw=W-lab-pad*2,SP=10,SS=8.5,LP=4.3,LS=3.7,GAP=3.2,PT=5.5,PB=3.6; // três tamanhos só: 10, 8,5 e 7,5 (rótulos)
+    cartao(b){const lab=35,pad=4,cw=W-lab-pad*2,SP=10,SS=8.5,LP=4.3,LS=3.7,GAP=3.2,PT=5.5,PB=3.6; // três tamanhos só: 10, 8,5 e 7,5 (rótulos)
       const lin=v=>{const o=[];[].concat(v).filter(x=>x!=null&&x!=="").forEach(it=>{
         if(typeof it==="string"){ofiQuebra(it,"n",SP,cw).forEach(l=>o.push({l,sz:SP,lh:LP,g:25}));return}
         if(it.s){ofiQuebra(it.s,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}));return}
