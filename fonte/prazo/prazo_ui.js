@@ -28,9 +28,11 @@ function runUm(){const s=st();LS("pz_com",s.com);comInfo();const cor=s.regime===
   $("pz_meiow").hidden=cor;$("pz_dobraw").hidden=cor;
   if(cor){$("pz_dlab").textContent="Dia do começo do prazo";$("pz_hint").textContent="Para prazo de direito material, como desocupação voluntária ou purgação da mora. Exclui-se o dia do começo, contam-se todos os dias e o vencimento em dia sem expediente fica prorrogado."}
   else{const MM=MEIOS[$("pz_meio").value];$("pz_dlab").textContent=MM.d;$("pz_hint").textContent=MM.h||""}
-  const R=calcula({com:s.com,regime:s.regime,meio:cor?"outro":$("pz_meio").value,data:$("pz_data").value,dias:$("pz_dias").value,dobra:cor?"nao":$("pz_dobra").value});LASTR=R;
+  const ed=!cor&&$("pz_meio").value==="edital";$("pz_edw").hidden=!ed;
+  $("pz_dias").parentElement.querySelector("label").textContent=ed?"Prazo da resposta (dias úteis)":"Prazo (em dias)";
+  const R=calcula({com:s.com,regime:s.regime,meio:cor?"outro":$("pz_meio").value,data:$("pz_data").value,dias:$("pz_dias").value,dobra:cor?"nao":$("pz_dobra").value,edDias:$("pz_eddias").value,edReg:$("pz_edreg").value});LASTR=R;
   $("pz_out").innerHTML=R?card(R):`<div class="empty">Informe a data e o número de dias.</div>`}
-["pz_meio","pz_data","pz_dias","pz_dobra"].forEach(i=>$(i).addEventListener("input",runUm));
+["pz_meio","pz_data","pz_dias","pz_dobra","pz_eddias","pz_edreg"].forEach(i=>$(i).addEventListener("input",runUm));
 $("pz_com").addEventListener("change",()=>{runUm();runTj();drawCal()});
 document.querySelectorAll('input[name=pz_reg]').forEach(r=>r.addEventListener("change",()=>{runUm();runTj()}));
 $("pz_out").addEventListener("click",e=>{if(e.target.dataset.cp&&LASTR)cp(textoCert(LASTR))});

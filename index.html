@@ -413,12 +413,17 @@ select.in::-ms-expand{display:none}
 </section>
 
 <section id="tab-prazos" class="tab" hidden>
+  <style>
+    #tab-prazos .rdv{flex-direction:column;align-items:flex-start;gap:9px;min-height:0;padding:2px 0}
+    #tab-prazos .rdv label{line-height:1.3}
+    #tab-prazos [hidden]{display:none}
+  </style>
   <h2 class="t2">Calculadora de prazos</h2>
   <p class="lead">Informe a comarca, o meio de intimação e a data. A página aplica o CPC, o calendário de feriados do TJGO, os feriados municipais da comarca e as suspensões nacionais, e mostra cada dia pulado com o fundamento.</p>
   <div class="box">
     <div class="g2">
       <div><label class="fl" for="pz_com">Comarca</label><input class="in" id="pz_com" list="pz_coms" autocomplete="off"><datalist id="pz_coms"></datalist></div>
-      <div><label class="fl">Regime de contagem</label><div class="rd"><label><input type="radio" name="pz_reg" value="uteis" checked> Dias úteis (CPC e JEC)</label><label><input type="radio" name="pz_reg" value="eca"> Dias corridos (ECA)</label><label><input type="radio" name="pz_reg" value="corridos"> Dias corridos (prazo material)</label></div></div>
+      <div><label class="fl">Regime de contagem</label><div class="rd rdv"><label><input type="radio" name="pz_reg" value="uteis" checked> Dias úteis (CPC e JEC)</label><label><input type="radio" name="pz_reg" value="eca"> Dias corridos (ECA)</label><label><input type="radio" name="pz_reg" value="corridos"> Dias corridos (prazo material)</label></div></div>
     </div>
     <p class="small" id="pz_cominfo"></p>
   </div>
@@ -434,6 +439,10 @@ select.in::-ms-expand{display:none}
         <div><label class="fl" for="pz_data" id="pz_dlab">Data</label><input class="in" type="date" id="pz_data"></div>
       </div>
       <p class="small" id="pz_hint" style="margin:8px 0 0"></p>
+      <div class="g2" id="pz_edw" hidden style="margin-top:4px">
+        <div><label class="fl" for="pz_eddias">Prazo do edital (dias)</label><input class="in" type="number" min="1" max="365" id="pz_eddias" value="30"><p class="small" style="margin:6px 0 0">O prazo escrito no alto do edital, entre 20 e 60 dias (art. 257, III, do CPC). É só tempo de espera: nada precisa ser feito nele.</p></div>
+        <div><label class="fl" for="pz_edreg">Contagem do prazo do edital</label><select class="in" id="pz_edreg"><option value="uteis">Dias úteis</option><option value="corridos">Dias corridos</option></select><p class="small" style="margin:6px 0 0">Ponto controvertido: dias úteis por ser prazo processual (art. 219 do CPC), ou dias corridos por ser só prazo de espera. Confira o que a vara adota.</p></div>
+      </div>
       <div class="g2">
         <div><label class="fl" for="pz_dias">Prazo (em dias)</label><input class="in" type="number" min="1" max="365" id="pz_dias" value="15"></div>
         <div id="pz_dobraw"><label class="fl" for="pz_dobra">Prazo em dobro</label><select class="in" id="pz_dobra"><option value="nao">Não</option><option value="mp">Ministério Público (art. 180 do CPC)</option><option value="faz">Fazenda Pública (art. 183 do CPC)</option><option value="dp">Defensoria Pública (art. 186 do CPC)</option></select></div>
@@ -660,7 +669,7 @@ select.in::-ms-expand{display:none}
       <p>Os contatos são canais institucionais de fonte pública, com a fonte e a data em cada registro. Não entra dado de pessoa nem de processo.</p>
       <p><b>Correção e retirada:</b> peça pelo WhatsApp, dizendo qual é o registro.</p></div>
   </div>
-  <p class="upd">Última atualização: 11/12/2026, às 16h21.</p>
+  <p class="upd">Última atualização: 11/12/2026, às 16h34.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1191,7 +1200,7 @@ const MEIOS={
  carta:{l:"Carta precatória, rogatória ou de ordem",d:"Data da juntada do comunicado ou da carta cumprida",h:"Vale a juntada do comunicado do juízo deprecado ou, na falta dele, da carta cumprida.",f:"Art. 231, VI, e art. 224 do CPC"},
  cartorio:{l:"Na Secretaria ou em audiência",d:"Data da intimação (data do ato)",h:"Vale o dia em que a intimação foi feita em audiência ou na Secretaria.",f:"Art. 231, III, e art. 224 do CPC"},
  parte:{l:"Ato a ser praticado pela própria parte, sem advogado",d:"Data em que a parte recebeu a comunicação",h:"Ex.: intimação pessoal para pagar, comparecer ou cumprir obrigação. O prazo conta da data da comunicação à parte.",f:"Art. 231, § 3º, e art. 224 do CPC"},
- edital:{l:"Edital",d:"Último dia da dilação fixada pelo juiz",h:"Informe o último dia do prazo do edital fixado pelo juiz.",f:"Art. 231, IV, do CPC"},
+ edital:{l:"Edital de citação ou intimação",d:"Data da disponibilização do edital no diário",h:"Use a data em que o edital foi disponibilizado no DJE. A página soma sozinha o prazo do edital e só depois começa a contar o prazo da resposta.",f:"Art. 231, IV, e art. 257, III, do CPC"},
  carga:{l:"Retirada dos autos em carga",d:"Data da carga",h:"",f:"Art. 231, VIII, e art. 224 do CPC"},
  outro:{l:"Outro marco (dia do começo já definido)",d:"Dia do começo do prazo",h:"A contagem começa no primeiro dia útil seguinte à data informada.",f:"Art. 224 do CPC"}};
 /* calcula: o={com,meio,data,dias,dobra:'nao'|'mp'|'faz'|'dp',regime:'uteis'|'eca'} */
@@ -1208,7 +1217,16 @@ function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:c
   else if(o.meio==="lida"){let c=m;const x=dia(m,com,E);if(!util(x)){c=proxUtil(m,com,E,false);base=c;passos.push(`Leitura em ${br(m)}, dia não útil: a intimação considera-se feita em ${br(c)} (art. 5º, § 2º, da Lei nº 11.419/2006).`)}else passos.push(`Intimação considerada feita na data da leitura, ${br(c)} (art. 5º, § 1º, da Lei nº 11.419/2006).`);base=c;ini=proxConta(c,com,E,false);passos.push(`A contagem começa no dia útil seguinte: ${br(ini)} (art. 231, V, do CPC).`)}
   else if(o.meio==="tacita"){const t=add(m,10);let c=t;if(!util(dia(t,com,E)))c=proxUtil(t,com,E,false);base=c;passos.push(`Enviada em ${br(m)}; sem leitura, a intimação considera-se feita ao fim dos 10 dias corridos, em ${br(c)}${c!==t?` (o 10º dia, ${br(t)}, não era útil)`:""} (art. 5º, § 3º, da Lei nº 11.419/2006).`);ini=proxConta(c,com,E,false);passos.push(`A contagem começa no dia útil seguinte: ${br(ini)} (art. 231, V, do CPC).`)}
   else if(o.meio==="domicilio"){let d=m;for(let i=0;i<5;i++)d=proxUtil(d,com,E,false);base=d;ini=proxConta(d,com,E,true);passos.push(`Confirmação em ${br(m)}; o prazo começa no quinto dia útil seguinte: ${br(ini)} (art. 231, IX, do CPC).`)}
-  else if(o.meio==="edital"){ini=proxConta(m,com,E,false);passos.push(`Fim da dilação em ${br(m)}; o prazo começa no dia útil seguinte: ${br(ini)} (art. 231, IV, do CPC).`)}
+  else if(o.meio==="edital"){
+    const pub=proxUtil(m,com,E,false);base=pub;
+    const edN=Math.max(1,parseInt(o.edDias,10)||30),edCor=o.edReg==="corridos";
+    const fimEdital=(cor2=>{let d2=pub,c2=0,g2=0;while(c2<edN&&g2++<2000){d2=add(d2,1);if(cor2||util(dia(d2,com,E)))c2++}return d2});
+    const fimEd=fimEdital(edCor),fimOutro=fimEdital(!edCor);
+    passos.push(`Edital disponibilizado em ${br(m)}; considera-se publicado em ${br(pub)}, primeiro dia útil seguinte (art. 224, § 2º, do CPC).`);
+    passos.push(`O prazo do edital, de ${edN} ${edCor?"dias corridos":"dias úteis"}, corre da publicação e termina em ${br(fimEd)} (art. 257, III, do CPC). Nesse período nada corre contra o citado: serve só para dar publicidade.`);
+    ini=proxConta(fimEd,com,E,false);
+    passos.push(`Terminado o prazo do edital, a contagem da resposta começa no primeiro dia útil seguinte, ${br(ini)}, que é o 1º dia do prazo (art. 231, IV, do CPC).`);
+    av.push(`A forma de contar o prazo do edital é controvertida. Em ${edCor?"dias corridos":"dias úteis"}, como escolhido, ele termina em ${br(fimEd)}; em ${edCor?"dias úteis":"dias corridos"}, terminaria em ${br(fimOutro)}. Troque o campo "Contagem do prazo do edital" para ver o outro resultado inteiro.`)}
   else{ini=proxConta(m,com,E,false);passos.push(`Dia do começo: ${br(m)} (${MEIOS[o.meio].f}). Exclui-se esse dia e a contagem começa no primeiro dia útil seguinte: ${br(ini)} (art. 224 do CPC).`)}
   /* contagem */
   const lista=[];let d=add(m,1),cont=0,fim=null,guard=0;
@@ -1228,7 +1246,7 @@ function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:c
   const pulados=lista.filter(l=>!l.c&&l.x.r.length);
   const antes=lista.filter(l=>l.x.s>base&&l.x.s<ini&&dow(l.x.s)%6!==0&&l.x.r.some(r=>r.k!=="naoutil"||!/^(Sábado|Domingo)$/.test(r.t)));
   if(antes.length){const U=new Map();antes.forEach(l=>l.x.r.forEach(r=>{if(/^(Sábado|Domingo)$/.test(r.t))return;const k=r.t.replace(/ \(feriado nacional\)$/,"");if(!U.has(k))U.set(k,r.f)}));
-    passos.splice(passos.length-1,0,`Entre ${br(antes[0].x.s)} e ${br(antes[antes.length-1].x.s)} não houve contagem: ${[...U].map(([k,f])=>k+" ("+f+")").join("; ")}.`)}
+    passos.splice(passos.length-1,0,`${antes.length===1||antes[0].x.s===antes[antes.length-1].x.s?"Em "+br(antes[0].x.s):"Entre "+br(antes[0].x.s)+" e "+br(antes[antes.length-1].x.s)} não houve contagem: ${[...U].map(([k,f])=>k+" ("+f+")").join("; ")}.`)}
   if(lista.some(l=>l.x.semCal)||dia(m,com,E).semCal)av.push(`O calendário de feriados do TJGO de ${[...new Set(lista.filter(l=>l.x.semCal).map(l=>l.x.s.slice(0,4)))].join(" e ")||m.slice(0,4)} ainda não foi carregado. Foram considerados os feriados nacionais fixos, a suspensão do art. 220 do CPC, o recesso já publicado e os feriados municipais. Carnaval, Semana Santa, Corpus Christi e pontos facultativos desse ano ainda não entram: confira quando o calendário sair.`);
   const avd=[...new Map(lista.flatMap(l=>l.x.r.filter(r=>r.k==="aviso").map(r=>[l.x.s,r]))).entries()];avd.forEach(([d,r])=>av.push(`${br(d)}: ${r.t} (${r.f}). O dia foi contado normalmente; confira se houve ato posterior suspendendo prazos.`));
   const mov=(PZ.MOV||{})[com];if(mov&&mov.length)av.push(`${com} tem feriado municipal de data móvel, que a contagem não considera: ${mov.map(x=>x.desc+" ("+x.txt+")").join("; ")}.`);
@@ -1273,9 +1291,11 @@ function runUm(){const s=st();LS("pz_com",s.com);comInfo();const cor=s.regime===
   $("pz_meiow").hidden=cor;$("pz_dobraw").hidden=cor;
   if(cor){$("pz_dlab").textContent="Dia do começo do prazo";$("pz_hint").textContent="Para prazo de direito material, como desocupação voluntária ou purgação da mora. Exclui-se o dia do começo, contam-se todos os dias e o vencimento em dia sem expediente fica prorrogado."}
   else{const MM=MEIOS[$("pz_meio").value];$("pz_dlab").textContent=MM.d;$("pz_hint").textContent=MM.h||""}
-  const R=calcula({com:s.com,regime:s.regime,meio:cor?"outro":$("pz_meio").value,data:$("pz_data").value,dias:$("pz_dias").value,dobra:cor?"nao":$("pz_dobra").value});LASTR=R;
+  const ed=!cor&&$("pz_meio").value==="edital";$("pz_edw").hidden=!ed;
+  $("pz_dias").parentElement.querySelector("label").textContent=ed?"Prazo da resposta (dias úteis)":"Prazo (em dias)";
+  const R=calcula({com:s.com,regime:s.regime,meio:cor?"outro":$("pz_meio").value,data:$("pz_data").value,dias:$("pz_dias").value,dobra:cor?"nao":$("pz_dobra").value,edDias:$("pz_eddias").value,edReg:$("pz_edreg").value});LASTR=R;
   $("pz_out").innerHTML=R?card(R):`<div class="empty">Informe a data e o número de dias.</div>`}
-["pz_meio","pz_data","pz_dias","pz_dobra"].forEach(i=>$(i).addEventListener("input",runUm));
+["pz_meio","pz_data","pz_dias","pz_dobra","pz_eddias","pz_edreg"].forEach(i=>$(i).addEventListener("input",runUm));
 $("pz_com").addEventListener("change",()=>{runUm();runTj();drawCal()});
 document.querySelectorAll('input[name=pz_reg]').forEach(r=>r.addEventListener("change",()=>{runUm();runTj()}));
 $("pz_out").addEventListener("click",e=>{if(e.target.dataset.cp&&LASTR)cp(textoCert(LASTR))});

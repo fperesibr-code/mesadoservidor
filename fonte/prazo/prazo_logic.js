@@ -47,7 +47,7 @@ const MEIOS={
  carta:{l:"Carta precatória, rogatória ou de ordem",d:"Data da juntada do comunicado ou da carta cumprida",h:"Vale a juntada do comunicado do juízo deprecado ou, na falta dele, da carta cumprida.",f:"Art. 231, VI, e art. 224 do CPC"},
  cartorio:{l:"Na Secretaria ou em audiência",d:"Data da intimação (data do ato)",h:"Vale o dia em que a intimação foi feita em audiência ou na Secretaria.",f:"Art. 231, III, e art. 224 do CPC"},
  parte:{l:"Ato a ser praticado pela própria parte, sem advogado",d:"Data em que a parte recebeu a comunicação",h:"Ex.: intimação pessoal para pagar, comparecer ou cumprir obrigação. O prazo conta da data da comunicação à parte.",f:"Art. 231, § 3º, e art. 224 do CPC"},
- edital:{l:"Edital",d:"Último dia da dilação fixada pelo juiz",h:"Informe o último dia do prazo do edital fixado pelo juiz.",f:"Art. 231, IV, do CPC"},
+ edital:{l:"Edital de citação ou intimação",d:"Data da disponibilização do edital no diário",h:"Use a data em que o edital foi disponibilizado no DJE. A página soma sozinha o prazo do edital e só depois começa a contar o prazo da resposta.",f:"Art. 231, IV, e art. 257, III, do CPC"},
  carga:{l:"Retirada dos autos em carga",d:"Data da carga",h:"",f:"Art. 231, VIII, e art. 224 do CPC"},
  outro:{l:"Outro marco (dia do começo já definido)",d:"Dia do começo do prazo",h:"A contagem começa no primeiro dia útil seguinte à data informada.",f:"Art. 224 do CPC"}};
 /* calcula: o={com,meio,data,dias,dobra:'nao'|'mp'|'faz'|'dp',regime:'uteis'|'eca'} */
@@ -64,7 +64,16 @@ function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:c
   else if(o.meio==="lida"){let c=m;const x=dia(m,com,E);if(!util(x)){c=proxUtil(m,com,E,false);base=c;passos.push(`Leitura em ${br(m)}, dia não útil: a intimação considera-se feita em ${br(c)} (art. 5º, § 2º, da Lei nº 11.419/2006).`)}else passos.push(`Intimação considerada feita na data da leitura, ${br(c)} (art. 5º, § 1º, da Lei nº 11.419/2006).`);base=c;ini=proxConta(c,com,E,false);passos.push(`A contagem começa no dia útil seguinte: ${br(ini)} (art. 231, V, do CPC).`)}
   else if(o.meio==="tacita"){const t=add(m,10);let c=t;if(!util(dia(t,com,E)))c=proxUtil(t,com,E,false);base=c;passos.push(`Enviada em ${br(m)}; sem leitura, a intimação considera-se feita ao fim dos 10 dias corridos, em ${br(c)}${c!==t?` (o 10º dia, ${br(t)}, não era útil)`:""} (art. 5º, § 3º, da Lei nº 11.419/2006).`);ini=proxConta(c,com,E,false);passos.push(`A contagem começa no dia útil seguinte: ${br(ini)} (art. 231, V, do CPC).`)}
   else if(o.meio==="domicilio"){let d=m;for(let i=0;i<5;i++)d=proxUtil(d,com,E,false);base=d;ini=proxConta(d,com,E,true);passos.push(`Confirmação em ${br(m)}; o prazo começa no quinto dia útil seguinte: ${br(ini)} (art. 231, IX, do CPC).`)}
-  else if(o.meio==="edital"){ini=proxConta(m,com,E,false);passos.push(`Fim da dilação em ${br(m)}; o prazo começa no dia útil seguinte: ${br(ini)} (art. 231, IV, do CPC).`)}
+  else if(o.meio==="edital"){
+    const pub=proxUtil(m,com,E,false);base=pub;
+    const edN=Math.max(1,parseInt(o.edDias,10)||30),edCor=o.edReg==="corridos";
+    const fimEdital=(cor2=>{let d2=pub,c2=0,g2=0;while(c2<edN&&g2++<2000){d2=add(d2,1);if(cor2||util(dia(d2,com,E)))c2++}return d2});
+    const fimEd=fimEdital(edCor),fimOutro=fimEdital(!edCor);
+    passos.push(`Edital disponibilizado em ${br(m)}; considera-se publicado em ${br(pub)}, primeiro dia útil seguinte (art. 224, § 2º, do CPC).`);
+    passos.push(`O prazo do edital, de ${edN} ${edCor?"dias corridos":"dias úteis"}, corre da publicação e termina em ${br(fimEd)} (art. 257, III, do CPC). Nesse período nada corre contra o citado: serve só para dar publicidade.`);
+    ini=proxConta(fimEd,com,E,false);
+    passos.push(`Terminado o prazo do edital, a contagem da resposta começa no primeiro dia útil seguinte, ${br(ini)}, que é o 1º dia do prazo (art. 231, IV, do CPC).`);
+    av.push(`A forma de contar o prazo do edital é controvertida. Em ${edCor?"dias corridos":"dias úteis"}, como escolhido, ele termina em ${br(fimEd)}; em ${edCor?"dias úteis":"dias corridos"}, terminaria em ${br(fimOutro)}. Troque o campo "Contagem do prazo do edital" para ver o outro resultado inteiro.`)}
   else{ini=proxConta(m,com,E,false);passos.push(`Dia do começo: ${br(m)} (${MEIOS[o.meio].f}). Exclui-se esse dia e a contagem começa no primeiro dia útil seguinte: ${br(ini)} (art. 224 do CPC).`)}
   /* contagem */
   const lista=[];let d=add(m,1),cont=0,fim=null,guard=0;
@@ -84,7 +93,7 @@ function calcula(o){const com=o.com,cor=o.regime==="corridos",E={noRecessoSusp:c
   const pulados=lista.filter(l=>!l.c&&l.x.r.length);
   const antes=lista.filter(l=>l.x.s>base&&l.x.s<ini&&dow(l.x.s)%6!==0&&l.x.r.some(r=>r.k!=="naoutil"||!/^(Sábado|Domingo)$/.test(r.t)));
   if(antes.length){const U=new Map();antes.forEach(l=>l.x.r.forEach(r=>{if(/^(Sábado|Domingo)$/.test(r.t))return;const k=r.t.replace(/ \(feriado nacional\)$/,"");if(!U.has(k))U.set(k,r.f)}));
-    passos.splice(passos.length-1,0,`Entre ${br(antes[0].x.s)} e ${br(antes[antes.length-1].x.s)} não houve contagem: ${[...U].map(([k,f])=>k+" ("+f+")").join("; ")}.`)}
+    passos.splice(passos.length-1,0,`${antes.length===1||antes[0].x.s===antes[antes.length-1].x.s?"Em "+br(antes[0].x.s):"Entre "+br(antes[0].x.s)+" e "+br(antes[antes.length-1].x.s)} não houve contagem: ${[...U].map(([k,f])=>k+" ("+f+")").join("; ")}.`)}
   if(lista.some(l=>l.x.semCal)||dia(m,com,E).semCal)av.push(`O calendário de feriados do TJGO de ${[...new Set(lista.filter(l=>l.x.semCal).map(l=>l.x.s.slice(0,4)))].join(" e ")||m.slice(0,4)} ainda não foi carregado. Foram considerados os feriados nacionais fixos, a suspensão do art. 220 do CPC, o recesso já publicado e os feriados municipais. Carnaval, Semana Santa, Corpus Christi e pontos facultativos desse ano ainda não entram: confira quando o calendário sair.`);
   const avd=[...new Map(lista.flatMap(l=>l.x.r.filter(r=>r.k==="aviso").map(r=>[l.x.s,r]))).entries()];avd.forEach(([d,r])=>av.push(`${br(d)}: ${r.t} (${r.f}). O dia foi contado normalmente; confira se houve ato posterior suspendendo prazos.`));
   const mov=(PZ.MOV||{})[com];if(mov&&mov.length)av.push(`${com} tem feriado municipal de data móvel, que a contagem não considera: ${mov.map(x=>x.desc+" ("+x.txt+")").join("; ")}.`);
