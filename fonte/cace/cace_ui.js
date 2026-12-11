@@ -36,7 +36,9 @@ function drawSys(){$("auto").checked=ST.auto;$("syss").innerHTML=SEG.map((s,si)=
     return`<div class="op"><label class="ck"><input type="checkbox" data-opt="${E2(s.n)}" data-j="${j}" ${on?"checked":""}> ${E2(OPTS[si][j])}</label>${bl&&on?`<div class="g2">${bl.map((b,k)=>`<div><label class="fl">${E2(b)}</label><input class="in" data-bl="${E2(s.n)}" data-j="${j}" data-k="${k}" value="${E2((y.bl[j]||[])[k]||"")}"></div>`).join("")}</div>`:""}</div>`}).join("")}</div></details>`}).join("")}
 function drawAll(){drawCab();drawEx();drawBloq();drawSys();out()}
 let pvOn=false;
-function out(){const iss=check(ST);const h=gen(ST);$("html").value=h;
+function marked(){const l=[];if(ST.bloq)l.push("SISBAJUD: bloqueio de valores"+(dig(ST.teim)?" (teimosinha de "+dig(ST.teim)+" dias)":""));
+  SEG.forEach((s,si)=>{const y=ST.sys[s.n];if(!y.on&&!y.o.length)return;const ops=y.o.filter(j=>!isObs(si,j)).map(j=>OPTS[si][j]);l.push(s.n+(ops.length?": "+ops.join("; "):""))});return l}
+function out(){const iss=check(ST);if(ST.dec)iss.push(ST.decOk?["i","Conferência com a decisão confirmada."]:["w","Sistemas marcados pela leitura da decisão: confira se todas as constrições foram determinadas, e não só citadas ou indeferidas. A confirmação é pedida ao copiar."]);const h=gen(ST);$("html").value=h;
   const errs=iss.filter(x=>x[0]==="e").length;
   $("genchk").innerHTML=issuesHtml(iss,"Tudo certo: a certidão segue o padrão da CACE.");
   $("cphtml").textContent=errs?`Copiar HTML (${errs} erro${errs>1?"s":""} pendente${errs>1?"s":""})`:"Copiar HTML";
@@ -66,9 +68,12 @@ $("syss").addEventListener("change",e=>{const t=e.target;
 $("syss").addEventListener("input",e=>{const t=e.target;
   if(t.dataset.obs!==undefined){ST.sys[t.dataset.obs].obs=t.value;out()}
   if(t.dataset.bl!==undefined){const y=ST.sys[t.dataset.bl],j=+t.dataset.j,k=+t.dataset.k;y.bl[j]=y.bl[j]||[];y.bl[j][k]=t.value;out()}});
-$("dodec").addEventListener("click",()=>{const t=$("decin").value.trim();if(!t)return;const k=keep();const r=fromDecision(t,blank());ST=r.st;restore(k);
+$("dodec").addEventListener("click",()=>{const t=$("decin").value.trim();if(!t)return;const k=keep();const r=fromDecision(t,blank());ST=r.st;restore(k);ST.dec=r.got.length>0;ST.decOk=false;
   $("decout").innerHTML=r.got.length?"Encontrado: "+E2(r.got.join("; "))+". <b>Nome, CPF/CNPJ e valor do bloqueio nunca são preenchidos a partir da decisão: digite cada um conferindo nos autos.</b>":"Não identifiquei sistemas no texto. Preencha manualmente.";drawAll()});
-$("cphtml").addEventListener("click",()=>copy($("html").value));
+$("cphtml").addEventListener("click",()=>{if(!ST.dec||ST.decOk)return copy($("html").value);
+  const l=marked();$("declist").innerHTML=l.length?l.map(x=>`<li>${E2(x)}</li>`).join(""):"<li>Nenhum sistema marcado.</li>";const d=$("decdlg");if(d.showModal)d.showModal();else if(confirm("Conferiu na decisão se todas as constrições marcadas foram determinadas?")){ST.decOk=true;out();copy($("html").value)}});
+$("decok").addEventListener("click",()=>{ST.decOk=true;$("decdlg").close();out();copy($("html").value)});
+$("decno").addEventListener("click",()=>{$("decdlg").close();$("syss").scrollIntoView({behavior:"smooth",block:"start"})});
 $("pvbtn").addEventListener("click",()=>{pvOn=!pvOn;$("pvbtn").textContent=pvOn?"Esconder prévia":"Ver como vai ficar";if(pvOn)preview($("html").value);else $("pv").hidden=true});
 $("clr").addEventListener("click",()=>{const k=keep();ST=blank();restore(k);$("decin").value="";$("decout").textContent="";drawAll()});
 /* conferência */

@@ -53,6 +53,7 @@
     <details class="box" id="decbox">
       <summary>1. Ler a decisão <small>opcional: marca os sistemas e a teimosinha a partir do texto</small></summary>
       <p class="small">Marca as consultas pedidas e os dias da teimosinha. Nome, CPF/CNPJ e valor do bloqueio ficam de fora de propósito: quem assina digita cada um conferindo nos autos.</p>
+      <ul class="iss decal"><li class="k-w"><b>Atenção</b> A leitura marca todo sistema citado no texto, inclusive os pedidos indeferidos ou só mencionados. Antes de copiar, confira na decisão se cada constrição marcada foi mesmo determinada e desmarque o que não foi.</li></ul>
       <textarea id="decin" class="ta" placeholder="Cole o trecho da decisão ou do despacho que deferiu as diligências"></textarea>
       <div class="row"><button type="button" class="btn" id="dodec">Preencher a partir da decisão</button></div>
       <div id="decout" class="small"></div>
@@ -86,6 +87,12 @@
         <button type="button" class="btn ghost" id="clr">Limpar tudo</button>
       </div>
       <div id="pv" hidden></div>
+      <dialog id="decdlg" class="dlg" aria-labelledby="decdlgt">
+        <p class="dlgt" id="decdlgt">Conferiu a decisão?</p>
+        <p>Os sistemas abaixo foram marcados pela leitura da decisão, que também capta pedidos indeferidos ou só mencionados. Confirme que cada um foi determinado.</p>
+        <ul id="declist"></ul>
+        <div class="row"><button type="button" class="btn" id="decok">Conferi, copiar HTML</button><button type="button" class="btn ghost" id="decno">Voltar e revisar</button></div>
+      </dialog>
       <details class="gl"><summary>Ver o código HTML</summary><textarea id="html" class="ta code" readonly></textarea></details>
       <ol class="small steps">
         <li>No Projudi, em Movimentar Processo, escolha <b>Certidão Expedida</b> e escreva a descrição <b>PEDIDO CACE</b>.</li>

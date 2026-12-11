@@ -124,6 +124,7 @@ details.gl summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32
 .seg button{font:600 15px "Public Sans",system-ui,sans-serif;border:0;background:none;color:var(--ink);padding:10px 16px;border-radius:9px;min-height:44px;cursor:pointer}
 .seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.decal{margin:8px 0 4px}.dlg{max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid #d18a00;border-radius:16px;padding:20px 22px;box-shadow:0 18px 48px -18px rgba(0,0,0,.5)}.dlg::backdrop{background:rgba(15,20,30,.55)}.dlgt{font-weight:700;font-size:18px;margin:0 0 8px}.dlg ul{margin:8px 0 16px;padding-left:20px}.dlg li{margin:3px 0}
 .box>summary{cursor:pointer;font:700 17px "Public Sans",system-ui,sans-serif;min-height:32px}.box>summary small{font:400 13px "Public Sans",system-ui,sans-serif;color:var(--soft);margin-left:6px}
 .bt{margin:0 0 10px;font:700 17px "Public Sans",system-ui,sans-serif}
 .ta{width:100%;min-height:120px;resize:vertical;font:15px/1.45 "Public Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px;margin-top:8px}
@@ -590,6 +591,7 @@ select.in::-ms-expand{display:none}
     <details class="box" id="decbox">
       <summary>1. Ler a decisão <small>opcional: marca os sistemas e a teimosinha a partir do texto</small></summary>
       <p class="small">Marca as consultas pedidas e os dias da teimosinha. Nome, CPF/CNPJ e valor do bloqueio ficam de fora de propósito: quem assina digita cada um conferindo nos autos.</p>
+      <ul class="iss decal"><li class="k-w"><b>Atenção</b> A leitura marca todo sistema citado no texto, inclusive os pedidos indeferidos ou só mencionados. Antes de copiar, confira na decisão se cada constrição marcada foi mesmo determinada e desmarque o que não foi.</li></ul>
       <textarea id="decin" class="ta" placeholder="Cole o trecho da decisão ou do despacho que deferiu as diligências"></textarea>
       <div class="row"><button type="button" class="btn" id="dodec">Preencher a partir da decisão</button></div>
       <div id="decout" class="small"></div>
@@ -623,6 +625,12 @@ select.in::-ms-expand{display:none}
         <button type="button" class="btn ghost" id="clr">Limpar tudo</button>
       </div>
       <div id="pv" hidden></div>
+      <dialog id="decdlg" class="dlg" aria-labelledby="decdlgt">
+        <p class="dlgt" id="decdlgt">Conferiu a decisão?</p>
+        <p>Os sistemas abaixo foram marcados pela leitura da decisão, que também capta pedidos indeferidos ou só mencionados. Confirme que cada um foi determinado.</p>
+        <ul id="declist"></ul>
+        <div class="row"><button type="button" class="btn" id="decok">Conferi, copiar HTML</button><button type="button" class="btn ghost" id="decno">Voltar e revisar</button></div>
+      </dialog>
       <details class="gl"><summary>Ver o código HTML</summary><textarea id="html" class="ta code" readonly></textarea></details>
       <ol class="small steps">
         <li>No Projudi, em Movimentar Processo, escolha <b>Certidão Expedida</b> e escreva a descrição <b>PEDIDO CACE</b>.</li>
@@ -650,7 +658,7 @@ select.in::-ms-expand{display:none}
       <p>Os contatos são canais institucionais de fonte pública, com a fonte e a data em cada registro. Não entra dado de pessoa nem de processo.</p>
       <p><b>Correção e retirada:</b> peça pelo WhatsApp, dizendo qual é o registro.</p></div>
   </div>
-  <p class="upd">Última atualização: 11/12/2026, às 11h34.</p>
+  <p class="upd">Última atualização: 11/12/2026, às 11h37.</p>
 </div></footer>
 <div class="toast" id="toast">Copiado</div>
 <script>
@@ -1064,7 +1072,9 @@ function drawSys(){$("auto").checked=ST.auto;$("syss").innerHTML=SEG.map((s,si)=
     return`<div class="op"><label class="ck"><input type="checkbox" data-opt="${E2(s.n)}" data-j="${j}" ${on?"checked":""}> ${E2(OPTS[si][j])}</label>${bl&&on?`<div class="g2">${bl.map((b,k)=>`<div><label class="fl">${E2(b)}</label><input class="in" data-bl="${E2(s.n)}" data-j="${j}" data-k="${k}" value="${E2((y.bl[j]||[])[k]||"")}"></div>`).join("")}</div>`:""}</div>`}).join("")}</div></details>`}).join("")}
 function drawAll(){drawCab();drawEx();drawBloq();drawSys();out()}
 let pvOn=false;
-function out(){const iss=check(ST);const h=gen(ST);$("html").value=h;
+function marked(){const l=[];if(ST.bloq)l.push("SISBAJUD: bloqueio de valores"+(dig(ST.teim)?" (teimosinha de "+dig(ST.teim)+" dias)":""));
+  SEG.forEach((s,si)=>{const y=ST.sys[s.n];if(!y.on&&!y.o.length)return;const ops=y.o.filter(j=>!isObs(si,j)).map(j=>OPTS[si][j]);l.push(s.n+(ops.length?": "+ops.join("; "):""))});return l}
+function out(){const iss=check(ST);if(ST.dec)iss.push(ST.decOk?["i","Conferência com a decisão confirmada."]:["w","Sistemas marcados pela leitura da decisão: confira se todas as constrições foram determinadas, e não só citadas ou indeferidas. A confirmação é pedida ao copiar."]);const h=gen(ST);$("html").value=h;
   const errs=iss.filter(x=>x[0]==="e").length;
   $("genchk").innerHTML=issuesHtml(iss,"Tudo certo: a certidão segue o padrão da CACE.");
   $("cphtml").textContent=errs?`Copiar HTML (${errs} erro${errs>1?"s":""} pendente${errs>1?"s":""})`:"Copiar HTML";
@@ -1094,9 +1104,12 @@ $("syss").addEventListener("change",e=>{const t=e.target;
 $("syss").addEventListener("input",e=>{const t=e.target;
   if(t.dataset.obs!==undefined){ST.sys[t.dataset.obs].obs=t.value;out()}
   if(t.dataset.bl!==undefined){const y=ST.sys[t.dataset.bl],j=+t.dataset.j,k=+t.dataset.k;y.bl[j]=y.bl[j]||[];y.bl[j][k]=t.value;out()}});
-$("dodec").addEventListener("click",()=>{const t=$("decin").value.trim();if(!t)return;const k=keep();const r=fromDecision(t,blank());ST=r.st;restore(k);
+$("dodec").addEventListener("click",()=>{const t=$("decin").value.trim();if(!t)return;const k=keep();const r=fromDecision(t,blank());ST=r.st;restore(k);ST.dec=r.got.length>0;ST.decOk=false;
   $("decout").innerHTML=r.got.length?"Encontrado: "+E2(r.got.join("; "))+". <b>Nome, CPF/CNPJ e valor do bloqueio nunca são preenchidos a partir da decisão: digite cada um conferindo nos autos.</b>":"Não identifiquei sistemas no texto. Preencha manualmente.";drawAll()});
-$("cphtml").addEventListener("click",()=>copy($("html").value));
+$("cphtml").addEventListener("click",()=>{if(!ST.dec||ST.decOk)return copy($("html").value);
+  const l=marked();$("declist").innerHTML=l.length?l.map(x=>`<li>${E2(x)}</li>`).join(""):"<li>Nenhum sistema marcado.</li>";const d=$("decdlg");if(d.showModal)d.showModal();else if(confirm("Conferiu na decisão se todas as constrições marcadas foram determinadas?")){ST.decOk=true;out();copy($("html").value)}});
+$("decok").addEventListener("click",()=>{ST.decOk=true;$("decdlg").close();out();copy($("html").value)});
+$("decno").addEventListener("click",()=>{$("decdlg").close();$("syss").scrollIntoView({behavior:"smooth",block:"start"})});
 $("pvbtn").addEventListener("click",()=>{pvOn=!pvOn;$("pvbtn").textContent=pvOn?"Esconder prévia":"Ver como vai ficar";if(pvOn)preview($("html").value);else $("pv").hidden=true});
 $("clr").addEventListener("click",()=>{const k=keep();ST=blank();restore(k);$("decin").value="";$("decout").textContent="";drawAll()});
 /* conferência */
