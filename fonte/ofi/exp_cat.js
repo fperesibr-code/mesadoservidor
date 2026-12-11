@@ -159,32 +159,32 @@ const EXP_DOCS=[
  arqf(d){return expSocAcoes(d)?"Termo de penhora - acoes":"Termo de penhora - quotas sociais"},
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou a penhora",t:"in",ph:"ex.: 36",req:1,meia:1},
-  {k:"movDoc",r:"Mov. do contrato social ou da ficha da Junta",t:"in",ph:"ex.: 34",req:1,meia:1,d:"o documento que comprova a participação"},
+  {k:"movDoc",r:"Mov. do contrato social ou da ficha da Junta",t:"in",ph:"ex.: 34",meia:1,d:"opcional; o documento que comprova a participação"},
   {k:"socNome",r:"Sociedade (nome empresarial)",t:"in",req:1,meia:1},
   {k:"socCnpj",r:"CNPJ da sociedade",t:"in",meia:1},
   {k:"socTipo",r:"Tipo de sociedade",t:"sel",op:EXP_SOC,req:1,meia:1},
   {k:"socReg",r:"Registro",t:"in",ph:"ex.: Junta Comercial do Estado de Goiás, NIRE 52200000000",d:"opcional",meia:1},
   {k:"socio",r:"Sócio executado, titular das quotas ou ações",t:"in",req:1,meia:1},
   {k:"socioCpf",r:"CPF ou CNPJ do sócio",t:"in",meia:1},
-  {k:"qtd",r:"Quotas ou ações penhoradas",t:"in",req:1,
-   ph:"ex.: 5.000 quotas, de R$ 1,00 cada, ou a totalidade das quotas do sócio executado"},
+  {k:"qtd",r:"Quotas ou ações penhoradas",t:"in",d:"em branco, sai a totalidade das que o sócio executado detiver",
+   ph:"ex.: 5.000 quotas, de R$ 1,00 cada"},
   {k:"part",r:"Participação no capital social",t:"in",ph:"ex.: 50% do capital social de R$ 10.000,00",d:"opcional",meia:1},
   {k:"avaliacao",r:"Avaliação",t:"in",ph:"ex.: R$ 25.000,00 (mov. 34)",d:"opcional",meia:1},
   {k:"prazo",r:"Prazo fixado para a sociedade (art. 861)",t:"in",ph:"ex.: 3 (três) meses",meia:1,
    d:"como está na decisão; em branco, fica de fora. Não se aplica à S.A. aberta"},
-  {k:"depNome",r:"Depositário",t:"in",req:1,meia:1,d:"conforme a decisão (art. 838, IV)"},
+  {k:"depNome",r:"Depositário",t:"in",meia:1,d:"conforme a decisão (art. 838, IV); em branco, a seção sai do termo"},
   {k:"depCpf",r:"CPF ou CNPJ do depositário",t:"in",meia:1}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}],ac=expSocAcoes(d),ab=/aberto/.test(d.socTipo||""),
    bem=ac?"as ações":"as quotas",Bem=ac?"Ações":"Quotas";
-  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, nos termos do art. 838 do Código de Processo Civil (CPC), à vista do documento de ${expRef(d.movDoc)}, que comprova a participação societária. Assim, ficam penhoradas, para garantia da execução, ${bem} descritas abaixo.`});
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, nos termos do art. 838 do Código de Processo Civil (CPC)${d.movDoc?", à vista do documento de "+expRef(d.movDoc)+", que comprova a participação societária":""}. Assim, ficam penhoradas, para garantia da execução, ${bem} descritas abaixo.`});
   B.push({t:"secao",texto:"Sociedade"});
   B.push({t:"quadro",linhas:[["Nome empresarial",d.socNome,1],["CNPJ n.",d.socCnpj],["Tipo",d.socTipo],["Registro",d.socReg]]});
   B.push({t:"secao",texto:Bem+" penhoradas"});
   B.push({t:"quadro",linhas:[["Titular",[d.socio,d.socioCpf?"CPF/CNPJ n. "+d.socioCpf:""].filter(Boolean).join(", "),1],
-    ["Quantidade",d.qtd,1],["Participação",d.part],["Avaliação",d.avaliacao]]});
-  B.push({t:"secao",texto:"Depositário"});
+    ["Quantidade",String(d.qtd||"").trim()||"a totalidade "+(ac?"das ações":"das quotas")+" de titularidade do sócio executado",1],["Participação",d.part],["Avaliação",d.avaliacao]]});
+  if(String(d.depNome||"").trim()){B.push({t:"secao",texto:"Depositário"});
   B.push({t:"quadro",linhas:[["Nome",d.depNome,1],["CPF/CNPJ n.",d.depCpf]]});
-  B.push({t:"par",texto:`Conforme a decisão, ${bem} ficam sob a guarda da pessoa depositária indicada acima. Se infiel, ela responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC).`});
+  B.push({t:"par",texto:`Conforme a decisão, ${bem} ficam sob a guarda da pessoa depositária indicada acima. Se infiel, ela responde civilmente pelos prejuízos causados, sem prejuízo da responsabilidade penal e da sanção por ato atentatório à dignidade da justiça (art. 161, parágrafo único, do CPC).`})}
   B.push({t:"secao",texto:"Intimações"});
   B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC)."});
   if(ab)B.push({t:"par",texto:"Por se tratar de sociedade anônima de capital aberto, não se aplicam o caput e o § 1º do art. 861 do CPC: as ações serão adjudicadas à parte exequente ou alienadas em bolsa de valores, conforme o caso (art. 861, § 2º, do CPC)."});
