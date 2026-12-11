@@ -178,6 +178,7 @@ function docPdf(o,D){
     // maior; margens internas iguais em cima e embaixo. Vira a página entre itens; a moldura fecha em cada página.
     cartao(b){const lab=35,pad=4,cw=W-lab-pad*2,SP=10,SS=8.5,LP=4.3,LS=3.7,GAP=3.2,PT=5.5,PB=3.6; // três tamanhos só: 10, 8,5 e 7,5 (rótulos)
       const lin=v=>{const o=[];[].concat(v).filter(x=>x!=null&&x!=="").forEach(it=>{
+        if(it.sp){o.push({l:"",sz:SP,lh:it.sp,g:25,sp:1});return} // respiro entre grupos (sp mm a mais antes da próxima linha)
         if(typeof it==="string"){ofiQuebra(it,"n",SP,cw).forEach(l=>o.push({l,sz:SP,lh:LP,g:25}));return}
         if(it.s){ofiQuebra(it.s,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}));return}
         const ls=ofiQuebra(it.t,"n",SP,cw),d=it.d?"("+it.d+")":"";
@@ -196,7 +197,7 @@ function docPdf(o,D){
       rows.forEach((r,k)=>{const last=k===rows.length-1,h=r[1].slice(1).reduce((a,x)=>a+x.lh,0);
         if(by+h+PB>BOT){y=by-PT+1;fecha();pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}y0=y;by=y+PT}
         cor(95);txt(r[0].toUpperCase(),L+pad,by,"b",7.5);
-        let ly=by;r[1].forEach((x,n)=>{if(n)ly+=x.lh;cor(x.g);txt(x.l,L+pad+lab,ly,"n",x.sz);if(x.d){cor(95);txt(x.d,L+pad+lab+x.dx,ly,"n",SS)}});
+        let ly=by;r[1].forEach((x,n)=>{if(n)ly+=x.lh;if(x.sp)return;cor(x.g);txt(x.l,L+pad+lab,ly,"n",x.sz);if(x.d){cor(95);txt(x.d,L+pad+lab+x.dx,ly,"n",SS)}});
         by=ly+(last?0:r[1][r[1].length-1].lh+GAP)});
       y=by+PB;fecha();cor(25);ctx="";y+=5.5*K},
     // rótulo pequeno de subseção, à esquerda (pauta)
