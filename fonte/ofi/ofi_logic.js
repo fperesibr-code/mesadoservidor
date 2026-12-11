@@ -132,8 +132,9 @@ function docPdf(o,D){
   function caixa(x,yy,w,h,lw,fill,rr){const k=.5523*rr,a=x,b=yy,c=x+w,d=yy+h,P=(px,py)=>X(px)+" "+Y(py);
     const p=rr?`${P(a+rr,b)} m ${P(c-rr,b)} l ${P(c-rr+k,b)} ${P(c,b+rr-k)} ${P(c,b+rr)} c ${P(c,d-rr)} l ${P(c,d-rr+k)} ${P(c-rr+k,d)} ${P(c-rr,d)} c ${P(a+rr,d)} l ${P(a+rr-k,d)} ${P(a,d-rr+k)} ${P(a,d-rr)} c ${P(a,b+rr)} l ${P(a,b+rr-k)} ${P(a+rr-k,b)} ${P(a+rr,b)} c h`:`${X(a)} ${Y(d)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re`;
     cs+=`${(lw*OFI_MM).toFixed(2)} w ${p} ${fill?"B":"S"}\n`}
+  let ctx=""; // item em curso (pauta): se a página virar no meio dele, a nova página diz de quem é a continuação
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
-  function cabe(h){if(y+h>BOT){pagina();cor(25)}}
+  function cabe(h){if(y+h>BOT){pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}}}
   function par(s,{f="n",sz=D.S,lh=D.LH,ind=0,just=true}={}){
     const w=W-ind,ls=ofiQuebra(s,f,sz,w);
     ls.forEach((l,i)=>{cabe(lh);const ult=i===ls.length-1,esp=(l.match(/ /g)||[]).length;
@@ -171,6 +172,19 @@ function docPdf(o,D){
       y=yy+(par2.some(p=>p.manuscrita)?9:0)+14}cor(25)},
     espaco(b){y+=b.mm},
     quebra(){pagina();cor(25)},                 // nova página (folha de pagamento, anexo)
+    // rótulo pequeno de subseção, à esquerda (pauta)
+    sub(b){cabe(b.junto||12);y+=1.5*K;cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=4.4;cor(25)},
+    // cabeçalho de item (pauta: hora em destaque e dados ao lado), com fio fino acima a partir do segundo
+    item(b){ctx="";cabe(b.junto||60);ctx=b.cont||"";if(b.fio){cs+="0.75 G\n";linha(L,y-2,R,y-2,.2);y+=5*K}cor(20);txt(b.forte,L,y+1,"b",14);
+      if(b.resto){cor(85);const x=L+ofiLarg(b.forte,"b",14)+4;ofiQuebra(b.resto,"n",9.5,R-x).forEach((l,i)=>{txt(l,x,y+1+i*4.2,"n",9.5)})}cor(25);y+=8},
+    // tabela simples: cabeçalho em versalete cinza, fios finos entre linhas; repete o cabeçalho se a página virar
+    tabela(b){const ws=b.larg,tot=ws.reduce((a,v)=>a+v,0),cw=ws.map(v=>W*v/tot),sz=b.sz||9.5,lh=4.3,pad=1.6;
+      const cab=()=>{cabe(12);cor(95);let x=L;b.cols.forEach((c,i)=>{txt(String(c).toUpperCase(),x+pad,y,"b",7);x+=cw[i]});
+        cs+="0.35 G\n";linha(L,y+1.6,R,y+1.6,.3);y+=5.6;cor(25)};
+      cab();b.linhas.forEach(r=>{const cel=r.map((v,i)=>[].concat(v).filter(x=>x!=null&&x!=="").flatMap(t=>ofiQuebra(String(t),i===0&&b.neg0?"b":"n",sz,cw[i]-pad*2)));
+        const h=Math.max(1,...cel.map(c=>c.length))*lh+1.4,pg0=pages.length;cabe(h);if(pages.length!==pg0)cab();
+        let x=L;cel.forEach((c,i)=>{c.forEach((t,j)=>txt(t,x+pad,y+j*lh,i===0&&b.neg0?"b":"n",sz));x+=cw[i]});
+        cs+="0.8 G\n";linha(L,y+h-lh+.6,R,y+h-lh+.6,.15);y+=h});y+=3*K;cor(25)},
     titulo2(b){cabe(20);txt(b.texto,CX,y,"b",13,"c");y+=5;if(b.sub){cor(95);ofiQuebra(b.sub,"i",9,W).forEach(l=>{txt(l,CX,y,"i",9,"c");y+=4});cor(25)}y+=4}};
 
   // cabeçalho (só na primeira página, como no padrão ofício)
@@ -201,7 +215,7 @@ function docPdf(o,D){
   // da 2ª página em diante, identificação no alto (dentro da margem segura)
   const n=pages.length,autC=ofiAutosCurto(o.autos);
   const pg=pages.map((c,i)=>{if(!i)return c;cs="";cor(95);
-    txt([o.numeroRef,"Autos "+autC].filter(Boolean).join("  ·  "),L,TOP-7,"n",8);txt(`Página ${i+1} de ${n}`,R,TOP-7,"n",8,"r");cor(190);linha(L,TOP-5,R,TOP-5,.2);return c+cs});
+    txt([o.numeroRef,autC?"Autos "+autC:""].filter(Boolean).join("  ·  "),L,TOP-7,"n",8);txt(`Página ${i+1} de ${n}`,R,TOP-7,"n",8,"r");cor(190);linha(L,TOP-5,R,TOP-5,.2);return c+cs});
 
   const ob=[],add=s=>{ob.push(s);return ob.length};
   const cat=add("<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) >>");add("");
@@ -218,7 +232,7 @@ function docPdf(o,D){
   const kw=[M.tipo||o.numeroRef||o.titulo,M.serventia,M.classe,M.mov?"mov. "+String(M.mov).replace(/^mov\.?\s*/i,""):""].filter(Boolean).join("; ");
   const autor=[o.cab&&o.cab.vara,o.cab&&o.cab.comarca].filter(Boolean).join(" - ");
   const quando=`D:${dt.getFullYear()}${z(dt.getMonth()+1)}${z(dt.getDate())}${z(dt.getHours())}${z(dt.getMinutes())}${z(dt.getSeconds())}${(o=>(o<=0?"+":"-")+z(Math.floor(Math.abs(o)/60))+"'"+z(Math.abs(o)%60)+"'")(dt.getTimezoneOffset())}`;
-  const info=add(`<< /Title ${pe([o.numeroRef||o.titulo,"Autos "+o.autos].join(" - "))}${o.sub?" /Subject "+pe(o.sub):""}${kw?" /Keywords "+pe(kw):""}${autor?" /Author "+pe(autor):""} /Creator (Gerador de expedientes) /CreationDate (${quando}) >>`);
+  const info=add(`<< /Title ${pe([o.numeroRef||o.titulo,o.autos?"Autos "+o.autos:""].filter(Boolean).join(" - "))}${o.sub?" /Subject "+pe(o.sub):""}${kw?" /Keywords "+pe(kw):""}${autor?" /Author "+pe(autor):""} /Creator (${o.criador||"Gerador de expedientes"}) /CreationDate (${quando}) >>`);
   let s="%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";const off=[];
   ob.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
   const xr=s.length;s+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,"0")+" 00000 n \n").join("");
