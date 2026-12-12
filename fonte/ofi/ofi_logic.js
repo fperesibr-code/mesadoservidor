@@ -152,6 +152,7 @@ function docPdf(o,D){
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
       ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4*K},
     par(b){par(b.texto,{f:b.negrito?"b":"n"})},
+    nota(b){cor(95);par(b.texto,{sz:8.5,lh:3.9});y-=1.2*K;cor(25)},
     // parágrafo numerado (termo de audiência): número à esquerda, texto recuado e justificado
     npar(b){cabe(D.LH*2);txt(b.n+".",L,y,"n",D.S);par(b.texto,{ind:9})},
     destaque(b){cabe(14);if(b.rotulo){cor(95);txt(b.rotulo.toUpperCase(),L+5,y,"b",7.5);y+=4.6}else y-=1.5;cor(25);
@@ -178,30 +179,43 @@ function docPdf(o,D){
     // Valor: texto (principal, preto), {s} (complemento, menor e cinza, linha própria) ou {t,d} (principal com
     // detalhe cinza entre parênteses na mesma linha). Linhas do mesmo item juntas; itens separados por um respiro
     // maior; margens internas iguais em cima e embaixo. Vira a página entre itens; a moldura fecha em cada página.
-    cartao(b){const lab=35,pad=4,cw=W-lab-pad*2,SP=10,SS=8.5,LP=4.3,LS=3.7,GAP=3.2,PT=5.5,PB=3.6; // três tamanhos só: 10, 8,5 e 7,5 (rótulos)
+    cartao(b){const dn=!!b.denso,lab=35,pad=4,cw=W-lab-pad*2,SP=10,SS=8.5,LP=dn?4.1:4.3,LS=dn?3.5:3.7,GAP=dn?1.6:3.2,PT=dn?4.9:5.5,PB=dn?2.6:3.6; // denso: termo de audiência // três tamanhos só: 10, 8,5 e 7,5 (rótulos)
       const lin=v=>{const o=[];[].concat(v).filter(x=>x!=null&&x!=="").forEach(it=>{
         if(it.sp){o.push({l:"",sz:SP,lh:it.sp,g:25,sp:1});return} // respiro entre grupos (sp mm a mais antes da próxima linha)
-        if(typeof it==="string"){ofiQuebra(it,"n",SP,cw).forEach(l=>o.push({l,sz:SP,lh:LP,g:25}));return}
+        if(typeof it==="string"||it.q){const f=it.q?"i":"n",ls=ofiQuebra(it.q||it,f,SP,cw);ls.forEach((l,k)=>o.push({l,sz:SP,lh:LP,g:25,f,j:k<ls.length-1}));return}
         if(it.s){ofiQuebra(it.s,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}));return}
         const ls=ofiQuebra(it.t,"n",SP,cw),d=it.d?"("+it.d+")":"";
         ls.forEach((l,k)=>{const r={l,sz:SP,lh:LP,g:25};if(k===ls.length-1&&d){const wl=ofiLarg(l,"n",SP)+1.6;if(wl+ofiLarg(d,"n",SS)<=cw){r.d=d;r.dx=wl}}o.push(r)});
         if(d&&!o[o.length-1].d)ofiQuebra(d,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}))});return o};
-      const rows=b.linhas.map(r=>[r[0],lin(r[1])]).filter(r=>r[1].length);
+      const rows=b.linhas.map(r=>[r[0],lin(r[1]),r[2]]).filter(r=>r[1].length); // r[2]: rótulo em preto (decisão, sentença)
       const hr=(r,last)=>r[1].slice(1).reduce((a,x)=>a+x.lh,0)+(last?0:r[1][r[1].length-1].lh+GAP-LP);
-      const hh=9,total=hh+PT+rows.reduce((a,r,k)=>a+hr(r,k===rows.length-1),0)+PB+1;
-      ctx="";cabe(Math.min(total,hh+PT+(rows[0]?hr(rows[0],rows.length===1):0)+PB+4));if(total<=BOT-TOP&&y+total>BOT)cabe(total);ctx=b.cont||"";
+      const semF=!b.forte&&!b.titulo,hh=semF?0:(dn?7.6:9),total=hh+PT+rows.reduce((a,r,k)=>a+hr(r,k===rows.length-1),0)+PB+1;
+      ctx="";cabe(Math.min(total,hh+PT+(rows[0]?hr(rows[0],rows.length===1):0)+PB+4));if(!b.parte&&total<=BOT-TOP&&y+total>BOT)cabe(total);ctx=b.cont||""; // parte: pode dividir entre páginas (termo)
       let y0=y;const fecha=()=>{cs+="0.667 G\n";caixa(L,y0,W,y-y0,.2,false,1.2);cor(25)};
-      cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true,1.2);cor(20);
-      txt(b.forte,L+pad,y+6,"b",10);const x1=L+pad+ofiLarg(b.forte,"b",10)+3.5;
+      if(!semF){cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true,1.2);cor(20);
+      const fy=dn?5.3:6;txt(b.forte,L+pad,y+fy,"b",10);const x1=L+pad+ofiLarg(b.forte,"b",10)+3.5;
       const dir=b.dir||"",wd=dir?ofiLarg(dir,"n",8.5):0,tmax=R-pad-wd-6-x1;let tt=b.titulo||"";while(tt&&ofiLarg(tt,"b",10)>tmax)tt=tt.slice(0,-2)+"…";
-      txt(tt,x1,y+6,"n",10);if(dir){cor(95);txt(dir,R-pad,y+6,"n",8.5,"r")}cor(25);
+      txt(tt,x1,y+fy,"n",10);if(dir){cor(95);txt(dir,R-pad,y+fy,"n",8.5,"r")}}cor(25);
       let by=y+hh+PT;  // linha de base da primeira linha
       rows.forEach((r,k)=>{const last=k===rows.length-1,h=r[1].slice(1).reduce((a,x)=>a+x.lh,0);
         if(by+h+PB>BOT){y=by-PT+1;fecha();pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}y0=y;by=y+PT}
-        cor(95);txt(r[0].toUpperCase(),L+pad,by,"b",7.5);
-        let ly=by;r[1].forEach((x,n)=>{if(n)ly+=x.lh;if(x.sp)return;cor(x.g);txt(x.l,L+pad+lab,ly,"n",x.sz);if(x.d){cor(95);txt(x.d,L+pad+lab+x.dx,ly,"n",SS)}});
+        cor(r[2]?20:95);txt(r[0].toUpperCase(),L+pad,by,"b",7.5);
+        let ly=by;r[1].forEach((x,n)=>{if(n)ly+=x.lh;if(x.sp)return;cor(x.g);const esp=x.j?(x.l.match(/ /g)||[]).length:0;txt(x.l,L+pad+lab,ly,x.f||"n",x.sz,"l",esp?(cw-ofiLarg(x.l,x.f||"n",x.sz))*OFI_MM/esp:0);if(x.d){cor(95);txt(x.d,L+pad+lab+x.dx,ly,"n",SS)}});
         by=ly+(last?0:r[1][r[1].length-1].lh+GAP)});
-      y=by+PB;fecha();cor(25);ctx="";y+=5.5*K},
+      y=by+PB;fecha();cor(25);ctx="";y+=(dn?3.6:5.5)*K},
+    // cabeçalho de grupo: rótulo em maiúsculas à esquerda e fio fino até a margem (termo)
+    grupo(b){cabe(16);y+=3*K;cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);cs+="0.75 G\n";linha(L,y+1.8,R,y+1.8,.2);cor(25);y+=7;ctx=b.cont||""},
+    // linha de registro sem moldura: rótulo à esquerda e valor ao lado; com cheio, o rótulo fica em cima e o texto ocupa a largura toda
+    reg(b){const lab=35,cw=W-lab,SP=10,SS=8.5,LP=4.3,LS=3.8;
+      if(b.cheio){cabe(14);cor(95);txt(b.k.toUpperCase(),L,y,"b",7.5);if(b.sub){txt(b.sub,L+ofiLarg(b.k.toUpperCase(),"b",7.5)+2.5,y,"n",8.5)}cor(25);y+=4.8;
+        String(b.texto||"").split(/\n\s*\n|\n/).map(v=>v.trim()).filter(Boolean).forEach((v,i,A)=>{par(v,{sz:SP,lh:LP});y-=i<A.length-1?1.2*K:0});y+=.6*K;return}
+      const o=[];[].concat(b.v).filter(x=>x!=null&&x!=="").forEach(it=>{
+        if(typeof it==="string")ofiQuebra(it,"n",SP,cw).forEach(l=>o.push({l,sz:SP,lh:LP,g:25}));
+        else if(it.s)ofiQuebra(it.s,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}));
+        else{const ls=ofiQuebra(it.t,"n",SP,cw),d=it.d?"("+it.d+")":"";ls.forEach((l,k)=>{const r={l,sz:SP,lh:LP,g:25};if(k===ls.length-1&&d){const wl=ofiLarg(l,"n",SP)+1.6;if(wl+ofiLarg(d,"n",SS)<=cw){r.d=d;r.dx=wl}}o.push(r)});if(d&&!o[o.length-1].d)ofiQuebra(d,"n",SS,cw).forEach(l=>o.push({l,sz:SS,lh:LS,g:95}))}});
+      if(!o.length)return;const h=o.slice(1).reduce((a,x)=>a+x.lh,0)+LP;cabe(Math.min(h+3,40));
+      cor(95);txt(b.k.toUpperCase(),L,y,"b",7.5);let ly=y;o.forEach((x,n)=>{if(n){ly+=x.lh;if(ly>BOT){pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6}ly=y}}cor(x.g);txt(x.l,L+lab,ly,"n",x.sz);if(x.d){cor(95);txt(x.d,L+lab+x.dx,ly,"n",SS)}});
+      cor(25);y=ly+LP+2.2*K},
     // rótulo pequeno de subseção, à esquerda (pauta)
     sub(b){cabe(b.junto||12);y+=1.5*K;cor(95);txt(b.texto.toUpperCase(),L,y,"b",7.5);y+=4.4;cor(25)},
     // cabeçalho de item (pauta: hora em destaque e dados ao lado), com fio fino acima a partir do segundo
@@ -244,7 +258,7 @@ function docPdf(o,D){
   pagina();
   // da 2ª página em diante, identificação no alto (dentro da margem segura)
   const n=pages.length,autC=ofiAutosCurto(o.autos);
-  const pg=pages.map((c,i)=>{if(!i)return c;cs="";cor(95);
+  const pg=pages.map((c,i)=>{if(!i||o.semPag)return c;cs="";cor(95);
     txt([o.numeroRef,autC?"Autos "+autC:""].filter(Boolean).join("  ·  "),L,TOP-7,"n",8);txt(`Página ${i+1} de ${n}`,R,TOP-7,"n",8,"r");cor(190);linha(L,TOP-5,R,TOP-5,.2);return c+cs});
 
   const ob=[],add=s=>{ob.push(s);return ob.length};
@@ -354,6 +368,8 @@ function docHtml(o){
       case"titulo2":H.push(`<p style="line-height:1; text-align:center">${ofiHsp(ofiHtit(b.texto),{sz:14,b:true,bruto:true})}`+
         (b.sub?`<br />${ofiHsp("("+String(b.sub).replace(/^\(|\)$/g,"")+")",{sz:10,i:true})}`:"")+`</p>`);break;
       case"par":H.push(ofiHpar(b.texto,{b:!!b.negrito}));break;
+      case"nota":H.push(ofiHpar(b.texto,{sz:10}));break;
+      case"cartao":H.push(ofiHtab([...(b.forte||b.titulo?[[b.forte||"",[b.titulo,b.dir].filter(Boolean).join(" · "),1]]:[]),...b.linhas.map(r=>[r[0],[].concat(r[1]).filter(v=>v&&!v.sp).map(v=>typeof v==="string"?v:v.q||v.s||(v.t+(v.d?" ("+v.d+")":"")))])]));break;
       case"npar":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.n+". "+b.texto)}</p>`);break;
       case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
       case"rotulo":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
