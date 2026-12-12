@@ -152,6 +152,8 @@ function docPdf(o,D){
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
       ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4*K},
     par(b){par(b.texto,{f:b.negrito?"b":"n"})},
+    // parágrafo numerado (termo de audiência): número à esquerda, texto recuado e justificado
+    npar(b){cabe(D.LH*2);txt(b.n+".",L,y,"n",D.S);par(b.texto,{ind:9})},
     destaque(b){cabe(14);if(b.rotulo){cor(95);txt(b.rotulo.toUpperCase(),L+5,y,"b",7.5);y+=4.6}else y-=1.5;cor(25);
       const y0=y-(b.rotulo?8.2:4.6),pg0=pages.length;par(b.texto,{ind:5});if(pages.length===pg0)linha(L+.6,y0,L+.6,y-2.6*K-2.8,.8);y+=1.5*K},
     // prazo: faixa entre dois fios finos, com ícones vetoriais discretos (relógio e envelope)
@@ -352,6 +354,7 @@ function docHtml(o){
       case"titulo2":H.push(`<p style="line-height:1; text-align:center">${ofiHsp(ofiHtit(b.texto),{sz:14,b:true,bruto:true})}`+
         (b.sub?`<br />${ofiHsp("("+String(b.sub).replace(/^\(|\)$/g,"")+")",{sz:10,i:true})}`:"")+`</p>`);break;
       case"par":H.push(ofiHpar(b.texto,{b:!!b.negrito}));break;
+      case"npar":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.n+". "+b.texto)}</p>`);break;
       case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
       case"rotulo":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
       case"dest":H.push(ofiHtab([["Destinatário",[b.nome,b.envio].filter(Boolean)]]));break;
