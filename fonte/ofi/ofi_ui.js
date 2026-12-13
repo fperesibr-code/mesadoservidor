@@ -202,26 +202,46 @@ function catCampoHtml(f){
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"";
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
-// lista dos atos ordinatórios: caixa de marcar; marcado, abre as opções do ato logo abaixo
-let AOBUSCA="";
+// lista dos atos ordinatórios: caixa de marcar; marcado, abre as opções do ato logo abaixo.
+// Mais usados: quem embute a ferramenta pode dar EXT.carregaFavs() -> Promise<[chaves]> e, para quem
+// pode marcar, EXT.podeFav=true e EXT.salvaFavs([chaves]) -> Promise. Sem favoritos, a lista vem inteira.
+let AOBUSCA="",AOFAV=[],AOTODOS=false;
+const AOPODE=!!(EXT&&EXT.podeFav&&typeof EXT.salvaFavs==="function");
+if(EXT&&typeof EXT.carregaFavs==="function")Promise.resolve().then(()=>EXT.carregaFavs()).then(L=>{
+  AOFAV=Array.isArray(L)?L.filter(k=>AO.some(a=>a.k===k)):[];const l=$("ex_k_atos");if(l)l.innerHTML=aoLista()}).catch(()=>{});
+function aoItem(a,S){const o=S[a.k]||{},on=!!o.on,fav=AOFAV.includes(a.k);
+  const op=on?aoOpcoes(a).map(f=>{const v=o[f.k]!=null?o[f.k]:(f.k==="parte"?a.p:f.def||"");
+    if(f.t==="chk")return `<label class="ex-aoc"><input type="checkbox" data-aof="${a.k}|${f.k}"${v==="1"?" checked":""}><span>${esc(f.r)}</span></label>`;
+    const ctl=f.t==="sel"?`<select class="in" data-aof="${a.k}|${f.k}">${f.op.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
+      :`<input class="in" data-aof="${a.k}|${f.k}" value="${esc(v)}"${f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':""} placeholder="${esc(f.ph||"")}">`;
+    return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':f.d?' <span class="ex-src">'+esc(f.d)+'</span>':""}</span>${ctl}</label>`}).join(""):"";
+  const est=AOPODE?`<button type="button" class="ex-fav${fav?" on":""}" data-aofav="${a.k}" aria-pressed="${fav}" title="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}" aria-label="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}: ${esc(a.n)}">${fav?"★":"☆"}</button>`:"";
+  return `<div class="ex-sv"><label><input type="checkbox" data-ao="${a.k}"${on?" checked":""}><span>${esc(a.n)}${a.i?"":' <span class="ex-src">sem prazo para a parte</span>'}</span></label>${est}${op?`<div class="ex-aop">${op}</div>`:""}</div>`}
 function aoLista(){const S=CATD.atos||{},q=expNorm(AOBUSCA);
-  const vis=AO.filter(a=>!q||(S[a.k]&&S[a.k].on)||expNorm(a.n+" "+(a.sin||"")+" "+(a.ds||a.dsx||"")).includes(q));
-  if(!vis.length)return `<p class="small">Nenhum ato com esse nome. Para um caso sem modelo, use "Ato ordinatório · texto livre".</p>`;
-  return vis.map(a=>{const o=S[a.k]||{},on=!!o.on;
-    const op=on?aoOpcoes(a).map(f=>{const v=o[f.k]!=null?o[f.k]:(f.k==="parte"?a.p:f.def||"");
-      const ctl=f.t==="sel"?`<select class="in" data-aof="${a.k}|${f.k}">${f.op.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
-        :`<input class="in" data-aof="${a.k}|${f.k}" value="${esc(v)}"${f.t==="num"?' inputmode="numeric"':""} placeholder="${esc(f.ph||"")}">`;
-      return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':""}</span>${ctl}</label>`}).join(""):"";
-    return `<div class="ex-sv"><label><input type="checkbox" data-ao="${a.k}"${on?" checked":""}><span>${esc(a.n)}${a.i?"":' <span class="ex-src">sem prazo para a parte</span>'}</span></label>${op?`<div class="ex-aop">${op}</div>`:""}</div>`}).join("")}
+  const tx=a=>a.n+" "+(a.sin||"")+" "+(a.ds||"")+" "+(typeof a.dsx==="string"?a.dsx:"");
+  if(q){const vis=AO.filter(a=>(S[a.k]&&S[a.k].on)||expNorm(tx(a)).includes(q));
+    if(!vis.length)return `<p class="small">Nenhum ato com esse nome. Para um caso sem modelo, use "Ato ordinatório · texto livre".</p>`;
+    return vis.map(a=>aoItem(a,S)).join("")}
+  const F=AOFAV.map(k=>AO.find(a=>a.k===k)).filter(Boolean);
+  if(!F.length)return (AOPODE?`<p class="small ex-favdica">Marque a estrela dos atos mais usados: eles passam a aparecer primeiro para toda a equipe.</p>`:"")+AO.map(a=>aoItem(a,S)).join("");
+  const R=AO.filter(a=>!AOFAV.includes(a.k)),abre=AOTODOS||R.some(a=>S[a.k]&&S[a.k].on);
+  return `<p class="ex-aog">Mais usados</p>`+F.map(a=>aoItem(a,S)).join("")+
+    `<details class="ex-aotodos" id="ex_aotodos"${abre?" open":""}><summary>Todos os atos (${R.length})</summary><div class="ex-serv">${R.map(a=>aoItem(a,S)).join("")}</div></details>`}
 function aoRedesenha(){const el=$("ex_k_atos");if(el)el.innerHTML=aoLista();catDescPinta();catMarca();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD)}
 $("ex_catf").addEventListener("input",e=>{const el=e.target;
   if(el.id==="ex_aobusca"){AOBUSCA=el.value;const l=$("ex_k_atos");if(l)l.innerHTML=aoLista();return}
-  if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;catDescPinta();catMarca()}});
+  if(el.dataset&&el.dataset.aof&&el.type!=="checkbox"){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;catDescPinta();catMarca()}});
 $("ex_catf").addEventListener("change",e=>{const el=e.target;
   if(el.dataset&&el.dataset.ao){const S=CATD.atos=CATD.atos||{};(S[el.dataset.ao]=S[el.dataset.ao]||{}).on=el.checked;aoRedesenha();
     if(el.checked){const q=$("ex_catf").querySelector(`[data-aof^="${el.dataset.ao}|"]`);if(q)q.focus()}}
-  else if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;catDescPinta();catMarca()}});
+  else if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.type==="checkbox"?(el.checked?"1":""):el.value;catDescPinta();catMarca()}});
+$("ex_catf").addEventListener("toggle",e=>{if(e.target.id==="ex_aotodos")AOTODOS=e.target.open},true);
+$("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-aofav]");if(!b||!AOPODE)return;e.preventDefault();
+  const k=b.dataset.aofav,antes=AOFAV.slice();AOFAV=AOFAV.includes(k)?AOFAV.filter(x=>x!==k):AOFAV.concat(k);
+  const l=$("ex_k_atos");if(l)l.innerHTML=aoLista();
+  Promise.resolve().then(()=>EXT.salvaFavs(AOFAV.slice())).catch(()=>{AOFAV=antes;const l2=$("ex_k_atos");if(l2)l2.innerHTML=aoLista();
+    alert("Não foi possível salvar os mais usados. Tente de novo.")})});
 function catDesenha(){
   if(!CAT)return;
   CAT.campos.forEach(f=>{if(f.t==="sel"&&!CATD[f.k])CATD[f.k]=(f.op||[])[0];if(f.def!=null&&CATD[f.k]==null)CATD[f.k]=f.def});

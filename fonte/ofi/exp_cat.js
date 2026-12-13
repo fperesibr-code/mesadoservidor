@@ -454,6 +454,7 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
 const CNPFJ="do Código de Normas e Procedimentos do Foro Judicial (CNPFJ)";
 function aoIntim(p){return p==="partes"?"ficam as partes intimadas":"fica a "+p+" intimada"}
 function aoQuem(p){return p==="partes"?"Partes intimadas":(p==="parte interessada"||p==="parte contrária")?p.replace(/^./,x=>x.toUpperCase())+" intimada":p.replace(/^parte /,"").replace(/^./,x=>x.toUpperCase())+" intimada"}
+function aoDataBR(v){const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"/"+m[2]+"/"+m[1]:String(v||"").trim()}
 function aoPz(d,pd){const n=parseInt(d.prazo,10)||pd;return n+" ("+ofiExtenso(n)+") dias"}
 const AO_PARTES=["parte autora","parte ré","parte exequente","parte executada","parte interessada","parte contrária","parte requerente","parte requerida","partes"];
 function aoPartes(def,plural){return [def,...AO_PARTES.filter(x=>x!==def&&(plural||x!=="partes"))]}
@@ -565,6 +566,13 @@ const AO=[
   s:"Vencida a suspensão sem manifestação, a parte autora será intimada, na pessoa de seu advogado, para dar andamento ao processo (art. 130, XIII, do CNPFJ).",dsx:"Processo suspenso a pedido de uma parte (até 30 dias)"},
  {k:"vista-mp",n:"Vista ao Ministério Público",
   t:()=>`Nos termos do art. 130, II, ${CNPFJ}, abro vista dos autos ao Ministério Público.`,s:"Juntado o parecer, os autos irão à conclusão.",dsx:"Vista dos autos ao Ministério Público"},
+ {k:"arquivamento",n:"Arquivamento definitivo",
+  t:d=>{const dt=aoDataBR(d.transito),ct=d.cont==="1";
+    return `Considerando o trânsito em julgado${dt?", ocorrido em "+dt+",":""} e a inexistência de pendências ou restrições em aberto, `+
+      (ct?`promovo a criação da pendência "Arquivamento e Pedido Contadoria - Cálculo de Guia Final" para o devido arquivamento dos autos.`:"remeto os autos ao arquivo definitivo.")},
+  c:[{k:"transito",r:"Data do trânsito em julgado",t:"data",d:"opcional"},{k:"cont",r:"Enviar à Contadoria para apuração das custas finais",t:"chk"}],
+  sin:"arquivar, arquivo, baixa, trânsito em julgado, contadoria, custas finais, guia final",
+  dsx:d=>d.cont==="1"?"Sem pendências; criada pendência de cálculo da guia final para arquivar":"Trânsito em julgado; sem pendências; autos remetidos ao arquivo definitivo"},
  {k:"alvara-pericia",n:"Alvará de honorários periciais",
   t:()=>`Nos termos do art. 130, XI, ${CNPFJ}, entregue o laudo pericial, providencio a expedição de alvará para levantamento dos honorários periciais, que será submetido à assinatura do juiz.`,
   s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"}
@@ -581,7 +589,7 @@ function aoBlocos(a,v,varios){const B=[];
   if(varios)B.push({t:"secao",texto:a.n});
   B.push({t:"par",texto:a.t(v,v.parte||a.p)});
   if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
-  B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
+  if(a.s)B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
 // um documento só: a pessoa marca o ato (ou mais de um, que saem em seções no mesmo documento)
 EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · escolher na lista",
   titulo:"Ato ordinatório",sub:"",quem:"servidor",
@@ -592,7 +600,7 @@ EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatór
   blocos(d,c,P){const M=aoMarcados(d),B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
     M.forEach(({a,v})=>aoBlocos(a,v,M.length>1).forEach(b=>B.push(b)));return B},
   desc(d){const M=aoMarcados(d);if(!M.length)return"";
-    if(M.length===1){const {a,v}=M[0];return (a.dsx||aoQuem(v.parte||a.p)+" "+a.ds).slice(0,80)}
+    if(M.length===1){const {a,v}=M[0];return ((typeof a.dsx==="function"?a.dsx(v):a.dsx)||aoQuem(v.parte||a.p)+" "+a.ds).slice(0,80)}
     let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
 // no menu, o ato de escolher na lista vem primeiro; custas e texto livre logo depois
 {const i=EXP_DOCS.findIndex(x=>x.id==="ato-ordinatorio"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");if(i>j&&j>=0)EXP_DOCS.splice(j,0,EXP_DOCS.splice(i,1)[0])}
