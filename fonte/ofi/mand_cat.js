@@ -3,8 +3,8 @@
 // editor do Projudi (sfHtml). Sem QR Code nem link do processo: fora do Projudi as variáveis não se preenchem.
 // Texto neutro (sem "(a)"); Juiz ou Juíza conforme a assinatura da decisão colada.
 
-const SF_IC={"doc":{"w":14,"h":18,"b64":"/9j/4AAQSkZJRgABAQEAYABgAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAEAAAAAAAD/2wBDAAIBAQIBAQICAgICAgICAwUDAwMDAwYEBAMFBwYHBwcGBwcICQsJCAgKCAcHCg0KCgsMDAwMBwkODw0MDgsMDAz/2wBDAQICAgMDAwYDAwYMCAcIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAz/wAARCAASAA4DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD6E/4I0/8ABHP9m79tP/gmZ8Mfij8UvhdpXjX4i+NrW81DW9e1O/vHutSuGvrlfNkIlAJwF7dq/DD/AIKff8EefjB/wS+1LTNQ+I+k6Fp2ieLtSvbbQ307VY7zzUgKtyq/Mg2SJjcATz6Gv2A/ZD+E3xB+Jv8AwSB/ZRl8FeCv2hPFkFp4d1NLqT4b/FC08HwW7nU58LcxzHMzlejL0GR3r5s/4OVPB/iPwJ/wT2/Zl0zxXofxH8O6zH4i8RvJY+OvFkXifWY0K2uxpL2L5XQj7i/wDigD83/25fHWt/DL9sv4naD4b1jVfD+hab4m1CG007TbuS0tLVPPf5Y4oyERfYACvoj/AIIV6fB+0D+0r4rs/HsEPje007w1JLaQa+g1KO1c3VsCyLNuCkjjIwcUUUAf/9k=","prog":0},"alerta":{"w":18,"h":18,"b64":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAASABIDAREAAhEBAxEB/8QAGgAAAQUBAAAAAAAAAAAAAAAABQECAwYHCf/EACoQAAIBAwMBBgcAAAAAAAAAAAECAwQFEQAGIUEUFTFxgaEjJFFVYZTR/8QAHAEAAQMFAAAAAAAAAAAAAAAABgIEBwABAwUI/8QAMhEAAQIEAgYHCQAAAAAAAAAAAQIEAAMFEQYhIjFBcZHRBxQjUWKBsRIWMlNUgpKh4f/aAAwDAQACEQMRAD8A6c7svy7ftElSjDtEnw4F+rnr5Ac6EsaYjThqlrcJPaq0UDxHbuSMz5DbGypTEv3AQfhGZ3f3VAvZl6uHaajbl+mLV1PiRGZwxdCASM9SMg+R/GhzAdefCfNoFaXdxL0gSQSUkAkXGspuDuNtkPqwzk+wl40GgrI7LEZfv13xbtShA/GN7x3B3/d3kik+VgzFBzxjq3qfYDXKGOcSjElUUuWrsUaKN21X3HPcBEj0hh1BuAoaRzPLy9bwy53eeDcrXemraeaaN0dZIMiNsIBjB5xjg+usNXrk5viE1VvOQtaSkhSLhBskC2edraKvOFNmiJjIN1pIBuLHXrPdxEaLBvzbUsMcslwWNnUMyEHKkjw8Omp6b9I+Hp0lExc8JJAJBvcEjUctmqA5dDepUUhFwNvfBU2WzMSzWmiJJySYE59tEaqBSVEqLWXc+BPKGAeORkJiuJhO47L9oov10/mre79I+ll/gnlFddc/MVxMSi225QFWgpgAMACJePbTpNKYJASmQgAeFPKEFzOJuVniY//Z","prog":0},"ajuda":{"w":11,"h":18,"b64":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAASAAsDAREAAhEBAxEB/8QAGQAAAQUAAAAAAAAAAAAAAAAAAwQFBgcI/8QAJRAAAQQBBAIBBQAAAAAAAAAAAQIDBAUGAAcREgghEyIxMkLw/8QAGgEAAgIDAAAAAAAAAAAAAAAAAgMFBgAEB//EACcRAAIBAwMDAwUAAAAAAAAAAAECAwQFEQAhMQYSQRMiYSNCUYHw/9oADAMBAAIRAxEAPwDVjW3W/m60zLs6zXeXLNr4sG0mRaKpgqQxGYgsfhKkEkfKlXtRJPsAkHqUgV4U1ZVl5pZWjAJwBsMDyfzrsTXvprp2Olt1voIq1mRDI7ZZi7comx7SOAB5wCMgkuew/kTm+V7T0F1keIy7yxcQ+w/Zw09GphZfcaDoSE8AqDYJ44HJPAA9aO33KaamV3XuO+484JGdavV/RFut16np6WcRIO0hG3K9yhu3OfGds74xuedSHybxzDc6mbf7e5zuMaCrvb8Jdp0B1Ksg6I+mL8jZHQd1I9qPHKk/t10+6xRVBigmftDNxv7vjb+/eNRfQVdX2hK66W6l9WSKLaT2/Ryd3w3JwDxvgH7c6uKgoKbFqWFjuO1seura9lLEWLHQENtNpHoAfxP3OpSONIkCIMAaolZWT3CoeqqnLyOckk5JOiTqWns5MOZZVMOXIrnS/DdfYQ4uM4QQVtqUCUK4JHI4PB1jIrkFhkjj40MNVPTo8cTlVcYYAkBhzggcjPg6W6PSNf/Z","prog":0},"exc":{"w":149,"h":148,"b64":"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","prog":0}};
-const SF_AZUL=[207,226,243],SF_AZUL_H="#cfe2f3";
+const SF_IC={}; // sem ícones (pedido do Franco em 14/12/2026): docMonta não embute nada
+const SF_AZUL=[207,226,243],SF_AZUL_H="#cfe2f3",SF_AMAR=[255,242,204],SF_AMAR_H="#fff2cc"; // sem ícones: só cor de fundo e negrito, que o editor do Projudi mantém
 
 /* ---------- formatação ---------- */
 function sfComarca(c){return String(c.comarca||"").replace(/^\s*comarca\s+de\s+/i,"").trim()}
@@ -15,6 +15,7 @@ function sfData(v){const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!
 function sfHora(v){const s=String(v||"").trim().toLowerCase().replace(/\s/g,"");const m=s.match(/^(\d{1,2})(?:[:h.](\d{2})?)?(?:min)?$/);
   if(!m)return String(v||"").trim();const h=String(+m[1]),mm=m[2]&&m[2]!=="00"?m[2]:"";return h+"h"+mm}
 function sfAud(d){return [sfData(d.audData),d.audHora?"às "+sfHora(d.audHora):""].filter(Boolean).join(", ")}
+function sfTit(t){return String(t||"").replace(/:\s*$/,"").toUpperCase()}
 function sfFrase(t){t=String(t||"");return t.charAt(0)+t.slice(1).toLowerCase()}
 function sfSemPonto(s){return String(s||"").trim().replace(/[\s.;]+$/,"")}
 // "15 dias úteis" -> "15 (quinze) dias úteis"
@@ -111,8 +112,7 @@ function sfPags(o,D){
   function txt(s,x,yy,f,sz,al){const w=ofiLarg(s,f,sz);if(al==="c")x-=w/2;else if(al==="r")x-=w;
     cs+=`BT /${F[f]} ${sz} Tf ${X(x)} ${Y(yy)} Td (${ofiEsc(ofiWin(s))}) Tj ET\n`}
   function linha(x1,y1,x2,y2,lw){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S\n`}
-  function fundo(x,yy,w,h){rgb(SF_AZUL);cs+=`${X(x)} ${Y(yy+h)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re f\n`}
-  function icone(k,x,yy,h){const j=SF_IC[k];if(!j)return;const w=h*j.w/j.h;cs+=`q ${(w*OFI_MM).toFixed(2)} 0 0 ${(h*OFI_MM).toFixed(2)} ${X(x)} ${Y(yy+h)} cm /Ic_${k} Do Q\n`}
+  function fundo(x,yy,w,h,c){rgb(c||SF_AZUL);cs+=`${X(x)} ${Y(yy+h)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re f\n`}
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25)}}
   function linhaJ(l,x,yy,w,sz,ult){const fim=l[l.length-1],sob=w-(fim.x+ofiLarg(fim.t,fim.f,sz)),gaps=l.filter((t,i)=>i&&!t.gl).length;
@@ -135,14 +135,14 @@ function sfPags(o,D){
     tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.4});sl.forEach(l=>{txt(l,CX,ty,"b",10.5,"c");ty+=4.8});y+=h+6*K}
   rot(o.sf.dest,10);y+=3*K;
   // ordem judicial: quadro azul com o ícone do documento
-  {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-14),h=ls.length*lh+6;cabe(h+10);
-    fundo(L,y,W,h);icone("doc",L+3,y+3,5.2);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
+  {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-8),h=ls.length*lh+6;cabe(h+10);
+    fundo(L,y,W,h);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+4,ty,W-8,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
   // complemento: quadro azul com a exclamação vermelha, logo depois da ordem, para o oficial ver primeiro
-  if(o.sf.comp.length){const sz=10.5,lh=4.9,ps=o.sf.comp.map((p,i)=>sfRico(i?p:"**Complemento ao mandado:** "+p,sz,W-14));
-    const h=ps.reduce((a,l)=>a+l.length*lh,0)+(ps.length-1)*1.6+6;cabe(Math.min(h,60)+6);fundo(L,y,W,h);icone("exc",L+3.4,y+3,4.6);
-    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+7*K}
+  if(o.sf.comp.length){const sz=10.5,lh=4.9,ps=o.sf.comp.map((p,i)=>sfRico(i?p:"**Complemento ao mandado:** "+p,sz,W-8));
+    const h=ps.reduce((a,l)=>a+l.length*lh,0)+(ps.length-1)*1.6+6;cabe(Math.min(h,60)+6);fundo(L,y,W,h,SF_AMAR);
+    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+4,ty,W-8,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+7*K}
   // seções: título com ícone e itens em lista
-  o.sf.secoes.forEach(sc=>{cabe(18);cor(15);let x=L;if(sc.ic){icone(sc.ic,L,y-3.6,sc.ic==="exc"?4.6:4.2);x=L+6.5}txt(sc.tit,x,y,"b",11);y+=6.2*K+1;
+  o.sf.secoes.forEach(sc=>{cabe(18);cor(15);txt(sfTit(sc.tit),L,y,"b",10.5);y+=6.2*K+1;
     (sc.pars||[]).forEach(p=>{cor(25);rico(p,L,W,S,LH);y+=1.6*K});
     (sc.itens||[]).forEach(it=>{cabe(LH*2);cor(25);txt("•",L+2.2,y,"n",S);rico(it,L+7,W-7,S,LH);y+=1.1*K});y+=4*K});
   cabe(12);cor(60);{const ls=ofiQuebra(o.sf.d100,"i",8.5,W);ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,tw=i<ls.length-1&&n?(W-ofiLarg(l,"i",8.5))*OFI_MM/n:0;
@@ -157,8 +157,6 @@ function sfPags(o,D){
 function sfHr(s){return ofiHesc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")}
 function sfHs(x,sz){return `<span style="font-size:${sz||14}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span>`}
 const SF_HJ=`style="text-align:justify"`;
-function sfHic(k,alt){const j=SF_IC[k];if(!j)return"";const h=k==="exc"?19:16,w=Math.round(h*j.w/j.h);
-  return `<img alt="${alt||""}" height="${h}" src="data:image/jpeg;base64,${j.b64}" style="height:${h}px; width:${w}px" width="${w}" />`}
 function sfHtml(o){
   const T=(rows)=>`<table border="0" cellpadding="5" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>`+
     rows.filter(r=>r[2]!=null?r[2]:r[1]).map(r=>`<tr><td>${sfHs(`<strong>${ofiHesc(r[0])}</strong>: ${ofiHesc(r[2]!=null&&!r[1]?r[2]:r[1])}`)}</td></tr>`).join("")+`</tbody></table>`;
@@ -172,12 +170,12 @@ function sfHtml(o){
   H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:45px; text-align:center">`+
     sfHs(`<strong>${ofiHesc(o.titulo.toUpperCase())}${o.sub?"<br />("+ofiHesc(o.sub.toUpperCase())+")":""}</strong>`,16)+`</td></tr></tbody></table>`);
   H.push(esp,T(o.sf.dest.map(r=>[r[0],r[1]])),esp);
-  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">${sfHic("doc","")} `+
+  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">`+
     sfHs(sfHr("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**")))+`</td></tr></tbody></table>`,esp);
-  if(o.sf.comp.length)H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; text-align:justify">`+
-    o.sf.comp.map((p,i)=>`<p ${SF_HJ}>${i?"":sfHic("exc","Atenção")+" "}${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join("")+`</td></tr></tbody></table>`,esp);
+  if(o.sf.comp.length)H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AMAR_H}; text-align:justify">`+
+    o.sf.comp.map((p,i)=>`<p ${SF_HJ}>${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join("")+`</td></tr></tbody></table>`,esp);
   o.sf.secoes.forEach(sc=>{
-    let h=`<p>${sc.ic?sfHic(sc.ic,sc.ic==="alerta"?"Alerta":sc.ic==="ajuda"?"Ajuda":"Atenção")+"&nbsp; ":""}${sfHs("<strong>"+ofiHesc(sc.tit)+"</strong>",15)}</p>`;
+    let h=`<p>${sfHs("<strong>"+ofiHesc(sfTit(sc.tit))+"</strong>")}</p>`;
     (sc.pars||[]).forEach(p=>{h+=`<p ${SF_HJ}>${sfHs(sfHr(p))}</p>`});
     if((sc.itens||[]).length)h+=`<ul>${sc.itens.map(x=>`<li ${SF_HJ}>${sfHs(sfHr(x))}</li>`).join("")}</ul>`;
     H.push(`<table border="0" cellpadding="5" cellspacing="0" style="width:100%"><tbody><tr><td style="vertical-align:top">${h}</td></tr></tbody></table>`)});
