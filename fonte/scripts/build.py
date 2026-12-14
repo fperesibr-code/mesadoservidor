@@ -89,7 +89,7 @@ def _ofi_cls():
     import json as _j
     L=_j.load(open('cls/classes.json',encoding='utf-8'))
     return _j.dumps(sorted({c['path'][-1] for c in L}),ensure_ascii=False,separators=(',',':'))
-html=html.replace('/*OFI_HTML*/',open('ofi/ofi_ui.html',encoding='utf-8').read()).replace('/*OFI_JS*/',open('ofi/ofi_logic.js',encoding='utf-8').read().replace('/*OFIDATA*/{}',open('ofi/data.json',encoding='utf-8').read())+'\n'+open('ofi/auto_logic.js',encoding='utf-8').read()+'\n'+open('ofi/exp_cat.js',encoding='utf-8').read().replace('/*OFICLS*/[]',_ofi_cls())+'\n'+open('ofi/ofi_ui.js',encoding='utf-8').read())
+html=html.replace('/*OFI_HTML*/',open('ofi/ofi_ui.html',encoding='utf-8').read()).replace('/*OFI_JS*/',open('ofi/ofi_logic.js',encoding='utf-8').read().replace('/*OFIDATA*/{}',open('ofi/data.json',encoding='utf-8').read())+'\n'+open('ofi/auto_logic.js',encoding='utf-8').read()+'\n'+open('ofi/exp_cat.js',encoding='utf-8').read().replace('/*OFICLS*/[]',_ofi_cls())+'\n'+open('ofi/mand_cat.js',encoding='utf-8').read()+'\n'+open('ofi/ofi_ui.js',encoding='utf-8').read())
 import datetime,zoneinfo
 _n=datetime.datetime.now(zoneinfo.ZoneInfo('America/Sao_Paulo'))
 html=html.replace('/*BUILD*/',_n.strftime('%d/%m/%Y, às %Hh%M'))

@@ -66,6 +66,13 @@ function ofiExtrai(texto){
   r.serventia=ofiServ(L);
   if(!r.autos){const n=t.match(/N[úu]mero\s+(?:do\s+)?Processo\s*\n?\s*\[?(\d{7}-\d{2}(?:\.\d{4}\.\d\.\d{2}\.\d{4})?)/i);if(n)r.autos=n[1]}
   r.ativo=ofiPolo(L,"POLO ATIVO");r.passivo=ofiPolo(L,"POLO PASSIVO");
+  // valor da causa e, do bloco do fim da decisão ("Nome | Endereço: ..."), endereço e CPF de cada parte (mandados)
+  r.valor=(ofiLinhaVal(L,"VALOR DA CAUSA").match(/\d[\d.]*,\d{2}|\d[\d.]*/)||[""])[0];
+  r.ends={};["POLO ATIVO","POLO PASSIVO"].forEach(rot=>{const i=L.lastIndexOf(rot);if(i<0)return;
+    for(let j=i+1;j<L.length&&L[j]&&!/^POLO /.test(L[j]);j++){const pt=L[j].split("|").map(x=>x.trim()),n=pt[0];if(!n||pt.length<2)continue;
+      const o={};pt.slice(1).forEach(x=>{let m=x.match(/^Endere[çc]o:?\s*(.+)$/i);if(m)o.end=m[1].replace(/(,\s*)+(?=,)/g,"").replace(/,\s*,/g,",").replace(/^[,\s]+|[,\s]+$/g,"");
+        m=x.match(/^(?:CPF|CNPJ)(?:\/CNPJ)?\s*(?:n[º°.]*)?:?\s*(.+)$/i);if(m)o.cpf=m[1].trim()});
+      if(o.end||o.cpf)r.ends[n]=o}});
   for(let i=L.length-1;i>0;i--){const c=L[i].match(/^(Ju[íi]za?|Juiz)\s+(de\s+Direito|Substitut[oa])\b.*$/i);
     if(c){let j=i-1;while(j>0&&!L[j])j--;if(L[j]&&L[j].length<80&&!/[.:;]$/.test(L[j])){r.magNome=L[j];r.magCargo=c[0].replace(/\s+/g," ").trim()}break}}
   r.forca=/for[çc]a\s+de\s+[^.\n]{0,40}of[íi]cio|servir[áa]\s+(?:como|de)\s+[^.\n]{0,30}of[íi]cio/i.test(t);
@@ -122,6 +129,7 @@ function ofiTitEsp(s){return String(s).toUpperCase()}
 function docPdf(o,D){return docMonta(docPags(o,D),o)}
 // Páginas de um documento (conteúdo de cada página, já com a identificação do alto da 2ª em diante).
 function docPags(o,D){
+  if(o.estilo==="sf"&&typeof sfPags==="function")return sfPags(o,D); // mandados no padrão Simples e Fácil (mand_cat.js)
   // D: densidade (ver docPdfAjustado). K encolhe os espaços entre blocos; S e LH, o corpo do texto.
   D=D||{S:11,LH:5.2,K:1};const K=D.K;
   const F={n:"F1",b:"F2",i:"F3"},pages=[];let cs="",y=0;
@@ -270,7 +278,10 @@ function docMonta(pg,o){
   const fn=["Helvetica","Helvetica-Bold","Helvetica-Oblique"].map(b=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${b} /Encoding /WinAnsiEncoding >>`));
   const img=atob(im.dat);
   const imo=add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace [/Indexed /DeviceRGB ${im.pal.length/6-1} <${im.pal}>] /BitsPerComponent ${im.bpc} /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent ${im.bpc} /Columns ${im.w} >> /Length ${img.length} >>\nstream\n${img}\nendstream`);
-  const res=`<< /Font << /F1 ${fn[0]} 0 R /F2 ${fn[1]} 0 R /F3 ${fn[2]} 0 R >> /XObject << /Im1 ${imo} 0 R >> >>`;
+  // mandados (estilo "sf"): ícones do modelo Simples e Fácil, em JPEG (DCTDecode), nomes /Ic_<chave>
+  let ixo="";if(o&&o.estilo==="sf"&&typeof SF_IC!=="undefined")Object.keys(SF_IC).forEach(k=>{const j=SF_IC[k],b=atob(j.b64);
+    const n=add(`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n${b}\nendstream`);ixo+=` /Ic_${k} ${n} 0 R`});
+  const res=`<< /Font << /F1 ${fn[0]} 0 R /F2 ${fn[1]} 0 R /F3 ${fn[2]} 0 R >> /XObject << /Im1 ${imo} 0 R${ixo} >> >>`;
   const kids=pg.map(c=>{const co=add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
     return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources ${res} /Contents ${co} 0 R >>`)});
   ob[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
@@ -367,6 +378,7 @@ const OFI_HD100=`<p style="line-height:1; text-align:center"><span style="color:
 const OFI_HQUEBRA=`<div style="page-break-after:always"><span style="display:none">&nbsp;</span></div>`;
 function docHtmlJunto(specs){return specs.map(docHtml).join(OFI_HQUEBRA+"\n")}
 function docHtml(o){
+  if(o.estilo==="sf"&&typeof sfHtml==="function")return sfHtml(o);
   const H=[],B=(o.blocos||[]).slice();const c=ofiHcab(o.cab);if(c)H.push(c);
   // sem <hr />: no Projudi, os fios se deslocam quando o juiz assina. O título vai numa faixa cinza,
   // primeira linha do quadro do processo (cor de célula não se desloca)
