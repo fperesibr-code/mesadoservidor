@@ -129,9 +129,8 @@ function docPdf(o,D){
   function txt(s,x,yy,f,sz,al,tw){const w=ofiLarg(s,f,sz);if(al==="c")x-=w/2;else if(al==="r")x-=w;
     cs+=`BT /${F[f]} ${sz} Tf ${tw?tw.toFixed(3):0} Tw ${X(x)} ${Y(yy)} Td (${ofiEsc(ofiWin(s))}) Tj ET\n`}
   function linha(x1,y1,x2,y2,lw){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S\n`}
-  function caixa(x,yy,w,h,lw,fill,rr){const k=.5523*rr,a=x,b=yy,c=x+w,d=yy+h,P=(px,py)=>X(px)+" "+Y(py);
-    const p=rr?`${P(a+rr,b)} m ${P(c-rr,b)} l ${P(c-rr+k,b)} ${P(c,b+rr-k)} ${P(c,b+rr)} c ${P(c,d-rr)} l ${P(c,d-rr+k)} ${P(c-rr+k,d)} ${P(c-rr,d)} c ${P(a+rr,d)} l ${P(a+rr-k,d)} ${P(a,d-rr+k)} ${P(a,d-rr)} c ${P(a,b+rr)} l ${P(a,b+rr-k)} ${P(a+rr-k,b)} ${P(a+rr,b)} c h`:`${X(a)} ${Y(d)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re`;
-    cs+=`${(lw*OFI_MM).toFixed(2)} w ${p} ${fill?"B":"S"}\n`}
+  // quadros de canto reto (sem arredondar: decisão do Franco em 14/12/2026)
+  function caixa(x,yy,w,h,lw,fill){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x)} ${Y(yy+h)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re ${fill?"B":"S"}\n`}
   let ctx=""; // item em curso (pauta): se a página virar no meio dele, a nova página diz de quem é a continuação
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}}}
@@ -143,7 +142,7 @@ function docPdf(o,D){
     quadro(b){const lab=34,rows=b.linhas.filter(r=>[].concat(r[1]).some(v=>v)),
         ls=rows.map(r=>[].concat(r[1]).filter(Boolean).flatMap(v=>ofiQuebra(v,r[2]?"b":"n",10,W-lab-8)));
       const h=ls.reduce((a,l)=>a+l.length*4.6+1,0)+4.4;cabe(Math.min(h,40));
-      cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true,1.2);
+      cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true);
       let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
       y+=h+Math.max(6,7.5*K);cor(25)},
     secao(b){cabe(24);cor(25);txt(b.texto.toUpperCase(),CX,y,"b",9,"c");y+=5.4},
@@ -191,8 +190,8 @@ function docPdf(o,D){
       const hr=(r,last)=>r[1].slice(1).reduce((a,x)=>a+x.lh,0)+(last?0:r[1][r[1].length-1].lh+GAP-LP);
       const semF=!b.forte&&!b.titulo,hh=semF?0:(dn?7.6:9),total=hh+PT+rows.reduce((a,r,k)=>a+hr(r,k===rows.length-1),0)+PB+1;
       ctx="";cabe(Math.min(total,hh+PT+(rows[0]?hr(rows[0],rows.length===1):0)+PB+4));if(!b.parte&&total<=BOT-TOP&&y+total>BOT)cabe(total);ctx=b.cont||""; // parte: pode dividir entre páginas (termo)
-      let y0=y;const fecha=()=>{cs+="0.667 G\n";caixa(L,y0,W,y-y0,.2,false,1.2);cor(25)};
-      if(!semF){cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true,1.2);cor(20);
+      let y0=y;const fecha=()=>{cs+="0.667 G\n";caixa(L,y0,W,y-y0,.2,false);cor(25)};
+      if(!semF){cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true);cor(20);
       const fy=dn?5.3:6;txt(b.forte,L+pad,y+fy,"b",10);const x1=L+pad+ofiLarg(b.forte,"b",10)+3.5;
       const dir=b.dir||"",wd=dir?ofiLarg(dir,"n",8.5):0,tmax=R-pad-wd-6-x1;let tt=b.titulo||"";while(tt&&ofiLarg(tt,"b",10)>tmax)tt=tt.slice(0,-2)+"…";
       txt(tt,x1,y+fy,"n",10);if(dir){cor(95);txt(dir,R-pad,y+fy,"n",8.5,"r")}}cor(25);
@@ -247,7 +246,7 @@ function docPdf(o,D){
   if(!o.semData){txt(o.cidade+", "+o.data+".",R,y,"n",10,"r");y+=Math.max(4,5*K)} // ofício: cidade e data no alto
   {const tl=ofiQuebra(ofiTitEsp(o.titulo),"b",12,W-8),sl=o.sub?ofiQuebra(o.sub,"i",9,W-8):[];
    const hb=3.2+tl.length*5.2+sl.length*4+1.6;cabe(hb+20);
-   cor(232);cs+="0.667 G\n";caixa(L,y,W,hb,.2,true,1.2);cor(20);
+   cor(232);cs+="0.667 G\n";caixa(L,y,W,hb,.2,true);cor(20);
    let ty=y+6.2;tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.2});cor(85);sl.forEach(l=>{txt(l,CX,ty-.6,"i",9,"c");ty+=4});cor(25);
    y+=hb;if(corpo[0]&&corpo[0].t==="quadro")B.quadro(corpo.shift());else y+=Math.max(5,7*K)}
   y+=2;
