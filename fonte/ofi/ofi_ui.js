@@ -156,9 +156,9 @@ function msg(t){const m=$("ex_msg");m.hidden=!t;m.textContent=t||""}
 $("ex_ler").addEventListener("click",()=>{
   const t=$("ex_in").value;if(!t.trim()){msg("Cole a decisão na caixa acima.");return}
   const r=ofiExtrai(t);
-  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{}};
+  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{},txt:t};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(CAT){msg("");CATD._areaManual=0;pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -193,6 +193,7 @@ $("ex_tipo").addEventListener("change",()=>{
 function catCampoHtml(f){
   const id="ex_k_"+f.k,v=esc(CATD[f.k]||""),req=f.req?'<span class="ex-req">obrigatório</span>':"",
     dica=f.d?` <span class="ex-src">${esc(f.d)}</span>`:"",rot=`<label class="fl" for="${id}">${esc(f.r)}${req}${dica}</label>`;
+  if(f.t==="mand")return CAT.picker?CAT.picker(CATD,P||{}):"";
   if(f.t==="atos")return rot+`<input class="in ex-aobusca" id="ex_aobusca" placeholder="Buscar o ato: réplica, laudo, endereço, penhora..." autocomplete="off" value="${esc(AOBUSCA)}"><div class="ex-serv" id="${id}">${aoLista()}</div>`;
   if(f.t==="serv"){const S=CATD.servicos||{};
     return rot+`<div class="ex-serv" id="${id}">`+EXP_SERV.map(s=>{const o=S[s.k]||{};
@@ -273,7 +274,15 @@ $("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){c
   if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
   if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});catDescPinta();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
-$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;catDescPinta();catMarca()}});
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;
+  if(CAT&&CAT.redesenha&&CAT.redesenha(el.dataset.k)){catDesenha();return}catDescPinta();catMarca()}});
+// mandado: área, busca e escolha na lista (o formulário muda conforme o mandado escolhido)
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(!CAT||!CAT.picker)return;
+  if(el.id==="ex_marea"){CATD.mArea=el.value;CATD._areaManual=1;catDesenha();return}
+  if(el.dataset&&el.dataset.mitem){CATD.mItem=el.dataset.mitem;CATD._mLista=0;CATD._mBusca="";catDesenha();
+    const x=$("ex_catf").querySelector("[data-k]");if(x)x.focus({preventScroll:true})}});
+$("ex_catf").addEventListener("input",e=>{if(e.target.id!=="ex_mbusca"||!CAT||!CAT.lista)return;CATD._mBusca=e.target.value;$("ex_mlista").innerHTML=CAT.lista(CATD,P||{},e.target.value)});
+$("ex_catf").addEventListener("click",e=>{if(!e.target.closest("[data-mtroca]")||!CAT)return;CATD._mLista=1;catDesenha();const b=$("ex_mbusca");if(b)b.focus()});
 function catFaltam(){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
   if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem assina e o cargo (Dados da serventia)");
