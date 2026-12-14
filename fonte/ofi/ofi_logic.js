@@ -119,7 +119,9 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //   spec.semData: título centralizado, sem cidade e data no alto (auto e termo trazem a data no texto)
 // título em caixa alta, sem letras espaçadas: a busca e a leitura por IA acham "ATO ORDINATÓRIO"
 function ofiTitEsp(s){return String(s).toUpperCase()}
-function docPdf(o,D){
+function docPdf(o,D){return docMonta(docPags(o,D),o)}
+// Páginas de um documento (conteúdo de cada página, já com a identificação do alto da 2ª em diante).
+function docPags(o,D){
   // D: densidade (ver docPdfAjustado). K encolhe os espaços entre blocos; S e LH, o corpo do texto.
   D=D||{S:11,LH:5.2,K:1};const K=D.K;
   const F={n:"F1",b:"F2",i:"F3"},pages=[];let cs="",y=0;
@@ -259,7 +261,10 @@ function docPdf(o,D){
   const n=pages.length,autC=ofiAutosCurto(o.autos);
   const pg=pages.map((c,i)=>{if(!i||o.semPag)return c;cs="";cor(95);
     txt([o.numeroRef,autC?"Autos "+autC:""].filter(Boolean).join("  ·  "),L,TOP-7,"n",8);txt(`Página ${i+1} de ${n}`,R,TOP-7,"n",8,"r");cor(190);linha(L,TOP-5,R,TOP-5,.2);return c+cs});
-
+  return pg}
+// Grava as páginas num PDF; o dá os metadados (título, assunto, palavras-chave, autor).
+function docMonta(pg,o){
+  const im=OFI_D.img;
   const ob=[],add=s=>{ob.push(s);return ob.length};
   const cat=add("<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) >>");add("");
   const fn=["Helvetica","Helvetica-Bold","Helvetica-Oblique"].map(b=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${b} /Encoding /WinAnsiEncoding >>`));
@@ -286,6 +291,13 @@ function docPdf(o,D){
 // Se nem assim couber, fica na densidade normal e o fecho (prazo, resposta, anexo, assinatura) desce junto.
 const DOC_DENS=[{S:11,LH:5.2,K:1},{S:11,LH:5,K:.8},{S:10.5,LH:4.85,K:.7},{S:10.5,LH:4.7,K:.55}];
 function docPaginas(u){return u.paginas||1}
+// Páginas no encaixe: a densidade mais folgada em que o documento cabe numa página só.
+function docPagsAjustado(o){
+  for(const d of DOC_DENS){const pg=docPags(o,d);if(pg.length===1)return pg}
+  return docPags(o,DOC_DENS[0])}
+// Vários documentos num PDF só (auto e folhas de pagamento): cada um começa em página nova,
+// com cabeçalho, quadro e assinatura próprios, e se encaixa sozinho. meta: título e palavras-chave do arquivo.
+function docPdfJunto(specs,meta){return docMonta(specs.flatMap(docPagsAjustado),meta)}
 function docPdfAjustado(o){
   const u0=docPdf(o,DOC_DENS[0]);if(docPaginas(u0)===1)return u0;
   for(const d of DOC_DENS.slice(1)){const u=docPdf(o,d);if(docPaginas(u)===1)return u}
@@ -350,6 +362,10 @@ function ofiHassin(P){
     P.map(p=>`<td style="line-height:1; text-align:center; vertical-align:bottom">${um(p)}</td>`).join("")+`</tr></tbody></table>`;
   return P.map(p=>`<p style="line-height:1; text-align:center">${um(p)}</p>`).join("\n")}
 const OFI_HD100=`<p style="line-height:1; text-align:center"><span style="color:#000000"><span style="font-size:10px"><span style="font-family:${OFI_HFONTE}">É um dever de todos, sem exceção, proteger crianças e adolescentes contra a violência infantil.<br /><em>Canal de comunicação para proteção de crianças e adolescentes - Disque 100<br />(Art. 2º, Recomendação CNJ nº 111/2021)</em></span></span></span></p>`;
+// Vários documentos para colar de uma vez no editor do Projudi, cada um em página nova
+// (quebra no formato do editor, que o Projudi respeita ao gerar o PDF).
+const OFI_HQUEBRA=`<div style="page-break-after:always"><span style="display:none">&nbsp;</span></div>`;
+function docHtmlJunto(specs){return specs.map(docHtml).join(OFI_HQUEBRA+"\n")}
 function docHtml(o){
   const H=[],B=(o.blocos||[]).slice();const c=ofiHcab(o.cab);if(c)H.push(c);
   // sem <hr />: no Projudi, os fios se deslocam quando o juiz assina. O título vai numa faixa cinza,

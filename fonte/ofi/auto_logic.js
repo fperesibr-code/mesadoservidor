@@ -126,6 +126,13 @@ function autoDocs(c,p,a){
   const out=[{nome:a.arquivo||autoNomeArquivo(p.autos),spec:autoSpecAuto(cab,c,p,a,d,dc)}];
   a.folhas.forEach((f,i)=>out.push({nome:autoNomeFolha(p.autos,i+1,f),spec:autoSpecFolha(cab,c,p,a,f,i+1,dc)}));
   return out}
+// Tudo num arquivo só: o auto e as folhas, cada documento em página nova e inteiro (cabeçalho,
+// quadro e "Assinado eletronicamente" no fim), para inserir uma vez e o juiz assinar uma vez.
+function autoJunto(c,p,a){const docs=autoDocs(c,p,a),sp=docs[0].spec,n=docs.length-1;
+  return {nome:(a.arquivo?String(a.arquivo).replace(/\.pdf$/i,"")+" - com folhas":["Auto de divisao e folhas de pagamento",ofiAutosCurto(p.autos)].filter(Boolean).join(" - "))+".pdf",
+    specs:docs.map(d=>d.spec),
+    meta:{cab:sp.cab,autos:p.autos,numeroRef:"Auto de divisão e folhas de pagamento",sub:`Auto de divisão e ${n} ${n===1?"folha":"folhas"} de pagamento (art. 597 do CPC)`,
+      meta:{tipo:"Auto de divisão e folhas de pagamento",serventia:p.serventia,classe:p.classe,mov:p.mov}}}}
 // o campo pode vir digitado como "226", "mov. 226" ou "Mov 226": sai sempre um "mov." só
 function autoMov(v){return String(v||"").trim().replace(/^mov\.?\s*/i,"")}
 function autoSemPerito(a){return !a.perito||!String(a.perito.nome||"").trim()}

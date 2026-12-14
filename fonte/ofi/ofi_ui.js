@@ -401,9 +401,11 @@ function autoGera(acao,idx,bt){const m=$("ex_a_miss"),f=autoFaltam();
   const dados={data,imovel:A.imovel,matricula:A.matricula,areaTotal:A.areaTotal,divisas:A.divisas,divisasRef:A.divisasRef,classif:A.classif,base:A.base,obs:A.obs,anexos:A.anexos,arquivo:A.arquivo,
     divisa:A.memo&&A.grupo>=0?{memo:A.memo,grupo:A.grupo}:{texto:A.divman},perito:A.perm==="perito"?{nome:A.peritoNome,cargo:A.peritoCargo}:null,dispensaMov:A.dispMov,
     quem:{nome:cfg.nome,cargo:cfg.cargo},folhas:A.folhas};
-  let doc;try{doc=autoDocs(cfg,{...P,magCargo:$("ex_p_magCargo").value},dados)[idx||0]}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
-  if(acao==="html"){autoCopia(docHtml(doc.spec),doc.nome,bt);return}
-  let u;try{u=docPdfAjustado(doc.spec)}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  const pp={...P,magCargo:$("ex_p_magCargo").value};
+  // idx "tudo": o auto e todas as folhas num documento só, cada um em página nova
+  let doc;try{doc=idx==="tudo"?autoJunto(cfg,pp,dados):autoDocs(cfg,pp,dados)[idx||0]}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
+  if(acao==="html"){autoCopia(doc.specs?docHtmlJunto(doc.specs):docHtml(doc.spec),doc.nome,bt);return}
+  let u;try{u=doc.specs?docPdfJunto(doc.specs,doc.meta):docPdfAjustado(doc.spec)}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
   const nome=(doc.nome||"Auto de divisao.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
   if(DL){DL.save({filename:nome,data:u}).catch(()=>{});return}
   const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));
@@ -412,4 +414,6 @@ function autoGera(acao,idx,bt){const m=$("ex_a_miss"),f=autoFaltam();
   setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $("ex_a_html").addEventListener("click",e=>autoGera("html",0,e.currentTarget));
 $("ex_a_ver").addEventListener("click",()=>autoGera("ver",0));$("ex_a_baixar").addEventListener("click",()=>autoGera("baixar",0));
+$("ex_j_html").addEventListener("click",e=>autoGera("html","tudo",e.currentTarget));
+$("ex_j_ver").addEventListener("click",()=>autoGera("ver","tudo"));$("ex_j_baixar").addEventListener("click",()=>autoGera("baixar","tudo"));
 })();
