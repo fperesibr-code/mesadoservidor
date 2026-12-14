@@ -3,7 +3,10 @@
 // editor do Projudi (sfHtml). Sem QR Code nem link do processo: fora do Projudi as variáveis não se preenchem.
 // Texto neutro (sem "(a)"); Juiz ou Juíza conforme a assinatura da decisão colada.
 
-const SF_IC={}; // sem ícones (pedido do Franco em 14/12/2026): docMonta não embute nada
+const SF_IC={}; // nada de JPEG no PDF: os ícones do PDF são desenhados em vetor (sfIcone)
+// ícones próprios, no estilo do modelo (documento, alerta, interrogação, exclamação), redesenhados nítidos em 14/12/2026:
+// o original era JPEG de 18 px esticado. No HTML, PNG já no tamanho em que aparece (o editor do Projudi mostra o tamanho natural).
+const SF_ICH={"doc":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAABlElEQVQ4jZXUP2vqYBQG8OecW0vgIuSCLgVRhAzilMSQxcHlrheEm6WFiu7iWunm5Ce4W3Bqh5v9Dk7d/QBO3l15cYpbfU+XpjTtm6LPlLwn55ec/CO8xnXdK2a+J6ILGEJEP7TW35vN5q8kSY6f6tmG7/vXAB6q1eozM8vHAw+HA6dp+o2ZHxuNxq0JAwB4nnfj+75st1sxJY5jCYJAOp2ODoLgb6/Xy105G9WCEBFGoxGJyO80Tf+12+3LsyHLsnA8HhHHMUSEROSnZVl3Wd14Y02Jogiu6wIA9vs9JpMJROT/2VCpVEKr1QIA7Ha7bPntoRihzWaDJEmgtc6tMzOiKEK5XP7UY4SUUliv10ZIKXU6FIYhwjA0lYD8aF9Dq9UKi8XCiAyHQ9Tr9dMg27ZRq9Ugkn/BiQi2bRtPYIQcx8F0OjU24JzRlssl5vN5bq3b7WI2mxXiRsjzPIzH49xojuMUIoVQpVJBv9//srEQIiIBgMFgYPyNvI/WmgBcZD05SGv9xMx/lFKnfjbPWuunbOcFoKuhDuj/GEQAAAAASUVORK5CYII="},"alerta":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAABlklEQVQ4jaWST0tUURiHn/fcuTrOjBYoBeIwBIKMH0CwT9Di1kZo2bgfKIII2gktChwXbmrt1o1/xqml275By2gjiJCg994huPf+Wqg11Z0/6g8OHN7z8rzPORwYkm6HWrdDbVifDTrUNl40wVeAcpe6PSXt1+sGgeISDYx5jPm4RONGRjqkGEZ8M3EPwyROKvDAHhNfyygKec4FxAFmxnTkaF7L6HSHu77Pd8HUh4MKAM0gxCBMCtTuPOLHSEb+GG/MKEmwuT/J5v4kmUBQ9BJej3S1aI9ZxAuJggS9CygAL+NdqkNB8nh7+S75MSzzWBsIOvvMgsQqwu8LEj7G6vknFvuCXMa6s/6f7reUkZLxLhcUt1lCBOKPjedgbiZlbibF6xkp4Rs8OTvg4VWtcLXJjBaQ9tYAPjZP860g8aAFFzADiDoEEu1/m89jY/nVfQC+bBxTmVAeMCgHdJzWcMp4f2nzV4pjol5NqFcTxv3/IRipoKVtPAvbPMPYyvUfNaLhBCu3ggCCFdMhxZ8Rs7cBjZc5+gXkpYV53VGTEwAAAABJRU5ErkJggg=="},"ajuda":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAABiElEQVQ4ja2TPWsUURSGn3NnAoEUYquCLNmd3W2S7Ir56GOVMvEXpApYCIpa20kaC8HOP6BFChtBSBMlhMTNJGhmdgIpUwsK8WPva+GurPsxWULe6tzz8Zxz7+HCJcmGBZJ6eQrv7zu4LfDAtm8FL6qHyeHIoKRWXDXZS2CsJ/RT0lolPn51LiidjmYxfQBCxJkZb70wgyWMceC3zC1UGulud50bMOMDIAS+KXBz0X52txJnKzibB74DodF62FvWD0KzAILXlU/pQcdbbjRj4A2AZAsjgPj6dzD72NfCOGu/R9AbC/swgS3yi2p00NzqdqfT0XWk5TZor7ds6Po7+lIr3HQK7zlsVegqgJndiRrN9/kTdSmpla+Z/GdgQqhzv6fR/v+Qc0HW0iSOifZp08s/q8bZu0G5uSCMH/9s8aQaH+/k5g+TwCUzpfVkprSuwRsebSIDn8qed+y83NwuR/XJW5hOMJ1kU8X6hUEmK7Q/7pgCK1wYdHrlxobgscGjUjHbyMu9NP0BkZp8UGEfUxYAAAAASUVORK5CYII="},"exc":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAAAnklEQVQ4je2QsQnDMBBF3xmCG4OXkN3KlSfIDlkjWSYTZAqTIdLaatzaI6Q4pRGkcWQkSBPyqwf3eXwOduKMKZ0x5V6viB1H2/ZayaKVLKNt+2wRhZ6AGqgDZ4pUDpucLErIX/SDIv/c5kSRiNyAFVgDf+5G94C4rjkCNA93F/BZiybbXjwMHobJmnOsG/+RqH0zXbZIVK7ADMyBv58X07soBvyhqwsAAAAASUVORK5CYII="}};
 const SF_AZUL=[207,226,243],SF_AZUL_H="#cfe2f3",SF_AMAR=[255,242,204],SF_AMAR_H="#fff2cc"; // sem ícones: só cor de fundo e negrito, que o editor do Projudi mantém
 
 /* ---------- formatação ---------- */
@@ -113,6 +116,16 @@ function sfPags(o,D){
     cs+=`BT /${F[f]} ${sz} Tf ${X(x)} ${Y(yy)} Td (${ofiEsc(ofiWin(s))}) Tj ET\n`}
   function linha(x1,y1,x2,y2,lw){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S\n`}
   function fundo(x,yy,w,h,c){rgb(c||SF_AZUL);cs+=`${X(x)} ${Y(yy+h)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re f\n`}
+  function icone(k,x,yy,h){const s=h/16,P=(a,b)=>X(x+a*s)+" "+Y(yy+b*s),lw=v=>((v*s)*OFI_MM).toFixed(2)+" w ";
+    const arco=(cx,cy,r,a1,a2,ini)=>{let o="";for(let i=0;i<=16;i++){const a=a1+(a2-a1)*i/16;o+=P(cx+r*Math.cos(a),cy+r*Math.sin(a))+(i||!ini?" l\n":" m\n")}return o};
+    const disco=(cx,cy,r)=>arco(cx,cy,r,0,2*Math.PI,1)+"h f\n";
+    cs+="q 1 J 1 j\n";
+    if(k==="doc"){cs+="1 1 1 rg 0.2 0.2 0.2 RG "+lw(1.3)+P(3,1)+" m "+P(10,1)+" l "+P(13,4)+" l "+P(13,15)+" l "+P(3,15)+" l h B\n"+P(10,1)+" m "+P(10,4)+" l "+P(13,4)+" l S\n"+lw(1.2);
+      [[5.5,10.5,7.2],[5.5,10.5,9.7],[5.5,9,12.2]].forEach(([a,b,c])=>{cs+=P(a,c)+" m "+P(b,c)+" l S\n"})}
+    else if(k==="alerta"){cs+="0.957 0.706 0 rg 0.957 0.706 0 RG "+lw(1.2)+P(8,1.2)+" m "+P(15.2,14.6)+" l "+P(.8,14.6)+" l h B\n0.1 0.1 0.1 rg 0.1 0.1 0.1 RG "+lw(1.8)+P(8,5.6)+" m "+P(8,9.9)+" l S\n"+disco(8,12.3,1)}
+    else if(k==="ajuda"){cs+="0.851 0.188 0.145 rg 0.851 0.188 0.145 RG "+lw(2.2)+arco(8,5.4,3.3,Math.PI,Math.PI*2.3,1)+P(8,8.9)+" l "+P(8,10.2)+" l S\n"+disco(8,13.5,1.25)}
+    else if(k==="exc"){cs+="0.851 0.188 0.145 rg 0.851 0.188 0.145 RG "+lw(2.8)+P(8,2.2)+" m "+P(8,10.2)+" l S\n"+disco(8,13.6,1.5)}
+    cs+="Q\n"}
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25)}}
   function linhaJ(l,x,yy,w,sz,ult){const fim=l[l.length-1],sob=w-(fim.x+ofiLarg(fim.t,fim.f,sz)),gaps=l.filter((t,i)=>i&&!t.gl).length;
@@ -135,14 +148,14 @@ function sfPags(o,D){
     tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.4});sl.forEach(l=>{txt(l,CX,ty,"b",10.5,"c");ty+=4.8});y+=h+6*K}
   rot(o.sf.dest,10);y+=3*K;
   // ordem judicial: quadro azul com o ícone do documento
-  {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-8),h=ls.length*lh+6;cabe(h+10);
-    fundo(L,y,W,h);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+4,ty,W-8,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
+  {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-14),h=ls.length*lh+6;cabe(h+10);
+    fundo(L,y,W,h);icone("doc",L+2.6,y+3,5);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
   // complemento: quadro azul com a exclamação vermelha, logo depois da ordem, para o oficial ver primeiro
-  if(o.sf.comp.length){const sz=10.5,lh=4.9,ps=o.sf.comp.map((p,i)=>sfRico(i?p:"**Complemento ao mandado:** "+p,sz,W-8));
-    const h=ps.reduce((a,l)=>a+l.length*lh,0)+(ps.length-1)*1.6+6;cabe(Math.min(h,60)+6);fundo(L,y,W,h,SF_AMAR);
-    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+4,ty,W-8,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+7*K}
+  if(o.sf.comp.length){const sz=10.5,lh=4.9,ps=o.sf.comp.map((p,i)=>sfRico(i?p:"**Complemento ao mandado:** "+p,sz,W-14));
+    const h=ps.reduce((a,l)=>a+l.length*lh,0)+(ps.length-1)*1.6+6;cabe(Math.min(h,60)+6);fundo(L,y,W,h,SF_AMAR);icone("exc",L+2.6,y+3,5);
+    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+7*K}
   // seções: título com ícone e itens em lista
-  o.sf.secoes.forEach(sc=>{cabe(18);cor(15);txt(sfTit(sc.tit),L,y,"b",10.5);y+=6.2*K+1;
+  o.sf.secoes.forEach(sc=>{cabe(18);cor(15);let x=L;if(sc.ic){icone(sc.ic,L,y-3.7,4.6);x=L+6.5}txt(sc.tit,x,y,"b",11);y+=6.2*K+1;
     (sc.pars||[]).forEach(p=>{cor(25);rico(p,L,W,S,LH);y+=1.6*K});
     (sc.itens||[]).forEach(it=>{cabe(LH*2);cor(25);txt("•",L+2.2,y,"n",S);rico(it,L+7,W-7,S,LH);y+=1.1*K});y+=4*K});
   cabe(12);cor(60);{const ls=ofiQuebra(o.sf.d100,"i",8.5,W);ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,tw=i<ls.length-1&&n?(W-ofiLarg(l,"i",8.5))*OFI_MM/n:0;
@@ -157,6 +170,7 @@ function sfPags(o,D){
 function sfHr(s){return ofiHesc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")}
 function sfHs(x,sz){return `<span style="font-size:${sz||14}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span>`}
 const SF_HJ=`style="text-align:justify"`;
+function sfHic(k,alt){const j=SF_ICH[k];if(!j)return"";return `<img alt="${alt||""}" height="${j.h}" src="data:image/png;base64,${j.b64}" style="height:${j.h}px; width:${j.w}px; vertical-align:middle" width="${j.w}" />`}
 function sfHtml(o){
   const T=(rows)=>`<table border="0" cellpadding="5" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>`+
     rows.filter(r=>r[2]!=null?r[2]:r[1]).map(r=>`<tr><td>${sfHs(`<strong>${ofiHesc(r[0])}</strong>: ${ofiHesc(r[2]!=null&&!r[1]?r[2]:r[1])}`)}</td></tr>`).join("")+`</tbody></table>`;
@@ -170,12 +184,12 @@ function sfHtml(o){
   H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:45px; text-align:center">`+
     sfHs(`<strong>${ofiHesc(o.titulo.toUpperCase())}${o.sub?"<br />("+ofiHesc(o.sub.toUpperCase())+")":""}</strong>`,16)+`</td></tr></tbody></table>`);
   H.push(esp,T(o.sf.dest.map(r=>[r[0],r[1]])),esp);
-  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">`+
+  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">${sfHic("doc","")} `+
     sfHs(sfHr("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**")))+`</td></tr></tbody></table>`,esp);
   if(o.sf.comp.length)H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AMAR_H}; text-align:justify">`+
-    o.sf.comp.map((p,i)=>`<p ${SF_HJ}>${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join("")+`</td></tr></tbody></table>`,esp);
+    o.sf.comp.map((p,i)=>`<p ${SF_HJ}>${i?"":sfHic("exc","Atenção")+" "}${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join("")+`</td></tr></tbody></table>`,esp);
   o.sf.secoes.forEach(sc=>{
-    let h=`<p>${sfHs("<strong>"+ofiHesc(sfTit(sc.tit))+"</strong>")}</p>`;
+    let h=`<p>${sc.ic?sfHic(sc.ic,sc.ic==="alerta"?"Alerta":sc.ic==="ajuda"?"Ajuda":"Atenção")+"&nbsp; ":""}${sfHs("<strong>"+ofiHesc(sc.tit)+"</strong>",15)}</p>`;
     (sc.pars||[]).forEach(p=>{h+=`<p ${SF_HJ}>${sfHs(sfHr(p))}</p>`});
     if((sc.itens||[]).length)h+=`<ul>${sc.itens.map(x=>`<li ${SF_HJ}>${sfHs(sfHr(x))}</li>`).join("")}</ul>`;
     H.push(`<table border="0" cellpadding="5" cellspacing="0" style="width:100%"><tbody><tr><td style="vertical-align:top">${h}</td></tr></tbody></table>`)});
