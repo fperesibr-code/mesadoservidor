@@ -156,7 +156,7 @@ function msg(t){const m=$("ex_msg");m.hidden=!t;m.textContent=t||""}
 $("ex_ler").addEventListener("click",()=>{
   const t=$("ex_in").value;if(!t.trim()){msg("Cole a decisão na caixa acima.");return}
   const r=ofiExtrai(t);
-  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:""};
+  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{}};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
@@ -200,7 +200,7 @@ function catCampoHtml(f){
         (s.u?`<span class="ex-svq"><input class="in" data-svq="${s.k}" inputmode="numeric" value="${esc(o.qtd||"")}" placeholder="qtd."${o.on?"":" disabled"} aria-label="Quantidade de ${esc(s.u[1])}"> <span class="ex-src">${esc(s.u[1])}${s.d?" · "+esc(s.d):""}</span></span>`:"")+`</div>`}).join("")+`</div>`}
   if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`;
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
-  const extra=f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"";
+  const extra=(f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"")+(f.lista?' list="ex_partes" autocomplete="off"':"");
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
 // lista dos atos ordinatórios: caixa de marcar; marcado, abre as opções do ato logo abaixo.
 // Mais usados: quem embute a ferramenta pode dar EXT.carregaFavs() -> Promise<[chaves]> e, para quem
@@ -244,6 +244,7 @@ $("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-aofav]
     alert("Não foi possível salvar os mais usados. Tente de novo.")})});
 function catDesenha(){
   if(!CAT)return;
+  if(CAT.pre)CAT.pre(CATD,P||{}); // mandados: destinatário, endereço e valor da causa vindos da decisão
   CAT.campos.forEach(f=>{if(f.t==="sel"&&!CATD[f.k])CATD[f.k]=(f.op||[])[0];if(f.def!=null&&CATD[f.k]==null)CATD[f.k]=f.def});
   const H=[];let fila=[];
   const descarrega=()=>{if(!fila.length)return;
@@ -251,6 +252,8 @@ function catDesenha(){
   CAT.campos.forEach(f=>{const h=catCampoHtml(f);
     if(f.meia){fila.push(h);if(fila.length===2)descarrega()}else{descarrega();H.push(h)}});
   descarrega();
+  const partes=[...new Set([...((P&&P.ativo)||[]),...((P&&P.passivo)||[])].map(x=>String(x||"").trim()).filter(Boolean))];
+  H.push(`<datalist id="ex_partes">${partes.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`);
   $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome)}</p>`+(CAT.aviso?`<p class="small ex-aviso">${esc(CAT.aviso)}</p>`:"")+`<div class="box">${H.join("")}</div>`+
     (CAT.desc?`<div class="box ex-desc"><label class="fl" for="ex_catdesc">Copie e cole no Projudi, no campo "Descrição da Movimentação" <span class="ex-src">até 80 caracteres</span></label><div class="ex-dl"><input class="in" id="ex_catdesc" readonly><button type="button" class="btn ghost" id="ex_catdesccp">Copiar</button></div></div>`:"");
   catDescPinta();
@@ -267,7 +270,8 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target;if(!el.dataset.sv)r
   catDescPinta();catMarca()});
 $("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){const S=CATD.servicos=CATD.servicos||{};
     (S[el.dataset.svq]=S[el.dataset.svq]||{}).qtd=el.value.replace(/\D/g,"");catDescPinta();return}
-  if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;catDescPinta();
+  if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
+  if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});catDescPinta();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
 $("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;catDescPinta();catMarca()}});
 function catFaltam(){const f=[];
