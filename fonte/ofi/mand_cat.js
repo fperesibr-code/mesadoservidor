@@ -93,9 +93,13 @@ function sfOrient(d,S){const o=[],loc=sfSemPonto(d.audLocal),modo=S.presencial?"
 
 /* ---------- PDF ---------- */
 // texto com trechos em negrito marcados por **...**, quebrado em linhas de até max mm
-function sfRico(s,sz,max){const W=[];let b=false;String(s).split("**").forEach((pt,i)=>{if(i)b=!b;pt.split(/(\s+)/).forEach(w=>{if(w&&!/^\s+$/.test(w))W.push({t:w,f:b?"b":"n"});else if(w&&W.length)W[W.length-1].sp=1})});
-  const L=[];let cur=[],wc=0;W.forEach(w=>{const ww=ofiLarg(w.t,w.f,sz),sp=cur.length?ofiLarg(" ","n",sz):0;
-    if(cur.length&&wc+sp+ww>max){L.push(cur);cur=[];wc=0}cur.push(Object.assign({},w,{x:wc+(cur.length?ofiLarg(" ","n",sz):0)}));wc=cur[cur.length-1].x+ww});
+function sfRico(s,sz,max){const W=[];let b=false,esp=true;
+  String(s).split("**").forEach((pt,i)=>{if(i)b=!b;pt.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){esp=true;return}
+    W.push({t:w,f:b?"b":"n",gl:!esp&&W.length>0});esp=false})}); // gl: colado ao anterior (vírgula depois do negrito)
+  const sp=ofiLarg(" ","n",sz),L=[];let cur=[],wc=0;
+  W.forEach(w=>{const ww=ofiLarg(w.t,w.f,sz),g=cur.length&&!w.gl?sp:0;
+    if(cur.length&&!w.gl&&wc+g+ww>max){L.push(cur);cur=[];wc=0}
+    const x=cur.length?wc+(w.gl?0:sp):0;cur.push(Object.assign({},w,{x}));wc=x+ww});
   if(cur.length)L.push(cur);return L}
 function sfPags(o,D){
   D=D||{S:11,LH:5.2,K:1};const K=D.K,S=D.S-.5,LH=D.LH-.25;
@@ -111,7 +115,9 @@ function sfPags(o,D){
   function icone(k,x,yy,h){const j=SF_IC[k];if(!j)return;const w=h*j.w/j.h;cs+=`q ${(w*OFI_MM).toFixed(2)} 0 0 ${(h*OFI_MM).toFixed(2)} ${X(x)} ${Y(yy+h)} cm /Ic_${k} Do Q\n`}
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25)}}
-  function rico(s,x,w,sz,lh){sfRico(s,sz,w).forEach(l=>{cabe(lh);l.forEach(t=>txt(t.t,x+t.x,y,t.f,sz));y+=lh})}
+  function linhaJ(l,x,yy,w,sz,ult){const fim=l[l.length-1],sob=w-(fim.x+ofiLarg(fim.t,fim.f,sz)),gaps=l.filter((t,i)=>i&&!t.gl).length;
+    const e=!ult&&gaps&&sob>0?sob/gaps:0;let a=0;l.forEach((t,i)=>{if(i&&!t.gl)a+=e;txt(t.t,x+t.x+a,yy,t.f,sz)})}
+  function rico(s,x,w,sz,lh){const ls=sfRico(s,sz,w);ls.forEach((l,i)=>{cabe(lh);linhaJ(l,x,y,w,sz,i===ls.length-1);y+=lh})}
   // cabeçalho, como no modelo: brasão à esquerda e o texto ao lado, alinhado à esquerda
   const im=OFI_D.img;{const bw=15,bh=bw*im.h/im.w,gap=5,tx=L+bw+gap,TW=R-tx;
     const T=[["PODER JUDICIÁRIO","b",9.5,4.2],["Tribunal de Justiça do Estado de Goiás","n",9.5,4.2]];
@@ -119,7 +125,7 @@ function sfPags(o,D){
     ofiQuebra([o.cab.end,o.cab.contato].filter(Boolean).join(" | "),"n",7.5,TW).forEach(l=>T.push([l,"n",7.5,3.3,1]));
     const th=T.reduce((s,r)=>s+r[3],0),top=18,hh=Math.max(bh,th);
     cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(L)} ${Y(top+(hh-bh)/2+bh)} cm /Im1 Do Q\n`;
-    y=top+(hh-th)/2+3.2;T.forEach(r=>{cor(r[4]?70:20);txt(r[0],tx,y,r[1],r[2]);y+=r[3]});y=top+hh+9*K}
+    y=top+(hh-th)/2+3.2;T.forEach(r=>{cor(r[4]?70:20);txt(r[0],tx,y,r[1],r[2]);y+=r[3]});y=top+hh+8+3*K}
   const rot=(rows,sz)=>rows.forEach(r=>{const v=r[1];if(!v)return;const k=r[0]+": ",wk=ofiLarg(k,"b",sz);
     const ls=ofiQuebra(v,r[2]?"b":"n",sz,W-wk);cabe(5);cor(20);txt(k,L,y,"b",sz);ls.forEach((l,i)=>{cabe(4.6);txt(l,L+wk,y,r[2]?"b":"n",sz);y+=4.6});y+=.9*K});
   rot(o.sf.linhas,10);y+=3*K;
@@ -130,13 +136,17 @@ function sfPags(o,D){
   rot(o.sf.dest,10);y+=3*K;
   // ordem judicial: quadro azul com o ícone do documento
   {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-14),h=ls.length*lh+6;cabe(h+10);
-    fundo(L,y,W,h);icone("doc",L+3,y+3,5.2);let ty=y+3+3.6;cor(15);ls.forEach(l=>{l.forEach(t=>txt(t.t,L+10+t.x,ty,t.f,sz));ty+=lh});y+=h+7*K}
+    fundo(L,y,W,h);icone("doc",L+3,y+3,5.2);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
+  // complemento: quadro azul com a exclamação vermelha, logo depois da ordem, para o oficial ver primeiro
+  if(o.sf.comp.length){const sz=10.5,lh=4.9,ps=o.sf.comp.map((p,i)=>sfRico(i?p:"**Complemento ao mandado:** "+p,sz,W-14));
+    const h=ps.reduce((a,l)=>a+l.length*lh,0)+(ps.length-1)*1.6+6;cabe(Math.min(h,60)+6);fundo(L,y,W,h);icone("exc",L+3.4,y+3,4.6);
+    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+7*K}
   // seções: título com ícone e itens em lista
   o.sf.secoes.forEach(sc=>{cabe(18);cor(15);let x=L;if(sc.ic){icone(sc.ic,L,y-3.6,sc.ic==="exc"?4.6:4.2);x=L+6.5}txt(sc.tit,x,y,"b",11);y+=6.2*K+1;
     (sc.pars||[]).forEach(p=>{cor(25);rico(p,L,W,S,LH);y+=1.6*K});
     (sc.itens||[]).forEach(it=>{cabe(LH*2);cor(25);txt("•",L+2.2,y,"n",S);rico(it,L+7,W-7,S,LH);y+=1.1*K});y+=4*K});
-  if(o.sf.comp.length){cabe(14);o.sf.comp.forEach((p,i)=>{cor(20);rico(i?p:"**Complemento ao mandado:** "+p,L,W,S,LH);y+=1.6*K});y+=3*K}
-  cabe(12);cor(60);ofiQuebra(o.sf.d100,"i",8.5,W).forEach(l=>{txt(l,L,y,"i",8.5);y+=3.8});y+=5*K;
+  cabe(12);cor(60);{const ls=ofiQuebra(o.sf.d100,"i",8.5,W);ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,tw=i<ls.length-1&&n?(W-ofiLarg(l,"i",8.5))*OFI_MM/n:0;
+    cs+=`BT /F3 8.5 Tf ${tw.toFixed(3)} Tw ${X(L)} ${Y(y)} Td (${ofiEsc(ofiWin(l))}) Tj ET\n`;y+=3.8})}y+=5*K;
   cabe(6);cor(15);txt(o.sf.fecho,CX,y,"b",10,"c");
   pagina();
   const n=pages.length,autC=ofiAutosCurto(o.autos);
@@ -146,6 +156,7 @@ function sfPags(o,D){
 /* ---------- HTML para o editor do Projudi (mesma estrutura do modelo do TJGO) ---------- */
 function sfHr(s){return ofiHesc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")}
 function sfHs(x,sz){return `<span style="font-size:${sz||14}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span>`}
+const SF_HJ=`style="text-align:justify"`;
 function sfHic(k,alt){const j=SF_IC[k];if(!j)return"";const h=k==="exc"?19:16,w=Math.round(h*j.w/j.h);
   return `<img alt="${alt||""}" height="${h}" src="data:image/jpeg;base64,${j.b64}" style="height:${h}px; width:${w}px" width="${w}" />`}
 function sfHtml(o){
@@ -161,15 +172,16 @@ function sfHtml(o){
   H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:45px; text-align:center">`+
     sfHs(`<strong>${ofiHesc(o.titulo.toUpperCase())}${o.sub?"<br />("+ofiHesc(o.sub.toUpperCase())+")":""}</strong>`,16)+`</td></tr></tbody></table>`);
   H.push(esp,T(o.sf.dest.map(r=>[r[0],r[1]])),esp);
-  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px">${sfHic("doc","")} `+
+  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">${sfHic("doc","")} `+
     sfHs(sfHr("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**")))+`</td></tr></tbody></table>`,esp);
+  if(o.sf.comp.length)H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; text-align:justify">`+
+    o.sf.comp.map((p,i)=>`<p ${SF_HJ}>${i?"":sfHic("exc","Atenção")+" "}${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join("")+`</td></tr></tbody></table>`,esp);
   o.sf.secoes.forEach(sc=>{
     let h=`<p>${sc.ic?sfHic(sc.ic,sc.ic==="alerta"?"Alerta":sc.ic==="ajuda"?"Ajuda":"Atenção")+"&nbsp; ":""}${sfHs("<strong>"+ofiHesc(sc.tit)+"</strong>",15)}</p>`;
-    (sc.pars||[]).forEach(p=>{h+=`<p>${sfHs(sfHr(p))}</p>`});
-    if((sc.itens||[]).length)h+=`<ul>${sc.itens.map(x=>`<li>${sfHs(sfHr(x))}</li>`).join("")}</ul>`;
+    (sc.pars||[]).forEach(p=>{h+=`<p ${SF_HJ}>${sfHs(sfHr(p))}</p>`});
+    if((sc.itens||[]).length)h+=`<ul>${sc.itens.map(x=>`<li ${SF_HJ}>${sfHs(sfHr(x))}</li>`).join("")}</ul>`;
     H.push(`<table border="0" cellpadding="5" cellspacing="0" style="width:100%"><tbody><tr><td style="vertical-align:top">${h}</td></tr></tbody></table>`)});
-  if(o.sf.comp.length)H.push(esp+o.sf.comp.map((p,i)=>`<p>${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join(""));
-  H.push(esp,`<p>${sfHs(`<em>${ofiHesc(o.sf.d100)}</em>`,12)}</p>`);
+  H.push(esp,`<p ${SF_HJ}>${sfHs(`<em>${ofiHesc(o.sf.d100)}</em>`,12)}</p>`);
   H.push(`<p style="text-align:center">${sfHs(`<strong>${ofiHesc(o.sf.fecho)}</strong>`)}</p>`);
   return H.join("\n")+"\n"}
 
@@ -194,7 +206,7 @@ const SF_F={
     {k:"prazo",r:"Prazo",t:"in",meia:1,ph:"ex.: 15 dias úteis",d:"opcional"}],
   dilig:(r,ph)=>({k:"dilig",r:r||"O que deve ser feito",t:"ta",lin:56,req:1,ph:ph||"descreva a diligência que o oficial de justiça deve cumprir"}),
   reais:(k,r,req)=>({k,r,t:"in",meia:1,req:req?1:0,ph:"ex.: 1.234,56",d:"o valor por extenso sai sozinho"}),
-  obs:{k:"obs",r:"Complemento ao mandado",t:"ta",lin:56,ph:"opcional: o que mais o mandado precisa dizer. Linha em branco começa outro parágrafo."}};
+  obs:{k:"obs",r:"Complemento ao mandado",t:"ta",lin:56,d:"sai em destaque, logo abaixo da ordem judicial",ph:"opcional: o que o oficial de justiça ou o destinatário precisa saber além do padrão. Linha em branco começa outro parágrafo."}};
 
 /* ---------- trechos que se repetem ---------- */
 const SF_CIT="determinou sua **CITAÇÃO** para que saiba que existe um processo judicial em aberto contra você e, caso queira, faça sua defesa.";
