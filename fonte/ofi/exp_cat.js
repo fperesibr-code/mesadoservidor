@@ -312,7 +312,7 @@ const EXP_DOCS=[
   const v=parseInt(d.validade,10);
   B.push({t:"par",texto:`Este alvará tem validade de ${v>0?v+" ("+ofiExtenso(v)+")":"[X]"} dias, contados da assinatura.`});
   return B},
- desc(d){const t=("Alvará judicial de autorização perante "+String(d.destino||"").replace(/,.*$/,"").trim()).trim();
+ desc(d){const ds=String(d.destino||"").replace(/,.*$/,"").trim(),t="Alvará judicial de autorização"+(ds?" perante "+ds:"");
   if(t.length<=80)return t;const w=t.slice(0,80);return w.slice(0,w.lastIndexOf(" "))}},
 
 {id:"cert-generica",arq:"Certidao",grupo:"Certidões",nome:"Certidão genérica",
