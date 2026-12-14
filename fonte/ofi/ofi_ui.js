@@ -199,7 +199,9 @@ function catCampoHtml(f){
     return rot+`<div class="ex-serv" id="${id}">`+EXP_SERV.map(s=>{const o=S[s.k]||{};
       return `<div class="ex-sv"><label><input type="checkbox" data-sv="${s.k}"${o.on?" checked":""}><span>${esc(s.n.charAt(0).toUpperCase()+s.n.slice(1))} <span class="ex-src">${esc(s.ref)}</span></span></label>`+
         (s.u?`<span class="ex-svq"><input class="in" data-svq="${s.k}" inputmode="numeric" value="${esc(o.qtd||"")}" placeholder="qtd."${o.on?"":" disabled"} aria-label="Quantidade de ${esc(s.u[1])}"> <span class="ex-src">${esc(s.u[1])}${s.d?" · "+esc(s.d):""}</span></span>`:"")+`</div>`}).join("")+`</div>`}
-  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`;
+  // aviso ao lado do campo (mandados: endereço talvez incompleto); não trava a geração
+  const av=f.av?(m=>`<p class="ex-endav" id="ex_av_${f.k}"${m?"":" hidden"}>${esc(m)}</p>`)(f.av(CATD)):"";
+  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`+av;
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=(f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"")+(f.lista?' list="ex_partes" autocomplete="off"':"");
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
@@ -272,7 +274,8 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target;if(!el.dataset.sv)r
 $("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){const S=CATD.servicos=CATD.servicos||{};
     (S[el.dataset.svq]=S[el.dataset.svq]||{}).qtd=el.value.replace(/\D/g,"");catDescPinta();return}
   if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
-  if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});catDescPinta();
+  if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});
+  if(CAT)CAT.campos.filter(f=>f.av).forEach(f=>{const a=$("ex_av_"+f.k);if(a){const m=f.av(CATD);a.textContent=m;a.hidden=!m}});catDescPinta();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
 $("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;
   if(CAT&&CAT.redesenha&&CAT.redesenha(el.dataset.k)){catDesenha();return}catDescPinta();catMarca()}});

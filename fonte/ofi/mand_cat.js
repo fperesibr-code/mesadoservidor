@@ -197,11 +197,25 @@ function sfHtml(o){
   H.push(`<p style="text-align:center">${sfHs(`<strong>${ofiHesc(o.sf.fecho)}</strong>`)}</p>`);
   return H.join("\n")+"\n"}
 
+/* ---------- conferência do endereço ----------
+   Aviso, sem travar: o que parece faltar para o oficial de justiça achar o destinatário. */
+function sfEndAviso(v){const s=String(v||"").trim();if(!s)return"";const n=expNorm(s),f=[];
+  const rural=/\b(fazenda|chacara|sitio|zona rural|area rural|povoado|rodovia|estrada|ramal|assentamento|km\s*\d)/.test(n);
+  const cep=/\b\d{5}-?\d{3}\b/.test(s),semCep=s.replace(/\b\d{5}-?\d{3}\b/g,"");
+  if(!/\b(rua|r\.|avenida|av\.?|alameda|al\.|travessa|tv\.|praca|rodovia|estrada|viela|beco|via|quadra|qd\.?|q\.|fazenda|chacara|sitio|povoado|ramal|br-?\d|go-?\d)\b/.test(n))f.push("rua, avenida ou quadra");
+  if(!rural&&!/\bs\/?n\b|sem numero|\d/.test(expNorm(semCep)))f.push("número (ou s/n, quadra e lote)");
+  if(!rural&&!/\b(setor|bairro|jardim|jd\.?|vila|residencial|res\.|parque|pq\.|conjunto|conj\.|centro|loteamento|condominio|chacaras|nucleo|distrito)\b/.test(n))f.push("bairro ou setor");
+  if(!/\b(go|df|ac|al|ap|am|ba|ce|es|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)\b|goias/.test(n))f.push("cidade e UF");
+  if(!cep)f.push("CEP");
+  if(rural&&!/referencia|proximo|perto|ao lado|em frente|apos|depois d|km\s*\d|coordenada|-\d{1,2}[.,]\d{3,}|latitude/.test(n))f.push("ponto de referência ou coordenadas, por ser endereço rural");
+  if(!f.length)return s.length<25?"Endereço muito curto: confira se está completo.":"";
+  return "Endereço talvez incompleto. Falta: "+f.join(", ")+". Sem isso, o oficial de justiça pode não localizar o destinatário: confira na inicial e nas consultas do processo."}
+
 /* ---------- campos ---------- */
 const SF_F={
   dest:[{k:"destNome",r:"Destinatário",t:"in",req:1,meia:1,lista:1,ph:"nome de quem recebe o mandado",d:"as partes lidas aparecem na lista"},
     {k:"destCpf",r:"CPF ou CNPJ",t:"in",meia:1},
-    {k:"destEnd",r:"Endereço",t:"ta",lin:48,req:1,ph:"rua, número, complemento, bairro, cidade, UF e CEP"},
+    {k:"destEnd",r:"Endereço",t:"ta",lin:48,req:1,ph:"rua, número, complemento, bairro, cidade, UF e CEP",av:d=>sfEndAviso(d.destEnd)},
     {k:"destTel",r:"Contato",t:"in",meia:1,ph:"telefone, se houver"}],
   // número do mandado: vazio, o HTML leva a variável do Projudi e o PDF omite a linha
   num:{k:"numMand",r:"N. do mandado",t:"in",meia:1,d:"deixe vazio: o Projudi preenche"},
