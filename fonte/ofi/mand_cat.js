@@ -197,11 +197,25 @@ function sfHtml(o){
   H.push(`<p style="text-align:center">${sfHs(`<strong>${ofiHesc(o.sf.fecho)}</strong>`)}</p>`);
   return H.join("\n")+"\n"}
 
+/* ---------- conferência do endereço ----------
+   Aviso, sem travar: o que parece faltar para o oficial de justiça achar o destinatário. */
+function sfEndAviso(v){const s=String(v||"").trim();if(!s)return"";const n=expNorm(s),f=[];
+  const rural=/\b(fazenda|chacara|sitio|zona rural|area rural|povoado|rodovia|estrada|ramal|assentamento|km\s*\d)/.test(n);
+  const cep=/\b\d{5}-?\d{3}\b/.test(s),semCep=s.replace(/\b\d{5}-?\d{3}\b/g,"");
+  if(!/\b(rua|r\.|avenida|av\.?|alameda|al\.|travessa|tv\.|praca|rodovia|estrada|viela|beco|via|quadra|qd\.?|q\.|fazenda|chacara|sitio|povoado|ramal|br-?\d|go-?\d)\b/.test(n))f.push("rua, avenida ou quadra");
+  if(!rural&&!/\bs\/?n\b|sem numero|\d/.test(expNorm(semCep)))f.push("número (ou s/n, quadra e lote)");
+  if(!rural&&!/\b(setor|bairro|jardim|jd\.?|vila|residencial|res\.|parque|pq\.|conjunto|conj\.|centro|loteamento|condominio|chacaras|nucleo|distrito)\b/.test(n))f.push("bairro ou setor");
+  if(!/\b(go|df|ac|al|ap|am|ba|ce|es|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)\b|goias/.test(n))f.push("cidade e UF");
+  if(!cep)f.push("CEP");
+  if(rural&&!/referencia|proximo|perto|ao lado|em frente|apos|depois d|km\s*\d|coordenada|-\d{1,2}[.,]\d{3,}|latitude/.test(n))f.push("ponto de referência ou coordenadas, por ser endereço rural");
+  if(!f.length)return s.length<25?"Endereço muito curto: confira se está completo.":"";
+  return "Endereço talvez incompleto. Falta: "+f.join(", ")+". Sem isso, o oficial de justiça pode não localizar o destinatário: confira na inicial e nas consultas do processo."}
+
 /* ---------- campos ---------- */
 const SF_F={
   dest:[{k:"destNome",r:"Destinatário",t:"in",req:1,meia:1,lista:1,ph:"nome de quem recebe o mandado",d:"as partes lidas aparecem na lista"},
     {k:"destCpf",r:"CPF ou CNPJ",t:"in",meia:1},
-    {k:"destEnd",r:"Endereço",t:"ta",lin:48,req:1,ph:"rua, número, complemento, bairro, cidade, UF e CEP"},
+    {k:"destEnd",r:"Endereço",t:"ta",lin:48,req:1,ph:"rua, número, complemento, bairro, cidade, UF e CEP",av:d=>sfEndAviso(d.destEnd)},
     {k:"destTel",r:"Contato",t:"in",meia:1,ph:"telefone, se houver"}],
   // número do mandado: vazio, o HTML leva a variável do Projudi e o PDF omite a linha
   num:{k:"numMand",r:"N. do mandado",t:"in",meia:1,d:"deixe vazio: o Projudi preenche"},
@@ -716,4 +730,150 @@ sfDef("I","vitima-aij","Intimação da vítima · audiência de instrução e ju
     "A audiência foi marcada para {aud}, e será presencial, conforme as orientações abaixo.",SF_T.policia,SF_T.horario],
   secoes:[{ic:"exc",tit:"Direitos da vítima:",itens:SF_VIT}]})
 ];
-EXP_DOCS.push(...SF_DOCS);
+
+/* ---------- um item só no menu: "Mandado" ----------
+   A área (Cível, Família, Juizado Especial Cível, Infância) sai da classe lida na decisão, com troca à mão.
+   Os 84 modelos ficam como variantes: cada item da lista escolhe a variante pela área e, quando há,
+   pelo tipo de ação ou pelo campo opcional (bem específico, prazo de manifestação). */
+const SF_DOC={};SF_DOCS.forEach(x=>{SF_DOC[x.id]=x});
+const SF_AREAS=[["C","Cível"],["F","Família"],["J","Juizado Especial Cível"],["I","Infância e Juventude"]];
+const c_=k=>"mand-civ-"+k,j_=k=>"mand-jec-"+k,f_=k=>"mand-fam-"+k,i_=k=>"mand-inf-"+k;
+const temBem=d=>!!String(d.bem||"").trim();
+// v: variante por área (texto = id; função (d) => id). sel: escolha explícita (op por área: [rótulo, id]).
+const SF_ITENS=[
+ // Citação
+ {k:"citacao",g:"Citação",n:"Citação",sin:"citar defesa contestação usucapião monitória alimentos consignação execução prestação de contas demarcação divisão cautelar arbitral apelação contrarrazões busca e apreensão",
+  sel:{r:"Tipo de ação",op:{
+   C:[["Comum (sem explicação própria)",c_("citacao")],["Busca e apreensão (financiamento)",c_("cit-busca")],["Consignação em pagamento",c_("cit-consignacao")],["Consignação em pagamento de aluguel",c_("cit-consig-locacao")],
+      ["Cumprimento de sentença arbitral",c_("cit-arbitral")],["Demarcação ou divisão",c_("cit-demarcacao")],["Execução (sem penhora no mandado)",c_("cit-execucao")],["Monitória · pagamento em dinheiro",c_("monitoria-quantia")],
+      ["Monitória · entrega de coisa",c_("monitoria-coisa")],["Possessória",c_("cit-possessoria")],["Prestação de contas",c_("cit-contas")],["Resposta à apelação (arts. 331 e 332 do CPC)",c_("cit-apelacao")],
+      ["Tutela cautelar antecedente",c_("cit-cautelar")],["Usucapião",c_("cit-usucapiao")]],
+   F:[["Ação de alimentos",f_("cit-alimentos")],["Comum (sem explicação própria)",c_("citacao")]],
+   J:[["Comum (sem explicação própria)",j_("citacao")],["Execução (sem penhora no mandado)",j_("cit-execucao")]]},
+   auto:(P,a)=>{const c=expNorm(P.classe);if(a==="F")return/aliment/.test(c)?0:1;
+     const R=a==="J"?[[/execu/,1]]:[[/busca e apreens/,1],[/consigna.*alug|locac/,3],[/consigna/,2],[/arbitra/,4],[/demarca|divis/,5],[/execucao de titulo|^execucao/,6],[/monitori/,7],[/possess|reintegra|manutencao de posse|interdito/,9],[/exigir contas|prestacao de contas/,10],[/cautelar/,12],[/usucapi/,13]];
+     const m=R.find(r=>r[0].test(c));return m?m[1]:0}}},
+ {k:"cit-hora-certa",g:"Citação",n:"Citação por hora certa",sin:"ocultação esconde",v:{C:c_("cit-hora-certa")}},
+ {k:"cit-conciliacao",g:"Citação",n:"Citação e intimação para audiência de conciliação",sin:"cejusc conciliação audiência mediação",v:{C:c_("cit-int-conciliacao"),J:j_("cit-int-conciliacao")}},
+ {k:"cit-liminar",g:"Citação",n:"Citação e intimação de liminar",sin:"tutela de urgência antecipada liminar despejo desocupação possessória",
+  sel:{r:"Tipo de ação",op:{C:[["Comum",c_("cit-int-liminar")],["Possessória",c_("cit-int-possessoria")],["Despejo (desocupação em 15 dias)",c_("cit-despejo")]],J:[["Comum",j_("cit-int-liminar")]]},
+   auto:(P,a)=>{const c=expNorm(P.classe);return a!=="J"&&/despejo/.test(c)?2:a!=="J"&&/possess|reintegra|manutencao de posse|interdito/.test(c)?1:0}}},
+ {k:"cit-justificacao",g:"Citação",n:"Citação para audiência de justificação (possessória)",sin:"justificação prévia posse",v:{C:c_("cit-justificacao")}},
+ {k:"cit-penhora",g:"Citação",n:"Citação, penhora e avaliação (execução)",sin:"execução pagar penhorar",v:{C:c_("cit-penhora"),J:j_("cit-penhora")}},
+ {k:"arresto",g:"Citação",n:"Arresto e citação (execução)",sin:"arrestar",v:{C:c_("arresto")}},
+ {k:"dl911",g:"Citação",n:"Busca, apreensão, depósito e citação (DL 911/1969)",sin:"alienação fiduciária veículo financiamento decreto-lei 911",v:{C:c_("dl911")}},
+ {k:"busca-incapaz",g:"Citação",n:"Busca e apreensão de incapaz e citação",sin:"criança menor guarda",v:{F:f_("busca-incapaz")}},
+ // Intimação
+ {k:"intimacao",g:"Intimação",n:"Intimação para cumprir providência",sin:"intimar prazo providência texto livre",v:{C:c_("intimacao"),J:j_("intimacao")}},
+ {k:"int-hora-certa",g:"Intimação",n:"Intimação por hora certa",sin:"ocultação esconde",v:{C:c_("int-hora-certa")}},
+ {k:"int-liminar",g:"Intimação",n:"Intimação de liminar",sin:"tutela de urgência",v:{C:c_("int-liminar")}},
+ {k:"int-andamento",g:"Intimação",n:"Intimação para dar andamento ao processo (art. 485, § 1º)",sin:"abandono extinção prosseguimento inércia",v:{C:c_("int-extincao")}},
+ {k:"int-pagamento",g:"Intimação",n:"Intimação para pagamento (cumprimento de sentença)",sin:"art. 523 pagar multa",v:{C:c_("int-pagamento"),J:j_("int-pagamento")}},
+ {k:"prisao-civil",g:"Intimação",n:"Intimação para pagar pensão (art. 528 do CPC)",sin:"prisão civil alimentos",v:{F:f_("prisao-civil")}},
+ {k:"int-penhora",g:"Intimação",n:"Intimação da penhora",sin:"penhora on-line sisbajud bem penhorado",
+  sel:{r:"O que foi penhorado",op:{C:[["Bem",c_("int-penhora")],["Valores em conta (penhora on-line)",c_("int-penhora-online")]],J:[["Bem",j_("int-penhora")],["Valores em conta (penhora on-line)",j_("int-penhora-online")]]}}},
+ {k:"int-bloqueio",g:"Intimação",n:"Intimação do bloqueio de valores",sin:"indisponibilidade sisbajud art. 854",v:{C:c_("int-indisponibilidade"),J:j_("int-indisponibilidade")}},
+ {k:"int-penhora-conc",g:"Intimação",n:"Intimação da penhora e para audiência de conciliação",sin:"embargos execução",
+  sel:{r:"O que foi penhorado",op:{J:[["Bem",j_("int-penhora-conc")],["Valores em conta (penhora on-line)",j_("int-penhora-online-conc")]]}}},
+ {k:"ms",g:"Intimação",n:"Notificação em mandado de segurança",sin:"autoridade coatora informações",
+  sel:{r:"Há liminar a cumprir?",op:{C:[["Não: só pedir informações",c_("ms-notificacao")],["Sim: intimar da liminar e pedir informações",c_("ms-intimacao")]]}}},
+ // Audiências e depoimentos
+ {k:"testemunha",g:"Audiências e depoimentos",n:"Intimação de testemunha",sin:"audiência de instrução rol",v:{C:c_("int-testemunha"),J:j_("int-aij-testemunha")}},
+ {k:"depoimento",g:"Audiências e depoimentos",n:"Intimação para depoimento pessoal",sin:"pena de confesso",v:{C:c_("int-depoimento")}},
+ {k:"aud-conc",g:"Audiências e depoimentos",n:"Intimação da parte para audiência de conciliação",sin:"autor réu requerido",
+  sel:{r:"Quem é intimado",op:{J:[["Parte ré",j_("int-conc-requerido")],["Parte autora",j_("int-conc-autor")]]}}},
+ {k:"aud-aij",g:"Audiências e depoimentos",n:"Intimação da parte para audiência de instrução e julgamento",sin:"autor réu requerido",
+  sel:{r:"Quem é intimado",op:{J:[["Parte ré",j_("int-aij-requerido")],["Parte autora",j_("int-aij-autor")]]}}},
+ {k:"conducao",g:"Audiências e depoimentos",n:"Condução coercitiva",sin:"testemunha faltosa",v:{C:c_("conducao")}},
+ {k:"vitima-aij",g:"Audiências e depoimentos",n:"Intimação da vítima para audiência",sin:"ato infracional",v:{I:i_("vitima-aij")}},
+ {k:"depo-especial",g:"Audiências e depoimentos",n:"Intimação para depoimento especial",sin:"escuta especializada criança",v:{I:i_("depoimento-especial")}},
+ {k:"protetiva",g:"Audiências e depoimentos",n:"Intimação da vítima: medida protetiva",sin:"proteção",v:{I:i_("medida-protetiva")}},
+ // Penhora e avaliação
+ {k:"penhora",g:"Penhora e avaliação",n:"Penhora, avaliação e intimação",sin:"penhorar bens",dica:"preencha o bem só se a decisão indicar um bem específico",
+  v:{C:d=>temBem(d)?c_("penhora-bem"):c_("penhora"),J:d=>temBem(d)?j_("penhora-int-bem"):j_("penhora-int")},cand:{C:[c_("penhora-bem"),c_("penhora")],J:[j_("penhora-int-bem"),j_("penhora-int")]}},
+ {k:"penhora-sem-int",g:"Penhora e avaliação",n:"Penhora e avaliação, sem intimação",sin:"penhorar bens",
+  v:{J:d=>temBem(d)?j_("penhora-bem"):j_("penhora")},cand:{J:[j_("penhora-bem"),j_("penhora")]}},
+ {k:"avaliacao",g:"Penhora e avaliação",n:"Avaliação",sin:"avaliar bem",
+  v:{C:c_("avaliacao"),J:d=>String(d.prazoMan||"").trim()?j_("avaliacao-int"):j_("avaliacao")},cand:{J:[j_("avaliacao-int"),j_("avaliacao")]}},
+ {k:"remocao",g:"Penhora e avaliação",n:"Remoção de bem",sin:"depósito depositário",v:{J:j_("remocao")}},
+ // Posse e entrega de bens
+ {k:"busca",g:"Posse e entrega de bens",n:"Busca e apreensão de bem",sin:"apreender",v:{C:c_("busca")}},
+ {k:"entrega-bem",g:"Posse e entrega de bens",n:"Entrega de bem móvel",sin:"devolução",v:{C:c_("entrega-bem")}},
+ {k:"imissao",g:"Posse e entrega de bens",n:"Imissão na posse",sin:"imóvel arrematação",v:{C:c_("imissao"),J:j_("imissao")}},
+ {k:"reintegracao",g:"Posse e entrega de bens",n:"Reintegração de posse",sin:"possessória desocupação",v:{C:c_("reintegracao")}},
+ {k:"despejo",g:"Posse e entrega de bens",n:"Despejo",sin:"desocupação locação aluguel",v:{C:c_("despejo")}},
+ // Outras diligências
+ {k:"diligencia",g:"Outras diligências",n:"Diligência",sin:"tarefa cumprir",v:{C:c_("diligencia"),J:j_("diligencia")}},
+ {k:"constatacao",g:"Outras diligências",n:"Constatação ou averiguação",sin:"verificar situação",
+  sel:{r:"Qual",op:{C:[["Constatação",c_("constatacao")],["Averiguação",c_("averiguacao")]]}}},
+ {k:"precatoria",g:"Outras diligências",n:"Cumprimento de carta precatória",sin:"deprecante deprecado",v:{C:c_("precatoria"),J:j_("precatoria")}},
+ {k:"entrega-oficio",g:"Outras diligências",n:"Entrega de ofício",sin:"ofício",v:{C:c_("entrega-oficio"),J:j_("entrega-oficio")}}];
+const SF_GRUPOS=["Citação","Intimação","Audiências e depoimentos","Penhora e avaliação","Posse e entrega de bens","Outras diligências"];
+
+// área pela classe (TPU)
+function sfAreaClasse(classe){const c=expNorm(classe);if(!c)return"C";
+  if(/juizado especial|lei 9\.?099/.test(c))return"J";
+  if(/infracional|medida(s)? de protecao|medida(s)? protetiva|crianca|adolescente|infancia|juventude|acolhimento|apuracao de irregularidade|destituicao do poder familiar/.test(c))return"I";
+  if(/alimento|divorcio|guarda|uniao estavel|investigacao de paternidade|negatoria de paternidade|regulamentacao de visitas|curatela|interdicao|tutela e curatela|familia|inventario|arrolamento|alvara judicial|separacao/.test(c))return"F";
+  return"C"}
+// a área usa a própria variante; Família e Infância usam a do Cível quando não têm modelo próprio. O JEC só tem os seus.
+function sfOpcoes(it,a){if(!it.sel)return null;const o=it.sel.op;return o[a]||(a!=="J"&&o.C)||null}
+function sfDisponivel(it,a){if(it.sel)return!!sfOpcoes(it,a);return!!(it.v[a]||(a!=="J"&&it.v.C))}
+function sfVariante(it,a,d){if(!it)return null;
+  if(it.sel){const op=sfOpcoes(it,a);if(!op)return null;const r=op.find(x=>x[0]===d.mTipo)||op[0];return SF_DOC[r[1]]||null}
+  const v=it.v[a]||(a!=="J"?it.v.C:null);if(!v)return null;return SF_DOC[typeof v==="function"?v(d):v]||null}
+// pistas na decisão: o mandado provável aparece em "Sugeridos pela decisão"
+const SF_PISTAS=[[/depoimento especial|escuta especializada/,"depo-especial"],[/medidas? protetivas?/,"protetiva"],[/\bart\.?\s*528\b|prisao civil/,"prisao-civil"],
+  [/decreto-lei n?\.?\s*911|alienacao fiduciaria/,"dl911"],[/\barrest/,"arresto"],[/hora certa/,"cit-hora-certa"],[/justificacao previa|audiencia de justificacao/,"cit-justificacao"],
+  [/reintegr\w* .{0,40}posse/,"reintegracao"],[/imiss\w* na posse/,"imissao"],[/despejo|desocupacao/,"despejo"],[/busca e apreens/,"busca"],
+  [/(cite|citem|citacao).{0,160}(penhor|avali)/,"cit-penhora"],[/(cite|citem|citacao).{0,200}audiencia de conciliacao|audiencia de conciliacao.{0,200}(cite|citem|citacao)/,"cit-conciliacao"],
+  [/(cite|citem|citacao).{0,160}(liminar|tutela)|(liminar|tutela de urgencia).{0,160}(cite|citem)/,"cit-liminar"],[/\bcite-se\b|\bcitem-se\b|\bcite a\b|\bcitacao d[ao]s? (parte )?re/,"citacao"],
+  [/testemunha/,"testemunha"],[/depoimento pessoal/,"depoimento"],[/bloqueio|indisponibilidade/,"int-bloqueio"],[/intime-se .{0,80}penhora|intimacao da penhora/,"int-penhora"],
+  [/penhore-se|penhora e avaliacao|penhorem-se/,"penhora"],[/avalie-se|mandado de avaliacao/,"avaliacao"],[/constata/,"constatacao"],[/conducao coercitiva/,"conducao"],
+  [/\bart\.?\s*523\b|cumprimento de sentenca.{0,120}pagamento/,"int-pagamento"],[/\bart\.?\s*485.{0,20}§\s*1|dar andamento|sob pena de extincao/,"int-andamento"]];
+function sfSugere(txt,a){const t=expNorm(txt);if(!t)return[];const o=[];
+  SF_PISTAS.forEach(([re,k])=>{if(o.length<4&&re.test(t)&&!o.includes(k)){const it=SF_ITENS.find(x=>x.k===k);if(it&&sfDisponivel(it,a))o.push(k)}});return o}
+
+let SF_CUR={d:{},P:{}};
+function sfArea(d,P){return d.mArea&&d._areaManual?d.mArea:sfAreaClasse(P.classe)}
+function sfAtual(d,P){const a=sfArea(d,P),it=SF_ITENS.find(x=>x.k===d.mItem);return{a,it:it&&sfDisponivel(it,a)?it:null,def:it&&sfDisponivel(it,a)?sfVariante(it,a,d):null}}
+function sfListaHtml(d,P,q){const a=sfArea(d,P),n=expNorm(q||""),esc=ofiHesc;
+  const vis=SF_ITENS.filter(it=>sfDisponivel(it,a)&&(!n||expNorm(it.n+" "+it.g+" "+(it.sin||"")).includes(n)));
+  if(!vis.length)return `<p class="small">Nenhum mandado com esse nome nesta área. Tente outra palavra ou troque a área.</p>`;
+  const item=it=>`<div class="ex-sv"><label><input type="radio" name="ex_mitem" data-mitem="${it.k}"${d.mItem===it.k?" checked":""}><span>${esc(it.n)}</span></label></div>`;
+  let h="";const sug=n?[]:sfSugere(P.txt,a);
+  if(sug.length)h+=`<p class="ex-aog">Sugeridos pela decisão</p>`+sug.map(k=>item(SF_ITENS.find(x=>x.k===k))).join("");
+  SF_GRUPOS.forEach(g=>{const L=vis.filter(x=>x.g===g);if(L.length)h+=`<p class="ex-aog">${esc(g)}</p>`+L.map(item).join("")});return h}
+function sfPickerHtml(d,P){const esc=ofiHesc,a=sfArea(d,P),{it}=sfAtual(d,P),q=d._mBusca||"";
+  const area=`<div class="ex-pr"><div><label class="fl" for="ex_marea">Área <span class="ex-src">${d._areaManual?"escolhida à mão":"pela classe do processo"}</span></label>`+
+    `<select class="in" id="ex_marea">${SF_AREAS.map(([k,n])=>`<option value="${k}"${k===a?" selected":""}>${esc(n)}</option>`).join("")}</select></div><div></div></div>`;
+  if(it&&!d._mLista)return area+`<label class="fl">Mandado</label><div class="ex-serv"><div class="ex-sv"><label><input type="radio" checked disabled><span><strong>${esc(it.n)}</strong></span></label>`+
+    `<button type="button" class="btn ghost" data-mtroca="1" style="margin-left:auto">Trocar</button></div></div>`;
+  return area+`<label class="fl" for="ex_mbusca">Mandado<span class="ex-req">obrigatório</span></label>`+
+    `<input class="in ex-aobusca" id="ex_mbusca" placeholder="Buscar: citação, testemunha, penhora, despejo, liminar..." autocomplete="off" value="${esc(q)}">`+
+    `<div class="ex-serv" id="ex_mlista">${sfListaHtml(d,P,q)}</div>`}
+// campos: os da variante; nos itens que escolhem pela presença de um campo (bem, prazo), a união das variantes,
+// obrigatório só o que todas pedem
+function sfCampos(d,P){const {a,it,def}=sfAtual(d,P),pick={k:"_mand",t:"mand",r:"Mandado"};if(!def)return[pick];
+  let cs=def.campos;const cand=it.cand&&(it.cand[a]||(a!=="J"&&it.cand.C));
+  if(cand){const defs=cand.map(id=>SF_DOC[id]),ks=[];cs=[];defs.forEach(x=>x.campos.forEach(f=>{if(ks.includes(f.k))return;ks.push(f.k);
+      const todos=defs.every(y=>y.campos.some(g=>g.k===f.k&&g.req));cs.push(Object.assign({},f,{req:todos?1:0},!todos&&f.req?{d:it.dica||"opcional"}:{}))}));
+    const ob=cs.findIndex(f=>f.k==="obs");if(ob>=0)cs.push(cs.splice(ob,1)[0])}
+  const sel=it.sel?[{k:"mTipo",r:it.sel.r,t:"sel",op:sfOpcoes(it,a).map(x=>x[0])}]:[];
+  return [pick,...sel,...cs]}
+const SF_MANDADO={id:"mandado",grupo:"Mandados",nome:"Mandado · escolher na lista",titulo:"Mandado",quem:"mandado",sfLista:1,
+  get campos(){return sfCampos(SF_CUR.d,SF_CUR.P)},
+  blocos(){return[]},
+  resolve(d,P){return sfAtual(d,P).def},
+  arqf(d){const x=sfAtual(d,SF_CUR.P).def;return x?x.arq:"Mandado"},
+  desc(d){const x=sfAtual(d,SF_CUR.P).def;return x?x.desc(d):""},
+  pre(d,P){SF_CUR={d,P};const {a,it}=sfAtual(d,P);
+    if(it&&it.sel){const op=sfOpcoes(it,a).map(x=>x[0]),au=op[it.sel.auto?it.sel.auto(P,a)||0:0]||op[0];
+      if(!op.includes(d.mTipo)||d.mTipo===d._tipoAuto||!d.mTipo){d.mTipo=au;d._tipoAuto=au}}
+    const def=sfAtual(d,P).def;if(def)def.pre(d,P)},
+  liga(k,d,P,set){const def=sfAtual(d,P).def;if(def)def.liga(k,d,P,set)},
+  redesenha(k){return k==="mTipo"},
+  picker(d,P){return sfPickerHtml(d,P)},
+  lista(d,P,q){return sfListaHtml(d,P,q)},
+  faltam(d){return sfAtual(d,SF_CUR.P).def?[]:["o mandado (escolha na lista)"]}};
+EXP_DOCS.push(SF_MANDADO);

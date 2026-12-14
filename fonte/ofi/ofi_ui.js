@@ -156,9 +156,9 @@ function msg(t){const m=$("ex_msg");m.hidden=!t;m.textContent=t||""}
 $("ex_ler").addEventListener("click",()=>{
   const t=$("ex_in").value;if(!t.trim()){msg("Cole a decisão na caixa acima.");return}
   const r=ofiExtrai(t);
-  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{}};
+  P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{},txt:t};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(CAT){msg("");pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(CAT){msg("");CATD._areaManual=0;pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -193,12 +193,15 @@ $("ex_tipo").addEventListener("change",()=>{
 function catCampoHtml(f){
   const id="ex_k_"+f.k,v=esc(CATD[f.k]||""),req=f.req?'<span class="ex-req">obrigatório</span>':"",
     dica=f.d?` <span class="ex-src">${esc(f.d)}</span>`:"",rot=`<label class="fl" for="${id}">${esc(f.r)}${req}${dica}</label>`;
+  if(f.t==="mand")return CAT.picker?CAT.picker(CATD,P||{}):"";
   if(f.t==="atos")return rot+`<input class="in ex-aobusca" id="ex_aobusca" placeholder="Buscar o ato: réplica, laudo, endereço, penhora..." autocomplete="off" value="${esc(AOBUSCA)}"><div class="ex-serv" id="${id}">${aoLista()}</div>`;
   if(f.t==="serv"){const S=CATD.servicos||{};
     return rot+`<div class="ex-serv" id="${id}">`+EXP_SERV.map(s=>{const o=S[s.k]||{};
       return `<div class="ex-sv"><label><input type="checkbox" data-sv="${s.k}"${o.on?" checked":""}><span>${esc(s.n.charAt(0).toUpperCase()+s.n.slice(1))} <span class="ex-src">${esc(s.ref)}</span></span></label>`+
         (s.u?`<span class="ex-svq"><input class="in" data-svq="${s.k}" inputmode="numeric" value="${esc(o.qtd||"")}" placeholder="qtd."${o.on?"":" disabled"} aria-label="Quantidade de ${esc(s.u[1])}"> <span class="ex-src">${esc(s.u[1])}${s.d?" · "+esc(s.d):""}</span></span>`:"")+`</div>`}).join("")+`</div>`}
-  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`;
+  // aviso ao lado do campo (mandados: endereço talvez incompleto); não trava a geração
+  const av=f.av?(m=>`<p class="ex-endav" id="ex_av_${f.k}"${m?"":" hidden"}>${esc(m)}</p>`)(f.av(CATD)):"";
+  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`+av;
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=(f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"")+(f.lista?' list="ex_partes" autocomplete="off"':"");
   return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
@@ -271,9 +274,18 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target;if(!el.dataset.sv)r
 $("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){const S=CATD.servicos=CATD.servicos||{};
     (S[el.dataset.svq]=S[el.dataset.svq]||{}).qtd=el.value.replace(/\D/g,"");catDescPinta();return}
   if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
-  if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});catDescPinta();
+  if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});
+  if(CAT)CAT.campos.filter(f=>f.av).forEach(f=>{const a=$("ex_av_"+f.k);if(a){const m=f.av(CATD);a.textContent=m;a.hidden=!m}});catDescPinta();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
-$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;catDescPinta();catMarca()}});
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.k){CATD[el.dataset.k]=el.value;
+  if(CAT&&CAT.redesenha&&CAT.redesenha(el.dataset.k)){catDesenha();return}catDescPinta();catMarca()}});
+// mandado: área, busca e escolha na lista (o formulário muda conforme o mandado escolhido)
+$("ex_catf").addEventListener("change",e=>{const el=e.target;if(!CAT||!CAT.picker)return;
+  if(el.id==="ex_marea"){CATD.mArea=el.value;CATD._areaManual=1;catDesenha();return}
+  if(el.dataset&&el.dataset.mitem){CATD.mItem=el.dataset.mitem;CATD._mLista=0;CATD._mBusca="";catDesenha();
+    const x=$("ex_catf").querySelector("[data-k]");if(x)x.focus({preventScroll:true})}});
+$("ex_catf").addEventListener("input",e=>{if(e.target.id!=="ex_mbusca"||!CAT||!CAT.lista)return;CATD._mBusca=e.target.value;$("ex_mlista").innerHTML=CAT.lista(CATD,P||{},e.target.value)});
+$("ex_catf").addEventListener("click",e=>{if(!e.target.closest("[data-mtroca]")||!CAT)return;CATD._mLista=1;catDesenha();const b=$("ex_mbusca");if(b)b.focus()});
 function catFaltam(){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!cfg.cidade)f.push("cidade (Dados da serventia)");
   if(!String(cfg.nome||"").trim()||!String(cfg.cargo||"").trim())f.push("quem assina e o cargo (Dados da serventia)");

@@ -665,6 +665,7 @@ EXP_DOCS.forEach(x=>{if(x.livre||x.campos.some(f=>f.k==="obs"))return;
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){
+  if(def.resolve){const r=def.resolve(d,P);if(!r)throw new Error("escolha o mandado na lista");def=r}
   if(def.sf&&typeof sfSpec==="function")return sfSpec(def,c,P,d,data);
   const cab={comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato};
   const B=def.blocos(d,c,P).slice();
