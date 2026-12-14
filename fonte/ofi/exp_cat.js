@@ -267,6 +267,54 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Este alvará tem validade de 90 (noventa) dias, contados da assinatura."});
   return B}},
 
+// alvará judicial de autorização: não há conta judicial; o valor ou o ato está num órgão
+// ou numa instituição (resíduo de benefício do INSS, saldo do falecido, FGTS/PIS etc.)
+{id:"alvara-autorizacao",arq:"Alvara judicial",grupo:"Alvará",nome:"Alvará judicial · autorização, sem conta judicial",
+ titulo:"Alvará judicial",sub:"Autorização perante órgão ou instituição",quem:"juiz",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que autorizou",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"arq",r:"Arq. da decisão",t:"in",ph:"ex.: 2",meia:1},
+  {k:"benNome",r:"Pessoa autorizada",t:"in",req:1,meia:1},
+  {k:"benCpf",r:"CPF ou CNPJ",t:"in",meia:1},
+  {k:"repr",r:"Também em nome de",t:"in",ph:"opcional: pessoa representada, com CPF (ex.: filha menor Fulana, CPF ...)",
+   d:"quem a pessoa autorizada representa, se houver"},
+  {k:"advNome",r:"Advocacia autorizada",t:"in",ph:"opcional: nome e OAB/UF",meia:1},
+  {k:"advProc",r:"Procuração",t:"in",ph:"ex.: mov. 1, arq. 5",meia:1},
+  {k:"destino",r:"Destinatário",t:"in",req:1,
+   ph:"ex.: INSS e Banco do Brasil S.A., Agência 1610, ou onde o valor estiver disponível"},
+  {k:"objeto",r:"O que fica autorizado",t:"ta",lin:100,req:1,
+   ph:"ex.: levantar os valores residuais não recebidos em vida por Fulano, CPF ..., referentes ao benefício NB ..., espécie ..., protocolo ...",
+   d:"comece pelo verbo: levantar, sacar, receber, transferir..."},
+  {k:"quanto",r:"Extensão",t:"sel",op:["Integralidade (100%)","Percentual","Valor determinado","Não se aplica"],req:1,meia:1},
+  {k:"valor",r:"Percentual ou valor, se for o caso",t:"in",ph:"ex.: 50% ou R$ 1.234,56",meia:1},
+  {k:"validade",r:"Validade, em dias",t:"num",ph:"ex.: 30",req:1,meia:1,d:"a que a decisão fixou"},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: condição ou ressalva da decisão"}],
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
+  const obj=String(d.objeto||"").trim().replace(/\s*\.$/,"");
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov,d.arq)}, este alvará, assinado eletronicamente por ${P.magNome||"[magistrado]"}, autoriza a pessoa indicada abaixo a praticar, perante o destinatário, o ato descrito na seção Autorização.`});
+  B.push({t:"secao",texto:"Pessoa autorizada"});
+  const L=[["Nome",d.benNome,1],["CPF/CNPJ n.",d.benCpf]];
+  if(d.repr)L.push(["Também em nome de",d.repr]);
+  B.push({t:"quadro",linhas:L});
+  if(d.advNome){B.push({t:"secao",texto:"Advocacia autorizada"});
+   B.push({t:"quadro",linhas:[["Nome",d.advNome,1],
+    ["Procuração",(expRef(d.advProc)||"")+(d.advProc?", ":"")+"com poderes para receber e dar quitação (art. 105 do Código de Processo Civil)"]]})}
+  B.push({t:"secao",texto:"Destinatário"});
+  B.push({t:"quadro",linhas:[["Órgão ou instituição",d.destino,1]]});
+  B.push({t:"secao",texto:"Autorização"});
+  B.push({t:"par",texto:obj?expPonto(obj.charAt(0).toUpperCase()+obj.slice(1)):"[descreva o que fica autorizado]."});
+  const q=d.quanto||"";
+  if(/^Integral/.test(q))B.push({t:"par",negrito:true,texto:"A autorização alcança a integralidade (100%) dos valores, com os acréscimos legais."});
+  else if(/^Percentual/.test(q))B.push({t:"par",negrito:true,texto:`A autorização alcança ${d.valor||"[X%]"} dos valores, com os acréscimos legais.`});
+  else if(/^Valor/.test(q))B.push({t:"par",negrito:true,texto:`A autorização alcança o valor de ${d.valor||"[R$ X]"}.`});
+  expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}));
+  B.push({t:"secao",texto:"Validade"});
+  const v=parseInt(d.validade,10);
+  B.push({t:"par",texto:`Este alvará tem validade de ${v>0?v+" ("+ofiExtenso(v)+")":"[X]"} dias, contados da assinatura.`});
+  return B},
+ desc(d){const ds=String(d.destino||"").replace(/,.*$/,"").trim(),t="Alvará judicial de autorização"+(ds?" perante "+ds:"");
+  if(t.length<=80)return t;const w=t.slice(0,80);return w.slice(0,w.lastIndexOf(" "))}},
+
 {id:"cert-generica",arq:"Certidao",grupo:"Certidões",nome:"Certidão genérica",
  titulo:"Certidão",sub:"",quem:"servidor",livre:1,
  campos:[{k:"sub",r:"Assunto",t:"in",ph:"ex.: Decurso de prazo para contestar",d:"sai abaixo do título e no nome do arquivo"},
