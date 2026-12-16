@@ -690,10 +690,10 @@ const cirTodosFones=d=>cirLista(d).flatMap(x=>x.fones||[]);
 // WhatsApp da serventia: o aplicativo costuma mostrar o celular sem o 9 (+55 62 9999-9999). O documento traz o número
 // completo, e o link usa os dígitos como foram informados.
 function cirZapMostra(v){const n=cirDig(v);return n.length===10&&/[6-9]/.test(n[2])?cirFone(n.slice(0,2)+"9"+n.slice(2)):cirFone(v)}
-// A mensagem já abre com quem escreve e de qual processo; a pessoa só completa. Se o QR code for ficar denso demais
-// para a câmera (nome ou serventia muito compridos), sai a versão mais curta que couber.
+// A mensagem vai pronta, sem nada a completar, no mesmo padrão do assunto dos e-mails: PERÍCIA | Processo | serventia | Perito.
+// Se o QR code ficar denso demais para a câmera (nome ou serventia muito compridos), sai a versão mais curta que couber.
 function cirZapLink(v,P,nome,perito){const t=String(v||"").replace(/\D/g,""),n=/^55\d{10,11}$/.test(t)?t:"55"+cirDig(v),a=ofiAutosCurto(P.autos),sv=cirT(P.serventia),b="https://wa.me/"+n;
-  if(!a)return b;const de=perito?"da perícia no":"do",m=(q,s)=>`Saudações. ${q?`Sou ${q}, ${de}`:`Escrevo sobre ${perito?"a perícia no":"o"}`} processo ${a}${s?` (${s})`:""}. Minha resposta: `;
+  if(!a)return b;const m=(q,s)=>[perito?"PERÍCIA":"INTIMAÇÃO","Processo "+a,s,q?(perito?"Perito: ":"")+q:""].filter(Boolean).join(" | ");
   const L=[m(nome,sv),m(nome,""),m("",sv),m("","")].map(x=>b+"?text="+encodeURIComponent(x));return L.find(u=>u.length<=213)||L[3]}
 const CIR_CANAIS=["E-mail e WhatsApp","Só e-mail","Só WhatsApp"];
 function cirCanais(d,c){const m=cirRespMail(d,c),z=cirT(d.cirZap)||cirT(c&&c.whats),q=d.cirCan||CIR_CANAIS[0];return{mail:q==="Só WhatsApp"?"":m,zap:q==="Só e-mail"?"":z}}
