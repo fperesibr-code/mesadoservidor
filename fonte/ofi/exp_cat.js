@@ -844,7 +844,7 @@ const CIR_DEF={id:"cert-cir",arq:"Remessa - Central de Intimacao Remota",grupo:"
   const frase=v=>{v=cirT(v).replace(/\s*\n\s*/g," ");return v?expPonto(v.charAt(0).toUpperCase()+v.slice(1)):""},cada=L.some(x=>cirT(x.fin));
   L.forEach((x,i)=>{const F=(x.fones||[]).map(cirFone).filter(Boolean),M=(x.mails||[]).map(cirT).filter(Boolean),num=(A,r,s)=>A.map((v,j)=>[r+(A.length>1?" "+(j+1):"")+(s||""),v]);
    B.push({t:"contatos",rotulo:"Destinatário"+(n>1?" "+(i+1):"")+(x.pos?" · "+cirPos(x):""),nome:cirT(x.nome),linhas:[...num(F,"Telefone"," (WhatsApp)"),...num(M,"E-mail")],fin:cada?frase(cirT(x.fin)||d.finalidade):""})});
-  const T=[["Finalidade",cada?[]:expParas(d.finalidade).map(frase)],["Observação",expParas(d.obs).map(frase)]].filter(r=>r[1].length);if(T.length)B.push({t:"quadro",linhas:T});
+  const T=[["Finalidade",cada?[]:expParas(d.finalidade).map(frase)],["Custas",cuI(d)>1?[frase(cuLinha(d))]:[]],["Observação",expParas(d.obs).map(frase)]].filter(r=>r[1].length);if(T.length)B.push({t:"quadro",linhas:T});
   const per=cirPerOn(d)?d.cirPer:null,mv=expMov(d.mov);
   // por último na página da Central, para não passar despercebido
   if(per&&per.copia)B.push({t:"envio",rotulo:"Central de Intimação Remota: enviar ao perito",texto:"Junto com a intimação, solicito o envio ao perito de:",
@@ -880,8 +880,74 @@ const RM_PEND={k:"rmPend",r:"Nome da pendência gerada no Projudi",t:"in",ph:"co
 function rmDef(o){return Object.assign({grupo:"Remessa a Centrais e CEJUSC",titulo:"Ato ordinatório",quem:"servidor"},o,{
   blocos(d,c,P){const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
     o.corpo(d,P).forEach(x=>B.push(typeof x==="string"?{t:"par",texto:x}:x));return B}})}
-const RM_CACE={"Consulta ou bloqueio em um sistema":30,"Bloqueio em mais de um sistema":60,"Sisbajud com repetição programada (teimosinha)":90};
 const RM_PRE=["Prazo de recurso decorrido","Trânsito em julgado","Acordo homologado em juizado"];
+/* Custas antes da remessa. Três centrais dependem de recolhimento: Contadoria (Tabela VII, item 13), Intimação Remota (Tabela IX,
+   item 16, XI, por pessoa) e Precatórias Ativas (custas do juízo deprecado: art. 266 do CPC e notas da Tabela II da Resolução TJGO
+   n. 81/2017). Alvará, conciliação, RPV e SNA não têm custa de serviço na tabela (Provimento Conjunto 179/2026, conferido em 16/12/2026).
+   O servidor diz a situação; "Ainda não recolheu" troca a remessa pela intimação de quem adianta (CU_INTIMA). Quem adianta: quem pediu
+   (art. 82 do CPC); se o juízo mandou de ofício ou a pedido do MP como fiscal, a parte autora (art. 82, § 1º); ou quem a decisão indicou. */
+const CU_PED=["Escolha na lista","Parte autora ou exequente","Parte ré ou executada","As duas partes","O juízo, de ofício, ou o Ministério Público como fiscal","A decisão já disse: paga a autora ou exequente","A decisão já disse: paga a ré ou executada"];
+const CU_CUS=["Escolha a situação","Ainda não recolheu: intimar","Já recolheu","Tem gratuidade da justiça","Fazenda Pública, Ministério Público ou Defensoria","Processo do Juizado Especial","Processo da Infância e Juventude","Dispensadas na decisão"];
+const cuI=d=>Math.max(0,CU_CUS.indexOf((d||{}).cuCus)),cuIntima=d=>cuI(d)===1;
+const cuJuizado=P=>/juizado/i.test((P||{}).classe+" "+(P||{}).serventia),cuInfancia=P=>/inf[âa]ncia|adolescente/i.test((P||{}).classe+" "+(P||{}).serventia);
+function cuRot(k,P){const ex=/[SE]/.test(ctFaseClasse((P||{}).classe));return k==="ativo"?(ex?"parte exequente":"parte autora"):(ex?"parte executada":"parte ré")}
+// quem adianta as custas: null enquanto não se sabe quem pediu
+function cuPaga(d,P){const i=CU_PED.indexOf(d.cuPed);return i<1?null:i===3?"partes":cuRot(i===2||i===6?"passivo":"ativo",P)}
+function cuCampos(cu,d){const i=cuI(d),C=[{k:"cuPed",r:cu.ped,t:"sel",op:CU_PED,meia:1},{k:"cuCus",r:"Situação das custas de quem deve pagar",t:"sel",op:CU_CUS,meia:1}];
+  if(i===1)C.push({k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",def:"5",meia:1,d:"5 dias, salvo se a decisão fixou outro",prev:"proj"});
+  if(i===2)C.push({k:"cuMov",r:"Mov. do comprovante das custas",t:"in",ph:"ex.: 95",req:1,meia:1});
+  if(i===3||i===7)C.push({k:"cuMov",r:i===3?"Mov. em que a gratuidade foi concedida":"Mov. da dispensa",t:"in",ph:"opcional",meia:1});
+  return C}
+function cuLinha(d){const m=expMov(d.cuMov);return["","",`Recolhidas (mov. ${m})`,`Dispensadas pela gratuidade da justiça${m?` concedida em mov. ${m}`:""} (art. 98, § 1º, do CPC)`,"Pagas ao final, pelo vencido (art. 91 do CPC)",
+  "Sem custas em primeiro grau no Juizado Especial (art. 54 da Lei n. 9.099/1995)","Isentas na Justiça da Infância e da Juventude (art. 141, § 2º, da Lei n. 8.069/1990)",`Dispensadas na decisão${m?` de mov. ${m}`:""}`][cuI(d)]}
+// trechos da decisão colada que ajudam a saber quem pediu o ato e quem tem gratuidade
+function cuTrechos(cu,P){const t=String((P||{}).txt||"");if(!t)return[];
+  const re=[cu.re,/gratuidade|justi[çc]a gratuita|assist[êe]ncia judici[áa]ria/i];
+  return t.split(/\n+|(?<=[a-zà-ú0-9)"”]{2}[.;])\s+(?=[A-ZÀ-Ú])/).map(x=>x.trim()).filter(x=>x.length>30&&re.some(r=>r.test(x))).map(x=>{
+    const i=Math.max(0,Math.min(...re.map(r=>x.search(r)).filter(i=>i>=0))-110),a=i?x.indexOf(" ",i)+1:0;
+    let s=x.slice(a,a+270);if(a+270<x.length)s=s.replace(/\s\S*$/,"")+"...";return(a?"...":"")+s}).slice(0,6)}
+function cuDica(cu,d,P){const e=ofiHesc,q=cuPaga(d,P),T=cuTrechos(cu,P),i=CU_PED.indexOf(d.cuPed);
+  const base=i===4?"o ato foi mandado pelo juízo (art. 82, § 1º, do CPC)":i>4?"a decisão definiu assim":"quem pede o ato adianta a despesa (art. 82 do CPC)";
+  return(T.length?`<details class="ex-cutre"${q?"":" open"}><summary>Trechos da decisão sobre ${e(cu.assunto)} e a gratuidade (${T.length})</summary><ul>${T.map(x=>`<li>${e(x)}</li>`).join("")}</ul></details>`:"")+
+   (q?`<p class="small"><b>Quem adianta as custas:</b> ${q==="partes"?"as duas partes, metade cada uma. Se só uma tem gratuidade, consulte o gestor antes de gerar":"a "+e(q)+", porque "+base}.</p>`:
+     `<p class="small"><b>Para saber quem paga:</b> veja se a decisão já diz. Se não diz, paga quem pediu. Se o juiz mandou sem pedido das partes, paga a parte autora. A gratuidade só dispensa a parte que tem.</p>`)}
+function cuFaltam(d,P){const f=[];if(!cuI(d))f.push("situação das custas");if(!cuIntima(d))return f;
+  if(!cuPaga(d,P))f.push("quem pediu, para saber quem paga");if(cuJuizado(P))f.push("outra situação das custas (no Juizado não se cobra em primeiro grau)");return f}
+// a intimação sai com o texto do ato de custas de serviço; muda só o que é próprio da central
+const CU_GUIA="A guia pode ser emitida no Projudi (https://projudi.tjgo.jus.br), pelo ícone \"$\" no alto da página, ou no site do TJGO, no menu Processos > Emissão de Guias (https://www.tjgo.jus.br/index.php/processos/emissao-de-guias).";
+function cuIntimaDef(cu){return{id:"rem-custas",nome:"Ato ordinatório · "+cu.sub.replace(/^./,x=>x.toLowerCase()),grupo:"Remessa a Centrais e CEJUSC",titulo:"Ato ordinatório",sub:cu.sub,arq:cu.arq,quem:"servidor",campos:[],obsFim:1,
+ blocos(d,c,P){const q=cuPaga(d,P),duas=q==="partes",i=CU_PED.indexOf(d.cuPed),pz=parseInt(d.prazo,10)||5,px=`${pz} (${ofiExtenso(pz)}) dias`,mv=expMov(d.mov),E=n=>cu.base?(n?"arts. "+n+" e "+cu.base+" do CPC":"art. "+cu.base+" do CPC"):(n?"art. "+n+" do CPC e ":"")+"art. 3º, § 8º, da Resolução TJGO n. 81/2017",
+   por=i===4?`O ato foi determinado pelo juízo, e o adiantamento da despesa cabe à ${q} (${E("82, § 1º,")}).`:i>4?`O pagamento antecipado cabe à parte indicada na decisão (${E("")}).`:`O pagamento antecipado cabe a quem requereu o ato (${E("82")}).`;
+  return[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]},
+   {t:"par",texto:`Com fundamento no art. 203, § 4º, do Código de Processo Civil (CPC), ${duas?"ficam as partes intimadas":"fica a "+(q||"[parte]")+" intimada"} para, em ${px}, recolher as custas ${cu.de}${mv?" em mov. "+mv:""}${duas?", metade cada uma,":""} e juntar o comprovante aos autos. ${por}`},
+   {t:"secao",texto:"Serviço"},{t:"par",texto:cu.serv(d)},
+   {t:"prazo",rotulo:"PRAZO PARA RECOLHER E COMPROVAR",texto:px},
+   {t:"secao",texto:"Como emitir a guia"},{t:"par",texto:cu.guia||CU_GUIA},
+   {t:"par",texto:`Após o pagamento, o comprovante deve ser juntado aos autos por petição. Em caso de dúvida, a Secretaria atende pelo Balcão Virtual indicado no cabeçalho. Juntado o comprovante, ${cu.fim}. Sem pagamento, os autos irão à conclusão.`}]},
+ desc(d,P){const q=cuPaga(d,P)||"parte";return rmCorta((q==="partes"?"Partes intimadas":q.replace(/^parte /,"").replace(/^./,x=>x.toUpperCase())+" intimada")+" a recolher custas "+cu.desc)}}}
+const CU_COMO="gere a intimação da parte com o prazo deste ato. Juntado o comprovante, volte aqui, marque \"Já recolheu\" e gere a remessa.";
+
+/* Central Única de Contadores (CUC). Pendências: Manual Prático de Rotina da Escrivania Cível (Ofício-Circular CGJ 431/2023, item 30)
+   e Informativo 165/2026. "Atualização de Conta": lista do Projudi no Informativo 17/2022. */
+const CU_CALC=[
+ {n:"Liquidação: primeiro cálculo do débito",s:"c132",t:"a elaboração do cálculo de liquidação",c:"liquidação do débito",p:"Pedido Contadoria - Cálculo de Liquidação (CPC)",m:1},
+ {n:"Atualização ou complementação de cálculo já feito",s:"c131",t:"a atualização ou a complementação do cálculo",c:"atualização ou complementação do cálculo",p:"Pedido Contadoria - Atualização de Conta",m:1},
+ {n:"Custas ou guia: apuração, atualização ou impugnação",s:"c131",t:"o cálculo das custas",c:"cálculo de custas",p:"Pedido Contadoria - Cálculo de Custas"},
+ {n:"Tributos: imposto de renda ou previdência a reter",t:"o cálculo dos tributos a reter",c:"cálculo de tributos",p:"Pedido Contadoria - Cálculo de Tributos"}];
+const CU_AUTO="Automática, pelo cálculo e pela serventia";
+const CU_PEND=[CU_AUTO,...CU_CALC.map(x=>x.p),"Pedido Contadoria - Família","Pedido Contadoria - Juizado Cível","Pedido Contadoria - Restituição Previdenciária/IR/Planos de Saúde"];
+const cuCalc=d=>CU_CALC.find(x=>x.n===d.cuCalc)||CU_CALC[0],CU_FCALC={k:"cuCalc",r:"Cálculo",t:"sel",op:CU_CALC.map(x=>x.n),meia:1};
+function cuPend(d,P){if(d.cuPend&&d.cuPend!==CU_AUTO)return d.cuPend;const c=cuCalc(d);
+  return!c.m?c.p:cuJuizado(P)?"Pedido Contadoria - Juizado Cível":/fam[íi]lia|alimentos/i.test((P||{}).serventia+" "+(P||{}).classe)?"Pedido Contadoria - Família":c.p}
+const CUC_DEF=rmDef({id:"rem-cuc",arq:"Ato ordinatorio - Remessa a CUC",nome:"Ato ordinatório · Central Única de Contadores",sub:"Remessa à Central Única de Contadores (CUC)",
+  campos:[RM_MOV,CU_FCALC,{k:"cuPend",r:"Pendência no Projudi",t:"sel",op:CU_PEND},
+    {k:"cuPar",r:"O que a Contadoria deve observar",t:"ta",lin:64,ph:"opcional. ex.: extratos no mov. 89; abater o depósito do mov. 68. Em branco, o ato remete aos parâmetros da decisão."}],
+  corpo(d,P){const c=cuCalc(d),L=[["Cálculo",c.c.charAt(0).toUpperCase()+c.c.slice(1),1]];
+    if(rmT(d.cuPar))L.push(["Observar",expParas(d.cuPar).map(x=>expPonto(x.charAt(0).toUpperCase()+x.slice(1)))]);
+    L.push(["Custas",cuLinha(d)]);
+    return[`Em cumprimento à decisão de mov. ${expMov(d.mov)||"[X]"}, e nos termos ${RM_CPC}, remeto os autos à Central Única de Contadores (CUC) para ${c.t}, conforme os parâmetros fixados pelo juízo.`,
+      {t:"quadro",linhas:L},rmPend(cuPend(d,P))+(c.m?"Juntado o cálculo, as partes serão intimadas para se manifestar.":"Juntado o cálculo, o processo seguirá conforme a decisão.")]},
+  desc:d=>rmCorta("Autos à Contadoria (CUC) para "+cuCalc(d).c)});
 const RM_ITENS=[
  {k:"cejusc",n:"CEJUSC",p:"audiência de conciliação",sin:"conciliação mediação audiência designar",
   como:"gere a pendência \"Marcar audiência de conciliação CEJUSC\" e insira o classificador \"Designar audiência de conciliação\".",
@@ -889,17 +955,16 @@ const RM_ITENS=[
    corpo:d=>[`Em cumprimento à decisão de mov. ${expMov(d.mov)||"[X]"}, e nos termos ${RM_CPC}, remeto os autos ao 2º Centro Judiciário de Solução de Conflitos e Cidadania (CEJUSC) Regional para a designação da audiência de conciliação.`,
     `Para o devido cumprimento, foi gerada a pendência "Marcar audiência de conciliação CEJUSC" e inserido o classificador "Designar audiência de conciliação".`],
    desc:()=>"Remessa ao 2º CEJUSC Regional para designar audiência de conciliação"})},
- {k:"cir",n:"Central de Intimação Remota",p:"intimação por telefone, WhatsApp ou e-mail",sin:"cir intimar parte perito telefone whatsapp e-mail",def:CIR_DEF},
- {k:"cace",n:"CACE",p:"consulta e constrição: Sisbajud, Renajud, Infojud e outros",sin:"central de atos de constrição consulta eletrônica penhora on-line bloqueio sisbajud renajud infojud infoseg cnib crcjud sniper serasajud teimosinha",
-  como:"junte antes a certidão padrão, feita na ferramenta Certidão CACE, com a descrição PEDIDO CACE, e gere a pendência na movimentação dela. Se houver guia paga, informe no campo Observações da pendência.",
-  nao:"urgência, baixa de Renajud, CNIB ou Serasajud e liberação de valores do Sisbajud. Sem a certidão padrão, ou com erro nela, a Central devolve sem cumprir.",
-  def:rmDef({id:"rem-cace",arq:"Ato ordinatorio - Remessa a CACE",nome:"Ato ordinatório · remessa à CACE",sub:"Remessa à Central Estadual de Atos de Constrição e Consulta Eletrônica (CACE)",
-   campos:[RM_MOV,{k:"rmCert",r:"Mov. da certidão padrão",t:"in",ph:"ex.: 38",req:1,meia:1},{k:"rmSist",r:"Sistemas",t:"in",ph:"ex.: Sisbajud e Renajud",req:1},
-    {k:"rmTipo",r:"Tipo de ordem",t:"sel",op:Object.keys(RM_CACE),meia:1,d:"define o prazo da Central"},{k:"rmGuia",r:"Mov. da guia paga",t:"in",ph:"opcional",meia:1}],
-   corpo:d=>{const n=RM_CACE[d.rmTipo]||30;return[rmBase(d,"do art. 16")+`remeto os autos à Central Estadual de Atos de Constrição e Consulta Eletrônica (CACE) para a prática dos atos determinados na decisão, por meio de: ${expPonto(rmT(d.rmSist))}`,
-    `A certidão padrão exigida pela Central está no mov. ${expMov(d.rmCert)}.${expMov(d.rmGuia)?` A guia de recolhimento foi paga (mov. ${expMov(d.rmGuia)}).`:""}`,
-    rmPend("Pedido CACE")+`O prazo da Central é de até ${n} (${ofiExtenso(n)}) dias corridos, contados da criação da pendência.`]},
-   desc:d=>rmCorta("Autos à CACE para cumprir a ordem"+(rmT(d.rmSist)?": "+rmT(d.rmSist):""))})},
+ {k:"cir",n:"Central de Intimação Remota",p:"intimação por telefone, WhatsApp ou e-mail",sin:"cir intimar parte perito telefone whatsapp e-mail",def:CIR_DEF,
+  cu:{ped:"Quem pediu a diligência",assunto:"a intimação eletrônica",re:/whatsapp|meio eletr[ôo]nico|telefone|intima[çc][ãa]o remota/i,sub:"Custas da intimação por meio eletrônico",arq:"Ato ordinatorio - Custas da intimacao eletronica",de:"da comunicação por meio eletrônico determinada",desc:"da intimação por meio eletrônico",
+   campos:[{k:"cuQtd",r:"Pessoas a intimar",t:"num",ph:"1",def:"1",meia:1,d:"a tabela cobra por pessoa"}],serv:d=>expServLinha({...EXP_SERV.find(x=>x.k==="xi"),q:parseInt(d.cuQtd,10)||1}),
+   fim:"os autos serão remetidos à Central de Intimação Remota"}},
+ {k:"cuc",n:"CUC, Contadoria",p:"cálculo do débito, de custas ou de tributos",sin:"central única de contadores contador contadoria cálculo liquidação atualização planilha custas tributos imposto de renda",
+  como:(d,P)=>cuI(d)>1?`junte este ato, gere pela canetinha a pendência "${cuPend(d,P)}" e altere o classificador para "Ag. Cálculo Contadoria" ou similar.`:"sem custas recolhidas, nem dispensa delas, a Central devolve o processo.",
+  nao:"custas finais no arquivamento. Para isso, use o ato de arquivamento definitivo, com a opção da Contadoria.",def:CUC_DEF,
+  cu:{ped:"Quem pediu o cálculo",assunto:"o cálculo",re:/contador/i,sub:"Custas do cálculo da Contadoria",arq:"Ato ordinatorio - Custas do calculo da Contadoria",de:"do cálculo determinado",desc:"do cálculo da Contadoria",
+   campos:[CU_FCALC],serv:d=>{const x=EXP_SERV.find(y=>y.k===cuCalc(d).s);return x?expServLinha(x):"Cálculo de tributos, pela Contadoria."},
+   fim:"os autos serão remetidos à Central Única de Contadores (CUC), que só faz o cálculo com as custas recolhidas"}},
  {k:"ceago",n:"CEAGO",p:"alvará de levantamento",sin:"central de alvarás alvará levantamento valores depósito conta judicial",
   como:"gere a pendência de alvará destinada à Central na movimentação deste ato.",
   nao:"alvará urgente, falência, recuperação judicial, ação com muitos beneficiários (salvo acordo com alvará único) ou cálculo complexo: esses a própria serventia expede. Faltando procuração ou dados bancários, a Central devolve.",
@@ -926,10 +991,13 @@ const RM_ITENS=[
  {k:"cpa",n:"CPA",p:"carta precatória para outro Estado",sin:"central de precatórias ativas carta precatória deprecado protocolo outro tribunal",
   como:"gere a pendência \"Ofício\" e expeça para o tipo \"Vara\", serventia \"CPE - Central de Precatórias Ativas - CPA\".",
   nao:"acompanhar a carta depois do protocolo: informado o número da autuação, o acompanhamento é da serventia.",naoRot:"A Central não faz:",
+  cu:{ped:"Quem pediu a carta",assunto:"a carta precatória",re:/precat[óo]ria/i,sub:"Custas da carta precatória",arq:"Ato ordinatorio - Custas da carta precatoria",de:"da carta precatória determinada",desc:"da carta precatória",base:"266",
+   campos:[{k:"rmJuizo",r:"Juízo de destino",t:"in",ph:"ex.: Comarca de Uberlândia/MG",req:1,meia:1}],serv:d=>expPonto("Distribuição e cumprimento da carta precatória no juízo de destino: "+rmT(d.rmJuizo)),
+   guia:"As custas são devidas ao tribunal de destino, e a guia é emitida no site dele, conforme a tabela daquele tribunal.",fim:"a carta precatória será encaminhada para protocolo no tribunal de destino"},
   def:rmDef({id:"rem-cpa",arq:"Ato ordinatorio - Remessa a CPA",nome:"Ato ordinatório · remessa à CPA",sub:"Remessa à Central Estadual de Precatórias Ativas (CPA)",
    campos:[RM_MOV,{k:"rmCarta",r:"Mov. da carta precatória",t:"in",ph:"ex.: 41",req:1,meia:1},{k:"rmJuizo",r:"Juízo de destino",t:"in",ph:"ex.: Comarca de Uberlândia/MG",req:1,meia:1},{k:"rmFin",r:"Finalidade da carta",t:"in",ph:"ex.: citação da parte ré",req:1,meia:1}],
    corpo:d=>[rmBase(d,"dos arts. 39 e 40")+"encaminho à Central Estadual de Precatórias Ativas (CPA) a carta precatória indicada abaixo, para protocolo no tribunal de destino.",
-    {t:"quadro",linhas:[["Carta precatória","mov. "+expMov(d.rmCarta),1],["Juízo de destino",rmT(d.rmJuizo)],["Finalidade",expPonto(rmT(d.rmFin).replace(/^./,x=>x.toUpperCase()))]]},
+    {t:"quadro",linhas:[["Carta precatória","mov. "+expMov(d.rmCarta),1],["Juízo de destino",rmT(d.rmJuizo)],["Finalidade",expPonto(rmT(d.rmFin).replace(/^./,x=>x.toUpperCase()))],["Custas",cuLinha(d)]]},
     rmPend("Ofício").replace(/\. $/,"")+", expedida à serventia \"CPE - Central de Precatórias Ativas - CPA\". Informado o número da autuação, esta serventia acompanhará o cumprimento da carta."],
    desc:d=>rmCorta("Carta precatória à CPA para protocolo"+(rmT(d.rmJuizo)?": "+rmT(d.rmJuizo):""))})},
  {k:"ccarpv",n:"CCARPV",p:"Requisição de Pequeno Valor (RPV)",sin:"rpv requisição de pequeno valor fazenda pública requisitório município estado inss",
@@ -951,13 +1019,6 @@ const RM_ITENS=[
    corpo:d=>[rmBase(d,"dos arts. 41 a 43","determinação")+`remeto os autos à Central Estadual do Sistema Nacional de Adoção (CESNA) para ${/^Atual/.test(d.rmSna||"")?"a atualização do cadastro":"o cadastro"} no Sistema Nacional de Adoção e Acolhimento (SNA), conforme a Certidão Padrão SNA de mov. ${expMov(d.rmCert)}.`,
     rmPend(d.rmPend)+"O prazo da Central é de 5 (cinco) dias úteis, contados da criação da pendência."],
    desc:d=>`Autos à CESNA para ${/^Atual/.test(d.rmSna||"")?"atualizar o cadastro":"cadastro"} no SNA`})},
- {k:"ceseeu",n:"CESEEU",p:"guia de execução penal e cadastro no SEEU",sin:"seeu bnmp execução penal guia de recolhimento pena criminal condenação",
-  como:"o envio é eletrônico, com a guia e os documentos obrigatórios. Depende de adesão da unidade e do acesso da Central ao BNMP, concedido pelo juízo.",
-  def:rmDef({id:"rem-ceseeu",arq:"Ato ordinatorio - Remessa a CESEEU",nome:"Ato ordinatório · remessa à CESEEU",sub:"Remessa à Central Estadual de Cumprimento de Atos do Sistema de Execução Penal Unificado (CESEEU)",
-   campos:[{...RM_MOV,r:"Mov. da sentença ou decisão"},{k:"rmTran",r:"Mov. do trânsito em julgado",t:"in",ph:"opcional",meia:1},{k:"rmPes",r:"Pessoa condenada",t:"in",lista:1,req:1},{k:"rmDocs",r:"Documentos que acompanham",t:"ta",lin:64,ph:"opcional. ex.: denúncia (mov. 1), sentença (mov. 80), acórdão (mov. 95)"}],
-   corpo:d=>[`Em cumprimento à determinação de mov. ${expMov(d.mov)||"[X]"}, e nos termos dos arts. 35 e 36 ${RM_DJ}, remeto os autos à Central Estadual de Cumprimento de Atos do Sistema de Execução Penal Unificado (CESEEU) para a expedição da guia de execução penal no Banco Nacional de Medidas Penais e Prisões (BNMP) e o cadastro no Sistema Eletrônico de Execução Unificado (SEEU).`,
-    {t:"quadro",linhas:[["Pessoa condenada",rmT(d.rmPes),1],["Trânsito em julgado",expMov(d.rmTran)?"mov. "+expMov(d.rmTran):""],["Documentos",rmT(d.rmDocs)?expPonto(rmT(d.rmDocs)):""]]}],
-   desc:()=>"Autos à CESEEU para expedir guia de execução penal e cadastrar no SEEU"})},
  {k:"cecagil",n:"CECAGIL",p:"audiência de custódia",sin:"custódia ágil prisão em flagrante preso",
   como:"a remessa do processo basta: esta Central não exige adesão da unidade.",
   def:rmDef({id:"rem-cecagil",arq:"Ato ordinatorio - Remessa a CECAGIL",nome:"Ato ordinatório · remessa à CECAGIL",sub:"Remessa à Central Estadual de Custódia Ágil (CECAGIL)",
@@ -967,22 +1028,28 @@ const RM_ITENS=[
    desc:()=>"Autos à CECAGIL para realização da audiência de custódia"})}];
 // mesma Observação opcional dos demais documentos
 RM_ITENS.forEach(({def})=>{if(def.campos.some(f=>f.k==="obs"))return;def.campos=def.campos.concat({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o documento precisa dizer. Linha em branco começa outro parágrafo."});def.obsFim=1});
-let RM_D={};
+let RM_D={},RM_P={};
 const rmItem=d=>RM_ITENS.find(x=>x.k===(d||{}).mItem)||null;
 function rmListaHtml(d,q){const e=ofiHesc,n=expNorm(q||""),V=RM_ITENS.filter(x=>!n||expNorm(x.n+" "+x.p+" "+x.sin).includes(n));
   return V.length?V.map(x=>`<div class="ex-sv"><label><input type="radio" name="ex_mitem" data-mitem="${x.k}"${d.mItem===x.k?" checked":""}><span>${e(x.n)} <span class="ex-src">${e(x.p)}</span></span></label></div>`).join(""):`<p class="small">Nenhuma central com esse nome ou assunto.</p>`}
+// centrais com custas: as perguntas entram logo depois do mov.; sem recolhimento, o formulário fica só com o que a intimação usa
+function rmCampos(it,d){const C=it.def.campos;if(!it.cu)return C;const m=C.filter(f=>f.k==="mov"),Q=cuCampos(it.cu,d);
+  return cuIntima(d)?[...m.map(f=>({...f,d:""})),...it.cu.campos,...Q,...C.filter(f=>f.k==="obs")]:[...m,...Q,...C.filter(f=>f.k!=="mov")]}
+const rmIntima=(it,d)=>!!(it&&it.cu&&cuIntima(d)),rmAto=(it,d)=>rmIntima(it,d)?cuIntimaDef(it.cu):it.def;
 const REMESSA={id:"remessa",grupo:"Remessa a Centrais e CEJUSC",nome:"Remessa a Centrais/CEJUSC · escolher na lista",titulo:"Ato ordinatório",quem:"servidor",
-  get campos(){const it=rmItem(RM_D);return[{k:"_mand",t:"mand",r:"Destino"},...(it?it.def.campos:[])]},
-  pre(d){RM_D=d},blocos(){return[]},
-  resolve(d){const it=rmItem(d);if(!it)throw new Error("escolha a central na lista");return it.def},
-  arqf(d){const it=rmItem(d);return it?it.def.arq:"Remessa"},
-  desc(d){const it=rmItem(d);return it?it.def.desc(d):""},
-  faltam(d,c){const it=rmItem(d);return it?(it.def.faltam?it.def.faltam(d,c):[]):["a central (escolha na lista)"]},
+  get campos(){const it=rmItem(RM_D);return[{k:"_mand",t:"mand",r:"Destino"},...(it?rmCampos(it,RM_D):[])]},
+  pre(d,P){RM_D=d;RM_P=P||{};if(d._cuDe!==d.mItem){if(d._cuDe)["cuPed","cuCus","cuMov","prazo"].forEach(k=>{delete d[k]});d._cuDe=d.mItem}
+    const it=rmItem(d);if(it&&it.cu&&!cuI(d)){const i=cuJuizado(P)?5:cuInfancia(P)?6:0;if(i)d.cuCus=CU_CUS[i]}},
+  redesenha(k){const it=rmItem(RM_D);return!!(it&&it.cu)&&/^cu(Ped|Cus|Calc|Pend)$/.test(k)},blocos(){return[]},
+  resolve(d){const it=rmItem(d);if(!it)throw new Error("escolha a central na lista");return rmAto(it,d)},
+  arqf(d){const it=rmItem(d);return it?rmAto(it,d).arq:"Remessa"},
+  desc(d){const it=rmItem(d);return it?rmAto(it,d).desc(d,RM_P):""},
+  faltam(d,c){const it=rmItem(d);return it?[...(it.cu?cuFaltam(d,RM_P):[]),...(!rmIntima(it,d)&&it.def.faltam?it.def.faltam(d,c):[])]:["a central (escolha na lista)"]},
   lista(d,P,q){return rmListaHtml(d,q)},
-  picker(d){const e=ofiHesc,it=rmItem(d),q=d._mBusca||"";
+  picker(d,P){const e=ofiHesc,it=rmItem(d),q=d._mBusca||"",como=it&&(rmIntima(it,d)?CU_COMO:typeof it.como==="function"?it.como(d,P||RM_P):it.como);
     if(it&&!d._mLista)return `<label class="fl">Destino</label><div class="ex-serv"><div class="ex-sv"><label><input type="radio" checked disabled><span><strong>${e(it.n)}</strong> <span class="ex-src">${e(it.p)}</span></span></label><button type="button" class="btn ghost" data-mtroca="1" style="margin-left:auto">Trocar</button></div></div>`+
-      (it.como?`<p class="small"><b>No Projudi:</b> ${e(it.como)}</p>`:"")+(it.nao?`<p class="small"><b>${it.naoRot||"Não use para:"}</b> ${e(it.nao)}</p>`:"");
-    return `<label class="fl" for="ex_mbusca">Destino<span class="ex-req">obrigatório</span></label><input class="in ex-aobusca" id="ex_mbusca" placeholder="Buscar: alvará, liminar, precatória, Sisbajud, RPV..." autocomplete="off" value="${e(q).replace(/"/g,"&quot;")}"><div class="ex-serv" id="ex_mlista">${rmListaHtml(d,q)}</div>`}};
+      (como?`<p class="small"><b>No Projudi:</b> ${e(como)}</p>`:"")+(it.nao?`<p class="small"><b>${it.naoRot||"Não use para:"}</b> ${e(it.nao)}</p>`:"")+(it.cu?cuDica(it.cu,d,P||RM_P):"");
+    return `<label class="fl" for="ex_mbusca">Destino<span class="ex-req">obrigatório</span></label><input class="in ex-aobusca" id="ex_mbusca" placeholder="Buscar: alvará, cálculo, liminar, precatória, RPV..." autocomplete="off" value="${e(q).replace(/"/g,"&quot;")}"><div class="ex-serv" id="ex_mlista">${rmListaHtml(d,q)}</div>`}};
 EXP_DOCS.push(REMESSA);
 // atalhos na lista de atos: documentos com formulário próprio, para quem procura por lá
 // "geral" aparece sem busca; com busca, entram as centrais que casam com o que foi digitado
