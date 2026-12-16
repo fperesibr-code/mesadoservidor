@@ -702,7 +702,7 @@ function cirPerNovo(c){const g=String((c&&c.contato)||"").match(/Gabinete Virtua
    geral:["Os demais prazos e condições, inclusive os de agendamento da perícia e de entrega do laudo, constam da decisão.",
      ...(g?["Dúvidas sobre a perícia podem ser esclarecidas com o Gabinete Virtual, pelo telefone "+g[1]+"."]:[])]}}
 const cirPerOn=d=>cirPerito(d)&&!!(d.cirPer&&d.cirPer.on);
-const CIR_FINPER="Intimar o perito da nomeação e para dizer se aceita o encargo, conforme as orientações desta certidão";
+const CIR_FINPER="Intimar o perito da nomeação e para dizer se aceita o encargo";
 function cirFaltam(d,c){const f=[],L=cirLista(d),n=L.length;
   L.forEach((x,i)=>{const q=n>1?" do destinatário "+(i+1):" do destinatário",tem=k=>(x[k]||[]).some(v=>cirT(v));
     if(!x.pos)f.push("quem é o destinatário"+(n>1?" "+(i+1):""));else if(x.pos==="Outro"&&!cirT(x.qual))f.push("qual é a posição"+q);
@@ -718,6 +718,10 @@ function cirFaltam(d,c){const f=[],L=cirLista(d),n=L.length;
 const cirPerito=d=>cirLista(d).some(x=>x.pos==="Perito");
 const cirResp=d=>/^Incluir/.test(d.cirResp||"")||(!/^Não/.test(d.cirResp||"")&&cirPerito(d));
 const cirRespMail=(d,c)=>cirT(d.cirMail)||(/@/.test((c&&c.email)||"")?cirT(c.email):"");
+// contatos para a resposta, com link e QR code do WhatsApp: na folha do perito ou, sem ela, na própria certidão
+function cirBlocoCanais(d,c,P){const K=cirCanais(d,c);if(!cirResp(d)||!(K.mail||K.zap))return[];const u=K.zap?cirZapLink(K.zap,P.autos):"";
+  return[{t:"canais",rotulo:cirPerito(d)?"Para onde o perito envia a resposta":"Para onde enviar a resposta",linhas:[...(K.mail?[["E-mail",K.mail,"mailto:"+K.mail]]:[]),...(K.zap?[["WhatsApp",cirZapMostra(K.zap),u,u.replace(/^https:\/\//,"").replace(/\?.*$/,"")]]:[])],
+    qr:u,leg:"Para abrir a conversa, aponte a câmera do celular para o QR code ou clique nele."}]}
 EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:"Atos ordinatórios",nome:"Certidão · remessa à Central de Intimação Remota",
  titulo:"Certidão",sub:"Remessa à Central de Intimação Remota",quem:"servidor",d100:1,
  campos:[
@@ -737,22 +741,24 @@ EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:
   L.forEach((x,i)=>{const F=(x.fones||[]).map(cirFone).filter(Boolean),M=(x.mails||[]).map(cirT).filter(Boolean),num=(A,r,s)=>A.map((v,j)=>[r+(A.length>1?" "+(j+1):"")+(s||""),v]);
    B.push({t:"contatos",rotulo:"Destinatário"+(n>1?" "+(i+1):"")+(x.pos?" · "+cirPos(x):""),nome:cirT(x.nome),linhas:[...num(F,"Telefone"," (WhatsApp)"),...num(M,"E-mail")],fin:cada?frase(cirT(x.fin)||d.finalidade):""})});
   const T=[["Finalidade",cada?[]:expParas(d.finalidade).map(frase)],["Observação",expParas(d.obs).map(frase)]].filter(r=>r[1].length);if(T.length)B.push({t:"quadro",linhas:T});
-  const per=cirPerOn(d)?d.cirPer:null,K=cirCanais(d,c),lim=a=>(a||[]).map(cirT).filter(Boolean),mv=expMov(d.mov);
-  if(per){
-    if(per.copia)B.push({t:"par",negrito:true,texto:`Solicito à Central de Intimação Remota que envie ao perito, junto com a intimação, cópia desta certidão, da decisão${mv?" de mov. "+mv:""} e dos quesitos das partes, se houver.`});
-    B.push({t:"junto",mm:40},{t:"secao",texto:"Orientações ao perito"});
-    B.push({t:"par",texto:`O destinatário foi nomeado como perito nos autos em referência, conforme a decisão${mv?" de mov. "+mv:" de nomeação"}.`});
-    const pz=parseInt(per.prazo,10);
-    if(pz>0)B.push({t:"prazo",rotulo:"PRAZO PARA DIZER SE ACEITA O ENCARGO",texto:`${pz} (${ofiExtenso(pz)}) ${pz===1?per.un.replace("dias úteis","dia útil").replace("dias corridos","dia corrido"):per.un}`,obs:"contados do recebimento desta intimação"});
-    else B.push({t:"par",texto:"O prazo para dizer se aceita o encargo é o fixado na decisão."});
-    const A=lim(per.aceite);if(A.length){B.push({t:"lista",texto:"Ao aceitar, o perito deve informar:",itens:A.map((x,n)=>x.replace(/[.;]$/,"")+(n<A.length-1?";":"."))})}
-    lim(per.geral).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
-  if(cirResp(d)&&(K.mail||K.zap)){
-    if(per)B.push({t:"junto",mm:52},{t:"par",texto:K.mail&&K.zap?"O aceite e as respostas às intimações podem ser enviados por e-mail ou por WhatsApp. O laudo deve ser enviado por e-mail. Em todas as mensagens, indique o número do processo e a serventia.":"O aceite, as respostas às intimações e o laudo devem ser enviados pelo canal abaixo, com a indicação do número do processo e da serventia."});
-    const u=K.zap?cirZapLink(K.zap,P.autos):"";
-    B.push({t:"canais",rotulo:per||cirPerito(d)?"Para onde o perito envia a resposta":"Para onde enviar a resposta",linhas:[...(K.mail?[["E-mail",K.mail,"mailto:"+K.mail]]:[]),...(K.zap?[["WhatsApp",cirZapMostra(K.zap),u,u.replace(/^https:\/\//,"").replace(/\?.*$/,"")]]:[])],
-      qr:u,leg:"Para abrir a conversa, aponte a câmera do celular para o QR code ou clique nele."})}
+  const per=cirPerOn(d)?d.cirPer:null,mv=expMov(d.mov);
+  // por último na página da Central, para não passar despercebido
+  if(per&&per.copia)B.push({t:"envio",rotulo:"Central de Intimação Remota: enviar ao perito",texto:"Junto com a intimação, solicito o envio ao perito de:",
+    itens:["cópia desta certidão, com a folha \"Orientações ao perito\" (folha seguinte);","cópia da decisão"+(mv?" de mov. "+mv:" de nomeação")+";","cópia dos quesitos das partes, se houver."]});
+  if(!per)cirBlocoCanais(d,c,P).forEach(x=>B.push(x));
   B.push({t:"junto",mm:21,mk:14}); // data e assinatura não ficam sozinhas na página seguinte
+  return B},
+ depois(d,c,P){const per=cirPerOn(d)?d.cirPer:null;if(!per)return[];const lim=a=>(a||[]).map(cirT).filter(Boolean),mv=expMov(d.mov),B=[],
+   N=cirLista(d).filter(x=>x.pos==="Perito").map(x=>cirT(x.nome)).filter(Boolean),K=cirCanais(d,c);
+  B.push({t:"espaco",mm:5},{t:"titulo2",texto:"ORIENTAÇÕES AO PERITO",sub:per.copia?"Folha a ser enviada ao perito pela Central de Intimação Remota":""});
+  B.push({t:"quadro",linhas:[["Perito",N,1],["Autos n.",P.autos,1],["Serventia",P.serventia],["Nomeação","decisão"+(mv?" de mov. "+mv:" anexa")]]},{t:"espaco",mm:0});
+  const pz=parseInt(per.prazo,10);
+  if(pz>0)B.push({t:"prazo",rotulo:"PRAZO PARA DIZER SE ACEITA O ENCARGO",texto:`${pz} (${ofiExtenso(pz)}) ${pz===1?per.un.replace("dias úteis","dia útil").replace("dias corridos","dia corrido"):per.un}`,obs:"contados do recebimento desta intimação"});
+  else B.push({t:"par",texto:"O prazo para dizer se aceita o encargo é o fixado na decisão."});
+  const A=lim(per.aceite);if(A.length)B.push({t:"lista",texto:"Ao aceitar, o perito deve informar:",itens:A.map((x,n)=>x.replace(/[.;]$/,"")+(n<A.length-1?";":"."))});
+  lim(per.geral).forEach(x=>B.push({t:"par",texto:expPonto(x)}));
+  if(cirResp(d)&&(K.mail||K.zap)){B.push({t:"par",texto:K.mail&&K.zap?"O aceite e as respostas às intimações podem ser enviados por e-mail ou por WhatsApp. O laudo deve ser enviado por e-mail. Em todas as mensagens, indique o número do processo e a serventia.":"O aceite, as respostas às intimações e o laudo devem ser enviados pelo canal abaixo, com a indicação do número do processo e da serventia."});
+   cirBlocoCanais(d,c,P).forEach(x=>B.push(x))}
   return B},
  desc(d){const L=cirLista(d),q=cirT(L[0].nome);return expDesc80("Autos à Central de Intimação Remota para intimar"+(q?" "+q:""),q?L.length:1)}});
 {const i=EXP_DOCS.findIndex(x=>x.id==="cert-cir"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");EXP_DOCS.splice(j+1,0,EXP_DOCS.splice(i,1)[0])}
@@ -778,8 +784,10 @@ function expSpec(def,c,P,d,data){
     expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
   B.push({t:"par",texto:expData(c,data||new Date())});
   (def.assin?def.assin(d,c,P):[expAssin(def.quem,c,P)]).forEach(x=>B.push(x));
+  // folha que vem depois da assinatura, em página própria (orientações ao perito)
+  const dep=def.depois?def.depois(d,c,P):[];if(dep.length)B.push({t:"quebra",ed:1},...dep);
   const tit=def.numera&&d.numero?def.titulo+" n. "+d.numero:def.titulo;
-  return {cab,titulo:tit,sub:(def.subf&&def.subf(d))||(def.livre&&String(d.sub||"").trim())||def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
+  return {cab,...(dep.length?{alvo:2}:{}),titulo:tit,sub:(def.subf&&def.subf(d))||(def.livre&&String(d.sub||"").trim())||def.sub||"",semData:true,d100:!!def.d100,numeroRef:def.titulo,autos:P.autos,
     meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe,mov:d.mov||P.mov},
     cidade:c.cidade,data:autoDataCurta(data||new Date()),blocos:B}}
 function expNomeArquivo(def,P,d){
