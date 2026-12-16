@@ -667,6 +667,12 @@ const AO=[
   t:(d,P)=>`Nos termos do art. 130, XXVI, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a proposta de acordo ou de pagamento apresentada${d.mov?" (mov. "+expMov(d.mov)+")":""}.`,
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
   c:[{k:"mov",r:"Mov. da proposta",t:"in",ph:"opcional",meia:1}],ds:"sobre proposta de acordo ou pagamento"},
+ // sem inciso próprio conferido no art. 130 do CNPFJ: a base é só o CPC. Sem "sob pena de", a pedido do Franco (16/12/2026)
+ {k:"retorno-segundo-grau",n:"Retorno dos autos do segundo grau",i:1,p:"partes",pz:5,
+  t:(d,P)=>`Nos termos do art. 203, § 4º, do Código de Processo Civil (CPC), considerando o retorno dos autos do segundo grau${d.mov?" (mov. "+expMov(d.mov)+")":""}, ${aoIntim(P)} para, em ${aoPz(d,5)}, requerer o que for de direito.`,
+  s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",
+  c:[{k:"mov",r:"Mov. do retorno",t:"in",ph:"opcional",meia:1}],ds:"a requerer após o retorno do segundo grau",
+  sin:"2º grau, tribunal, TJGO, instância superior, turma recursal, acórdão, apelação, recurso, baixa dos autos, trânsito em julgado, requerer o que de direito"},
  {k:"honorarios-periciais",n:"Proposta de honorários periciais",i:1,p:"partes",pz:5,
   t:(d,P)=>`Nos termos do art. 465, § 3º, do Código de Processo Civil (CPC) e do art. 130, X, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a proposta de honorários periciais${d.mov?" (mov. "+expMov(d.mov)+")":""}. Havendo concordância, a parte responsável pela prova deve depositar o valor proposto.`,
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão para o arbitramento dos honorários (art. 465, § 3º, do CPC).",
