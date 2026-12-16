@@ -83,13 +83,16 @@ $("ex_root").addEventListener("click",e=>{const a=e.target.closest("[data-poload
 function marcaMov(){$("ex_p_mov").classList.toggle("ex-need",!String(P.mov||"").trim())}
 document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("input",()=>{
   const k=el.dataset.p;P[k]=k==="ativo"||k==="passivo"?el.value.split("\n"):el.value;if(k==="mov")marcaMov();
-  CARDS.forEach(c=>{if(k==="autos"&&!c._nomeEditado)c.arquivo=ofiNomeArquivo(c.dest,P.autos);if(k==="mov"&&!c._anexoEditado)c.anexo="";atualiza(c)});
+  CARDS.forEach(c=>{if(k==="autos"&&!c._nomeEditado)c.arquivo=cardArq(c);if(k==="mov"&&!c._anexoEditado)c.anexo="";atualiza(c)});
   if(k==="autos"&&A&&!A._nomeEditado){A.arquivo=autoNomeArquivo(P.autos);$("ex_a_arquivo").value=A.arquivo}}));
 
 /* ----- cartões ----- */
 function novoCard(o){o=o||{};const c={id:++seq,dest:o.dest||"",envio:"E-mail",destEnd:"",numero:"",assunto:"",prov:o.pedido||"",
-  prazo:o.prazo||10,unidade:o.unidade||"dias",prazoLido:!!o.prazo,anexo:"",info:""};
-  c.arquivo=ofiNomeArquivo(c.dest,P&&P.autos);return c}
+  prazo:o.prazo||10,unidade:o.unidade||"dias",prazoLido:!!o.prazo,semPrazo:false,mais:[],anexo:"",info:""};
+  c.arquivo=cardArq(c);return c}
+const cardDests=c=>[c.dest,...c.mais.map(x=>x.dest)].map(x=>String(x||"").trim()).filter(Boolean);
+const cardArq=c=>ofiNomeArquivo(cardDests(c),P&&P.autos);
+const ENVIOS=["E-mail","Malote Digital","Correios (AR)","Oficial de justiça","Entrega pela parte"];
 function cardHtml(c,i){
   const sel=(v,a)=>a.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("");
   const cab=`<header><span class="ex-n">${i+1}</span><b id="ex_t${c.id}">${esc(c.dest||"Novo ofício")}</b><span class="ex-st" id="ex_s${c.id}"></span><button type="button" class="ex-x" data-acao="rm" data-id="${c.id}" aria-label="Remover este ofício">Remover</button></header>`;
@@ -97,13 +100,18 @@ function cardHtml(c,i){
   <label class="fl" for="ex_dest${c.id}">Destinatário</label><input class="in" id="ex_dest${c.id}" data-id="${c.id}" data-f="dest" value="${esc(c.dest)}" placeholder="ex.: Secretaria de Estado de Meio Ambiente e Desenvolvimento Sustentável (SEMAD)">
   <div class="ex-pr">
     <div><label class="fl" for="ex_num${c.id}">Nº do ofício<span class="ex-req">obrigatório</span></label><input class="in" id="ex_num${c.id}" data-id="${c.id}" data-f="numero" value="${esc(c.numero)}" placeholder="ex.: 124/${new Date().getFullYear()}"></div>
-    <div><label class="fl" for="ex_env${c.id}">Forma de envio</label><select class="in" id="ex_env${c.id}" data-id="${c.id}" data-f="envio">${sel(c.envio,["E-mail","Malote Digital","Correios (AR)","Oficial de justiça","Entrega pela parte"])}</select></div>
+    <div><label class="fl" for="ex_env${c.id}">Forma de envio</label><select class="in" id="ex_env${c.id}" data-id="${c.id}" data-f="envio">${sel(c.envio,ENVIOS)}</select></div>
   </div>
   <label class="fl" for="ex_de${c.id}">E-mail ou endereço do destinatário <span class="ex-src">opcional; sai abaixo do nome</span></label><input class="in" id="ex_de${c.id}" data-id="${c.id}" data-f="destEnd" value="${esc(c.destEnd)}">
+  ${c.mais.map((x,j)=>`<div class="ex-dm"><div class="ex-dmh"><b>Destinatário ${j+2}</b><button type="button" class="ex-x" data-acao="rmdest" data-id="${c.id}" data-mi="${j}" aria-label="Remover o destinatário ${j+2}">Remover</button></div>
+    <input class="in" id="ex_dest${c.id}_${j}" data-id="${c.id}" data-mi="${j}" data-f="dest" value="${esc(x.dest)}" placeholder="Nome do destinatário" aria-label="Destinatário ${j+2}">
+    <div class="ex-dml"><select class="in" data-id="${c.id}" data-mi="${j}" data-f="envio" aria-label="Forma de envio ao destinatário ${j+2}">${sel(x.envio,ENVIOS)}</select><input class="in" data-id="${c.id}" data-mi="${j}" data-f="destEnd" value="${esc(x.destEnd)}" placeholder="E-mail ou endereço (opcional)" aria-label="E-mail ou endereço do destinatário ${j+2}"></div></div>`).join("")}
+  <button type="button" class="btn ghost ex-padd" data-acao="maisdest" data-id="${c.id}">+ Adicionar destinatário</button>
   <label class="fl" for="ex_as${c.id}">Assunto</label><input class="in" id="ex_as${c.id}" data-id="${c.id}" data-f="assunto" value="${esc(c.assunto)}" placeholder="em branco: Cumprimento de decisão judicial">
   <label class="fl" for="ex_pv${c.id}">Providência solicitada${c.prov?'<span class="ex-src">texto da decisão, pode editar</span>':""}</label><textarea class="ta" style="min-height:120px;margin-top:0" id="ex_pv${c.id}" data-id="${c.id}" data-f="prov" placeholder="O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa">${esc(c.prov)}</textarea>
   <label class="fl" for="ex_in${c.id}">Informações adicionais <span class="ex-src">opcional: código de acesso aos autos, link da audiência, ordem especial</span></label><textarea class="ta" style="min-height:72px;margin-top:0" id="ex_in${c.id}" data-id="${c.id}" data-f="info" placeholder="ex.: Os autos podem ser consultados no Projudi com o código de acesso ...">${esc(c.info)}</textarea>
   <label class="fl" for="ex_pz${c.id}">Prazo para resposta</label><div class="ex-pz"><input class="in" id="ex_pz${c.id}" data-id="${c.id}" data-f="prazo" value="${esc(c.prazo)}" inputmode="numeric" aria-label="Prazo"><select class="in" id="ex_un${c.id}" data-id="${c.id}" data-f="unidade" aria-label="Unidade do prazo">${sel(c.unidade,["dias","horas"])}</select><span id="ex_pzx${c.id}"></span></div>
+  <label class="ex-ck"><input type="checkbox" data-id="${c.id}" data-f="semPrazo"${c.semPrazo?" checked":""}><span>Sem prazo para resposta</span></label>
   <label class="fl" for="ex_ax${c.id}">Anexo</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
   <div class="ex-fn"><div><label class="fl" for="ex_fn${c.id}">Nome do arquivo</label><input class="in" id="ex_fn${c.id}" data-id="${c.id}" data-f="arquivo" value="${esc(c.arquivo)}"></div>
     ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn ghost" data-acao="html" data-id="${c.id}">Copiar para o Projudi</button><button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
@@ -114,13 +122,15 @@ function faltam(c){const f=[];
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
   if(!clsOk())f.push("a classe como está na TPU (escolha na lista)");
   if(!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
-  if(!c.prov.trim())f.push("providência");if(!(+c.prazo>0))f.push("prazo");return f}
+  if(!c.prov.trim())f.push("providência");c.mais.forEach((x,j)=>{if(!x.dest.trim()&&x.destEnd.trim())f.push("nome do destinatário "+(j+2))});
+  if(!c.semPrazo&&!(+c.prazo>0))f.push("prazo (ou marque Sem prazo para resposta)");return f}
 function atualiza(c){
   const st=$("ex_s"+c.id);if(!st)return;
   const f=faltam(c);const mm=$("ex_m"+c.id);if(mm&&!f.length&&/^Antes/.test(mm.textContent))mm.hidden=true;st.textContent=f.length?"Falta preencher "+f.length:"Pronto para conferir";st.dataset.ok=f.length?"0":"1";
-  const n=+c.prazo,x=$("ex_pzx"+c.id);if(x)x.innerHTML=n>0?`sai no PDF como "${n} (${ofiExtenso(n)}) ${c.unidade==="horas"?(n===1?"hora":"horas"):(n===1?"dia":"dias")}"${c.prazoLido?" · <b>encontrado na decisão</b>":" · padrão, ajuste se a decisão fixar outro"}`:"";
+  ["ex_pz","ex_un"].forEach(k=>{const e=$(k+c.id);if(e)e.disabled=!!c.semPrazo});
+  const n=+c.prazo,x=$("ex_pzx"+c.id);if(x)x.innerHTML=c.semPrazo?"o ofício sai sem a faixa de prazo; o canal para resposta vai no texto":n>0?`sai no PDF como "${n} (${ofiExtenso(n)}) ${c.unidade==="horas"?(n===1?"hora":"horas"):(n===1?"dia":"dias")}"${c.prazoLido?" · <b>encontrado na decisão</b>":" · padrão, ajuste se a decisão fixar outro"}`:"";
   const ax=$("ex_ax"+c.id);if(ax&&!c._anexoEditado){ax.placeholder=P.mov?`cópia da decisão de mov. ${P.mov}`:"cópia da decisão de mov. ...";}
-  $("ex_t"+c.id).textContent=c.dest||"Novo ofício";
+  const ds=cardDests(c);$("ex_t"+c.id).textContent=ds.length?ds[0]+(ds.length>1?" e mais "+(ds.length-1):""):"Novo ofício";
   const num=$("ex_num"+c.id);if(num)num.classList.toggle("ex-need",!c.numero.trim());
   const fn=$("ex_fn"+c.id);if(fn&&fn.value!==c.arquivo)fn.value=c.arquivo}
 function desenha(){
@@ -129,14 +139,17 @@ function desenha(){
   $("ex_cnt").textContent=o?(o===1?"1 ofício encontrado na decisão":o+" ofícios encontrados na decisão"):(n===1?"Ofício":"Ofícios")}
 const card=id=>CARDS.find(c=>c.id===+id);
 $("ex_cards").addEventListener("input",e=>{const el=e.target;if(!el.dataset.f)return;const c=card(el.dataset.id);if(!c)return;
-  const k=el.dataset.f;c[k]=el.value;
-  if(k==="dest"&&!c._nomeEditado)c.arquivo=ofiNomeArquivo(c.dest,P.autos);
+  const k=el.dataset.f;if(el.dataset.mi!=null)c.mais[+el.dataset.mi][k]=el.value;else c[k]=el.type==="checkbox"?el.checked:el.value;
+  if(k==="dest"&&!c._nomeEditado)c.arquivo=cardArq(c);
   if(k==="arquivo")c._nomeEditado=true;if(k==="anexo")c._anexoEditado=!!el.value.trim();if(k==="prazo"||k==="unidade")c.prazoLido=false;
   atualiza(c)});
-$("ex_cards").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.f){const c=card(el.dataset.id);c[el.dataset.f]=el.value;atualiza(c)}});
+$("ex_cards").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.f){const c=card(el.dataset.id);(el.dataset.mi!=null?c.mais[+el.dataset.mi]:c)[el.dataset.f]=el.value;atualiza(c)}});
 $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]");if(!b)return;const c=card(b.dataset.id);if(!c)return;
   const a=b.dataset.acao;
   if(a==="rm"){CARDS=CARDS.filter(x=>x!==c);desenha();return}
+  if(a==="maisdest"||a==="rmdest"){if(a==="maisdest")c.mais.push({dest:"",envio:"E-mail",destEnd:""});else c.mais.splice(+b.dataset.mi,1);
+    if(!c._nomeEditado)c.arquivo=cardArq(c);$("ex_card"+c.id).outerHTML=cardHtml(c,CARDS.indexOf(c));atualiza(c);
+    const q=$("ex_dest"+c.id+(a==="maisdest"?"_"+(c.mais.length-1):""));if(q)q.focus({preventScroll:a==="rmdest"});return}
   const f=faltam(c),m=$("ex_m"+c.id);
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;return}
   m.hidden=true;
@@ -194,6 +207,12 @@ function catCampoHtml(f){
   const id="ex_k_"+f.k,v=esc(CATD[f.k]||""),req=f.req?'<span class="ex-req">obrigatório</span>':"",
     dica=f.d?` <span class="ex-src">${esc(f.d)}</span>`:"",rot=`<label class="fl" for="${id}">${esc(f.r)}${req}${dica}</label>`;
   if(f.t==="mand")return CAT.picker?CAT.picker(CATD,P||{}):"";
+  if(f.t==="chk")return `<label class="ex-ck"><input type="checkbox" id="${id}" data-k="${f.k}"${CATD[f.k]?" checked":""}><span>${esc(f.r)}</span></label>`;
+  if(f.t==="dmais")return (CATD.destMais||[]).map((x,j)=>{const c=(k,ph,rot,lista)=>`<input class="in" data-dm="${j}" data-dk="${k}" value="${esc(x[k]||"")}" placeholder="${ph}" aria-label="${rot} do destinatário ${j+2}"${lista?' list="ex_partes" autocomplete="off"':""}>`,av=sfEndAviso(x.end);
+    return `<div class="ex-dm"><div class="ex-dmh"><b>Destinatário ${j+2}</b><button type="button" class="ex-x" data-dmx="${j}" aria-label="Remover o destinatário ${j+2}">Remover</button></div>
+    <div class="ex-dml2">${c("nome","Nome","Nome",1)}${c("cpf","CPF ou CNPJ (opcional)","CPF ou CNPJ")}</div>
+    <textarea class="ta" style="min-height:48px;margin-top:8px" data-dm="${j}" data-dk="end" placeholder="Endereço: rua, número, complemento, bairro, cidade, UF e CEP" aria-label="Endereço do destinatário ${j+2}">${esc(x.end||"")}</textarea><p class="ex-endav" data-dmav="${j}"${av?"":" hidden"}>${esc(av)}</p>
+    ${c("tel","Contato: telefone, se houver","Contato")}</div>`}).join("")+`<button type="button" class="btn ghost ex-padd" data-dmadd="1">+ Adicionar destinatário</button>`;
   if(f.t==="atos")return rot+`<input class="in ex-aobusca" id="ex_aobusca" placeholder="Buscar o ato: réplica, laudo, endereço, penhora..." autocomplete="off" value="${esc(AOBUSCA)}"><div class="ex-serv" id="${id}">${aoLista()}</div>`;
   if(f.t==="serv"){const S=CATD.servicos||{};
     return rot+`<div class="ex-serv" id="${id}">`+EXP_SERV.map(s=>{const o=S[s.k]||{};
@@ -204,7 +223,9 @@ function catCampoHtml(f){
   if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`+av;
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=(f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"")+(f.lista?' list="ex_partes" autocomplete="off"':"");
-  return rot+`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}>`}
+  const cx=`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}${f.off&&f.off(CATD)?" disabled":""}>`;
+  if(!f.mais)return rot+cx;
+  return rot+cx+`<div class="ex-polo ex-mais">${(CATD[f.k+"Mais"]||[]).map((x,j)=>`<div class="ex-pl"><input class="in" data-mk="${f.k}" data-mi="${j}" value="${esc(x)}" aria-label="${esc(f.r)} ${j+2}" placeholder="${esc(f.r)} ${j+2}"><button type="button" class="ex-x" data-mkx="${f.k}" data-mi="${j}" aria-label="Remover ${esc(f.mais)} ${j+2}">Remover</button></div>`).join("")}</div><button type="button" class="btn ghost ex-padd" data-mkadd="${f.k}">+ Adicionar ${esc(f.mais)}</button>`}
 // lista dos atos ordinatórios: caixa de marcar; marcado, abre as opções do ato logo abaixo.
 // Mais usados: quem embute a ferramenta pode dar EXT.carregaFavs() -> Promise<[chaves]> e, para quem
 // pode marcar, EXT.podeFav=true e EXT.salvaFavs([chaves]) -> Promise. Sem favoritos, a lista vem inteira.
@@ -273,7 +294,8 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target;if(!el.dataset.sv)r
   catDescPinta();catMarca()});
 $("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){const S=CATD.servicos=CATD.servicos||{};
     (S[el.dataset.svq]=S[el.dataset.svq]||{}).qtd=el.value.replace(/\D/g,"");catDescPinta();return}
-  if(!el.dataset.k)return;CATD[el.dataset.k]=el.value;
+  if(!el.dataset.k)return;CATD[el.dataset.k]=el.type==="checkbox"?(el.checked?"1":""):el.value;
+  if(CAT)CAT.campos.filter(f=>f.off).forEach(f=>{const x=$("ex_k_"+f.k);if(x)x.disabled=!!f.off(CATD)});
   if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});
   if(CAT)CAT.campos.filter(f=>f.av).forEach(f=>{const a=$("ex_av_"+f.k);if(a){const m=f.av(CATD);a.textContent=m;a.hidden=!m}});catDescPinta();
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()});
@@ -314,6 +336,20 @@ function catGera(acao,bt){
   if(acao==="ver"){const w=window.open(url,"_blank");if(!w){m.hidden=false;m.innerHTML=`O navegador bloqueou a nova aba. <a href="${url}" target="_blank" rel="noopener">Abrir a prévia</a>.`}}
   else{const l=document.createElement("a");l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove()}
   setTimeout(()=>URL.revokeObjectURL(url),60000)}
+// mais de um destinatário: nomes soltos (data-mk, alvará e ofício) ou ficha completa (data-dm, mandado)
+function catMaisPinta(){catDescPinta();if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()}
+$("ex_catf").addEventListener("input",e=>{const el=e.target,D=el.dataset;if(!D)return;
+  if(D.mk){(CATD[D.mk+"Mais"]=CATD[D.mk+"Mais"]||[])[+D.mi]=el.value;catMaisPinta();return}
+  if(D.dm==null)return;const x=CATD.destMais[+D.dm],cx=k=>$("ex_catf").querySelector(`[data-dm="${D.dm}"][data-dk="${k}"]`);x[D.dk]=el.value;
+  // parte escolhida na lista: traz o endereço e o CPF lidos da decisão, sem apagar o que foi digitado
+  if(D.dk==="nome"){const l=((P&&P.ends)||{})[el.value.trim()];if(l)["end","cpf"].forEach(k=>{if(l[k]&&!String(x[k]||"").trim()){x[k]=l[k];cx(k).value=l[k]}})}
+  const a=$("ex_catf").querySelector(`[data-dmav="${D.dm}"]`),m=sfEndAviso(x.end);a.textContent=m;a.hidden=!m;catMaisPinta()});
+$("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-mkadd],[data-mkx],[data-dmadd],[data-dmx]");if(!b)return;const D=b.dataset;let foco;
+  if(D.mkadd){const M=CATD[D.mkadd+"Mais"]=CATD[D.mkadd+"Mais"]||[];M.push("");foco=`[data-mk="${D.mkadd}"][data-mi="${M.length-1}"]`}
+  else if(D.mkx){CATD[D.mkx+"Mais"].splice(+D.mi,1);foco="#ex_k_"+D.mkx}
+  else if(D.dmadd){const M=CATD.destMais=CATD.destMais||[];M.push({nome:"",cpf:"",end:"",tel:""});foco=`[data-dm="${M.length-1}"][data-dk="nome"]`}
+  else{CATD.destMais.splice(+D.dmx,1);foco="#ex_k_destNome"}
+  catDesenha();const x=$("ex_catf").querySelector(foco);if(x)x.focus({preventScroll:true})});
 $("ex_catver").addEventListener("click",()=>catGera("ver"));
 $("ex_cathtml").addEventListener("click",e=>catGera("html",e.currentTarget));
 $("ex_catpdf").addEventListener("click",()=>catGera("baixar"));

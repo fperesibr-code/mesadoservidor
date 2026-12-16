@@ -11,6 +11,8 @@ function expParas(s){return String(s||"").replace(/\r/g,"").split(/\n\s*\n/).map
 function expMov(v){return String(v||"").trim().replace(/^(movs?\.?|mov)\s*/i,"")}
 function expRef(mov,arq){const m=expMov(mov),a=String(arq||"").trim();
   return m?"mov. "+m+(a?", arq. "+a:""):""}
+// campo com mais de um valor (f.mais): o primeiro em d[k], os outros em d[k+"Mais"]
+function expTodos(d,k){return [d[k],...(d[k+"Mais"]||[])].map(x=>String(x||"").trim()).filter(Boolean)}
 function expPonto(s){return String(s||"").trim().replace(/\s*\.?$/,".")}
 function expData(c,d){return [c.cidade,ofiDataExtenso(d)].filter(Boolean).join(", ")+"."}
 function expQuadro(P,cpf){
@@ -20,6 +22,9 @@ function expQuadro(P,cpf){
 function expAssin(quem,c,P){
   if(quem==="juiz")return {t:"assin",pessoas:[{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]};
   return {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:quem==="ordem"?"Assinado eletronicamente, por ordem da autoridade judicial":"Assinado eletronicamente"}]}}
+// descrição da movimentação em até 80 caracteres, cortada em palavra; n destinatários: "... e mais 1" no fim
+function expDesc80(t,n){const f=n>1?" e mais "+(n-1):"",m=80-f.length;
+  return (t.length<=m?t:t.slice(0,m+1).replace(/\s+\S*$/,""))+f}
 function expPorOrdem(P){return P.magNome?"Por ordem de "+P.magNome+", "+(P.magCargo||"Juiz de Direito")+", ":""}
 
 // tipos de sociedade do termo de penhora de quotas ou ações (art. 861 do CPC)
@@ -28,7 +33,8 @@ function expSocAcoes(d){return /anônima/.test(d.socTipo||"")}
 
 /* ---------- o catálogo ---------- */
 // campos: k chave, r rótulo, t tipo (in|ta|num|sel|data), ph exemplo, d dica, req obrigatório,
-//         op opções do select, lin linhas do textarea, meia meia largura
+//         op opções do select, lin linhas do textarea, meia meia largura,
+//         mais:"rótulo" permite acrescentar outros valores (expTodos); t "chk" guarda "1" ou ""; off(d) desliga o campo
 const EXP_DOCS=[
 {id:"edital-incertos",arq:"Edital de citacao - interessados incertos",grupo:"Editais",d100:1,nome:"Edital de citação · interessados incertos",
  titulo:"Edital de citação",sub:"Réus e interessados incertos ou desconhecidos",quem:"ordem",
@@ -280,8 +286,8 @@ const EXP_DOCS=[
    d:"quem a pessoa autorizada representa, se houver"},
   {k:"advNome",r:"Advocacia autorizada",t:"in",ph:"opcional: nome e OAB/UF",meia:1},
   {k:"advProc",r:"Procuração",t:"in",ph:"ex.: mov. 1, arq. 5",meia:1},
-  {k:"destino",r:"Destinatário",t:"in",req:1,
-   ph:"ex.: INSS e Banco do Brasil S.A., Agência 1610, ou onde o valor estiver disponível"},
+  {k:"destino",r:"Destinatário",t:"in",req:1,mais:"destinatário",
+   ph:"ex.: Banco do Brasil S.A., Agência 1610, ou onde o valor estiver disponível"},
   {k:"objeto",r:"O que fica autorizado",t:"ta",lin:100,req:1,
    ph:"ex.: levantar os valores residuais não recebidos em vida por Fulano, CPF ..., referentes ao benefício NB ..., espécie ..., protocolo ...",
    d:"comece pelo verbo: levantar, sacar, receber, transferir..."},
@@ -290,8 +296,8 @@ const EXP_DOCS=[
   {k:"validade",r:"Validade, em dias",t:"num",ph:"ex.: 30",req:1,meia:1,d:"a que a decisão fixou"},
   {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: condição ou ressalva da decisão"}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
-  const obj=String(d.objeto||"").trim().replace(/\s*\.$/,"");
-  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov,d.arq)}, este alvará, assinado eletronicamente por ${P.magNome||"[magistrado]"}, autoriza a pessoa indicada abaixo a praticar, perante o destinatário, o ato descrito na seção Autorização.`});
+  const obj=String(d.objeto||"").trim().replace(/\s*\.$/,""),D=expTodos(d,"destino"),pl=D.length>1;
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov,d.arq)}, este alvará, assinado eletronicamente por ${P.magNome||"[magistrado]"}, autoriza a pessoa indicada abaixo a praticar, perante ${pl?"os destinatários":"o destinatário"}, o ato descrito na seção Autorização.`});
   B.push({t:"secao",texto:"Pessoa autorizada"});
   const L=[["Nome",d.benNome,1],["CPF/CNPJ n.",d.benCpf]];
   if(d.repr)L.push(["Também em nome de",d.repr]);
@@ -299,8 +305,8 @@ const EXP_DOCS=[
   if(d.advNome){B.push({t:"secao",texto:"Advocacia autorizada"});
    B.push({t:"quadro",linhas:[["Nome",d.advNome,1],
     ["Procuração",(expRef(d.advProc)||"")+(d.advProc?", ":"")+"com poderes para receber e dar quitação (art. 105 do Código de Processo Civil)"]]})}
-  B.push({t:"secao",texto:"Destinatário"});
-  B.push({t:"quadro",linhas:[["Órgão ou instituição",d.destino,1]]});
+  B.push({t:"secao",texto:pl?"Destinatários":"Destinatário"});
+  B.push({t:"quadro",linhas:[[pl?"Instituições":"Órgão ou instituição",D,1]]});
   B.push({t:"secao",texto:"Autorização"});
   B.push({t:"par",texto:obj?expPonto(obj.charAt(0).toUpperCase()+obj.slice(1)):"[descreva o que fica autorizado]."});
   const q=d.quanto||"";
@@ -312,8 +318,8 @@ const EXP_DOCS=[
   const v=parseInt(d.validade,10);
   B.push({t:"par",texto:`Este alvará tem validade de ${v>0?v+" ("+ofiExtenso(v)+")":"[X]"} dias, contados da assinatura.`});
   return B},
- desc(d){const ds=String(d.destino||"").replace(/,.*$/,"").trim(),t="Alvará judicial de autorização"+(ds?" perante "+ds:"");
-  if(t.length<=80)return t;const w=t.slice(0,80);return w.slice(0,w.lastIndexOf(" "))}},
+ desc(d){const D=expTodos(d,"destino"),ds=(D[0]||"").replace(/,.*$/,"").trim();
+  return expDesc80("Alvará judicial de autorização"+(ds?" perante "+ds:""),D.length)}},
 
 {id:"cert-generica",arq:"Certidao",grupo:"Certidões",nome:"Certidão genérica",
  titulo:"Certidão",sub:"",quem:"servidor",livre:1,
@@ -428,18 +434,20 @@ const EXP_DOCS=[
  campos:[
   {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
   {k:"mov",r:"Mov. do ato judicial",t:"in",ph:"ex.: 36",req:1,meia:1},
-  {k:"destino",r:"Destinatário",t:"in",ph:"ex.: Banco do Brasil S.A., Agência 1234",req:1},
+  {k:"destino",r:"Destinatário",t:"in",ph:"ex.: Banco do Brasil S.A., Agência 1234",req:1,mais:"destinatário"},
   {k:"providencia",r:"Providência",t:"ta",lin:110,req:1,
    ph:"O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa"},
-  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"ex.: 10",meia:1},
-  {k:"resposta",r:"Para onde responder",t:"in",ph:"deixe em branco para usar o canal da serventia",meia:1}],
+  {k:"prazo",r:"Prazo para resposta, em dias",t:"num",ph:"10",meia:1,d:"em branco, saem 10 dias",off:d=>!!d.semPrazo},
+  {k:"resposta",r:"Para onde responder",t:"in",ph:"em branco, o canal da serventia",meia:1},
+  {k:"semPrazo",r:"Sem prazo para resposta",t:"chk"}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},
-   {t:"quadro",linhas:[["Destinatário",d.destino,1]]}];
+   {t:"quadro",linhas:[[expTodos(d,"destino").length>1?"Destinatários":"Destinatário",expTodos(d,"destino"),1]]}];
   B.push({t:"par",texto:`${expPorOrdem(P)}encaminho cópia do ato judicial de ${expRef(d.mov)}, proferido nos autos indicados acima, para cumprimento da providência abaixo.`.replace(/^encaminho/,"Encaminho")});
   B.push({t:"secao",texto:"Providência"});
   B.push({t:"par",texto:expPonto(d.providencia)});
   const canal=d.resposta||c.email||"";
-  B.push({t:"par",texto:`Solicito que a comprovação do cumprimento, ou a informação sobre eventual impedimento, seja encaminhada${canal?" para "+canal:" a este juízo"} no prazo de ${d.prazo||"10"} (${ofiExtenso?ofiExtenso(+(d.prazo||10)):""}) dias, salvo prazo diverso fixado no ato judicial, com referência ao número dos autos e deste ofício.`.replace(/\(\)\s/,"")});
+  if(d.semPrazo)B.push({t:"par",texto:`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${canal?"para "+canal:"a este juízo"}, com referência ao número dos autos e deste ofício.`});
+  else B.push({t:"par",texto:`Solicito que a comprovação do cumprimento, ou a informação sobre eventual impedimento, seja encaminhada${canal?" para "+canal:" a este juízo"} no prazo de ${d.prazo||"10"} (${ofiExtenso?ofiExtenso(+(d.prazo||10)):""}) dias, salvo prazo diverso fixado no ato judicial, com referência ao número dos autos e deste ofício.`.replace(/\(\)\s/,"")});
   return B}}
 ];
 
@@ -682,4 +690,4 @@ function expSpec(def,c,P,d,data){
 function expNomeArquivo(def,P,d){
   const a=ofiAutosCurto(P.autos||"");
   const as=def.livre&&String(d.sub||"").trim()?ofiSemAcento(String(d.sub).trim()).replace(/[\\\/:*?"<>|]/g,"-").slice(0,60):"";
-  return [(def.arqf&&def.arqf(d))||def.arq||def.titulo,as,d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}
+  return [(def.arqf&&def.arqf(d))||def.arq||def.titulo,as,def.numera&&d.numero?"n "+String(d.numero).replace("/","-"):"",a].filter(Boolean).join(" - ")+".pdf"}

@@ -68,6 +68,11 @@ function sfTok(s,d){return String(s).replace(/\{(\w+)(?::(\w+))?\}/g,(_,k,a)=>{
   if(k==="aud")return sfAud(d);if(k==="valor")return sfReais(d[a]);if(k==="prazo")return sfPrazo(d[a]);
   return sfSemPonto(d[k])||"[...]"})}
 
+// outros destinatários do mesmo mandado (além do primeiro, que fica nos campos dest*); em branco, não contam
+function sfMais(d){return (d.destMais||[]).filter(x=>["nome","cpf","end","tel"].some(k=>String(x[k]||"").trim()))}
+function sfMaisFaltam(d){const f=[];(d.destMais||[]).forEach((x,i)=>{if(!sfMais({destMais:[x]}).length)return;
+  if(!String(x.nome||"").trim())f.push("nome do destinatário "+(i+2));if(!String(x.end||"").trim())f.push("endereço do destinatário "+(i+2))});return f}
+
 /* ---------- o documento ---------- */
 // def.sf: {ordem, itens, secoes, polos, aud, ...}; itens e seções aceitam texto, função (d,c,P) ou null (omite)
 function sfSpec(def,c,P,d,data){
@@ -77,7 +82,8 @@ function sfSpec(def,c,P,d,data){
     ["Processo",P.autos],["Classe",P.classe],[sfFem(P)?"Juíza":"Juiz",P.magNome],[pol[0],nm(P.ativo)],[pol[1],nm(P.passivo)]];
   if(!S.semValor)linhas.push(["Valor da causa",d.valor?"R$ "+String(d.valor).replace(/^R\$\s*/,""):""]);
   if(S.aud)linhas.push([S.audRot||"Audiência",sfAud(d)]);
-  const dest=[["Destinatário",d.destNome,1],["CPF/CNPJ",d.destCpf],["Endereço",d.destEnd],["Contato",d.destTel]];
+  const mais=sfMais(d),dests=[{nome:d.destNome,cpf:d.destCpf,end:d.destEnd,tel:d.destTel},...mais].map((x,i)=>
+    [["Destinatário"+(mais.length?" "+(i+1):""),x.nome,1],["CPF/CNPJ",x.cpf],["Endereço",x.end],["Contato",x.tel]]);
   const secoes=[{ic:"alerta",tit:"Importante:",itens:lista(S.itens)}];
   if(S.aud&&!S.semOrient){const o=sfOrient(d,S);if(o.length)secoes.push({ic:"",tit:S.orientTit||"Orientações para participar da audiência:",itens:o.map(x=>sfTok(x,d))})}
   (S.secoes||[]).map(ev).filter(Boolean).forEach(x=>{const it=lista(x.itens),pa=lista(x.pars);if(it.length||pa.length)secoes.push({ic:x.ic||"",tit:x.tit,itens:it,pars:pa})});
@@ -86,7 +92,7 @@ function sfSpec(def,c,P,d,data){
   return {estilo:"sf",cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:def.titulo,sub:def.sub||"",
     numeroRef:sfFrase(def.titulo),autos:P.autos,
     meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe},
-    sf:{linhas,dest,ordem:"Ordem Judicial: o Juízo da Comarca de "+sfComarca(c)+" "+sfTok(ev(S.ordem),d),secoes,comp,d100:SF_T.d100,fecho:SF_T.fecho}}}
+    sf:{linhas,dests,ordem:"Ordem Judicial: o Juízo da Comarca de "+sfComarca(c)+" "+sfTok(ev(S.ordem),d),secoes,comp,d100:SF_T.d100,fecho:SF_T.fecho}}}
 // orientações da audiência, conforme a forma (presencial ou por videoconferência)
 function sfOrient(d,S){const o=[],loc=sfSemPonto(d.audLocal),modo=S.presencial?"Presencial":(d.audModo||"Presencial");
   if(/video/i.test(modo)){o.push(`A audiência será por videoconferência${loc?", pelo seguinte link de acesso: "+loc:""}.`);
@@ -146,7 +152,7 @@ function sfPags(o,D){
   {const tl=ofiQuebra(o.titulo.toUpperCase(),"b",12,W-10),sl=o.sub?ofiQuebra("("+o.sub.toUpperCase()+")","b",10.5,W-10):[];
     const h=7+tl.length*5.4+sl.length*4.8;cabe(h+20);fundo(L,y,W,h);cor(15);let ty=y+5.6+(sl.length?0:.4);
     tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.4});sl.forEach(l=>{txt(l,CX,ty,"b",10.5,"c");ty+=4.8});y+=h+6*K}
-  rot(o.sf.dest,10);y+=3*K;
+  o.sf.dests.forEach((g,i)=>{if(i){y+=2*K;cabe(16)}rot(g,10)});y+=3*K;
   // ordem judicial: quadro azul com o ícone do documento
   {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-14),h=ls.length*lh+6;cabe(h+10);
     fundo(L,y,W,h);icone("doc",L+2.6,y+3,5);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
@@ -183,7 +189,7 @@ function sfHtml(o){
   H.push(esp,T(o.sf.linhas.map(r=>[r[0],r[1],r[2]])),esp);
   H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:45px; text-align:center">`+
     sfHs(`<strong>${ofiHesc(o.titulo.toUpperCase())}${o.sub?"<br />("+ofiHesc(o.sub.toUpperCase())+")":""}</strong>`,16)+`</td></tr></tbody></table>`);
-  H.push(esp,T(o.sf.dest.map(r=>[r[0],r[1]])),esp);
+  H.push(esp,o.sf.dests.map(g=>T(g.map(r=>[r[0],r[1]]))).join("\n"+esp+"\n"),esp);
   H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">${sfHic("doc","")} `+
     sfHs(sfHr("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**")))+`</td></tr></tbody></table>`,esp);
   if(o.sf.comp.length)H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AMAR_H}; text-align:justify">`+
@@ -216,7 +222,7 @@ const SF_F={
   dest:[{k:"destNome",r:"Destinatário",t:"in",req:1,meia:1,lista:1,ph:"nome de quem recebe o mandado",d:"as partes lidas aparecem na lista"},
     {k:"destCpf",r:"CPF ou CNPJ",t:"in",meia:1},
     {k:"destEnd",r:"Endereço",t:"ta",lin:48,req:1,ph:"rua, número, complemento, bairro, cidade, UF e CEP",av:d=>sfEndAviso(d.destEnd)},
-    {k:"destTel",r:"Contato",t:"in",meia:1,ph:"telefone, se houver"}],
+    {k:"destTel",r:"Contato",t:"in",meia:1,ph:"telefone, se houver"},{k:"destMais",t:"dmais"}],
   // número do mandado: vazio, o HTML leva a variável do Projudi e o PDF omite a linha
   num:{k:"numMand",r:"N. do mandado",t:"in",meia:1,d:"deixe vazio: o Projudi preenche"},
   valor:{k:"valor",r:"Valor da causa (R$)",t:"in",meia:1,ph:"ex.: 12.500,00",d:"lido da decisão"},
@@ -278,8 +284,7 @@ function sfDef(area,key,nome,titulo,sub,o){
     campos:[...SF_F.dest,...(o.semValor?[SF_F.num]:[SF_F.valor,SF_F.num]),...(o.campos||[]),...(o.aud?SF_F.aud(o.presencial):[]),SF_F.obs],
     blocos(){return[]},
     aviso:o.aviso||"",
-    desc(d){const n=String(d.destNome||"").trim(),b=sfFrase(titulo)+(n?" para "+n:"");
-      if(b.length<=80)return b;return b.slice(0,81).replace(/\s+\S*$/,"")},
+    desc(d){const n=String(d.destNome||"").trim();return expDesc80(sfFrase(titulo)+(n?" para "+n:""),n?1+sfMais(d).length:1)},
     pre(d,P){const pol=o.dest||"passivo",nomes=pol==="outro"?[]:(P[pol]||[]).map(x=>String(x||"").trim()).filter(Boolean);
       const auto=!d.destNome||d.destNome===d._destAuto;
       if(auto){const n=nomes[0]||"";if(d.destNome!==n){d.destNome=n;d._destAuto=n;sfEndAuto(d,P,true)}}
@@ -875,5 +880,5 @@ const SF_MANDADO={id:"mandado",grupo:"Mandados",nome:"Mandado · escolher na lis
   redesenha(k){return k==="mTipo"},
   picker(d,P){return sfPickerHtml(d,P)},
   lista(d,P,q){return sfListaHtml(d,P,q)},
-  faltam(d){return sfAtual(d,SF_CUR.P).def?[]:["o mandado (escolha na lista)"]}};
+  faltam(d){return sfAtual(d,SF_CUR.P).def?sfMaisFaltam(d):["o mandado (escolha na lista)"]}};
 EXP_DOCS.push(SF_MANDADO);

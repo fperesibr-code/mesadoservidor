@@ -17,6 +17,8 @@
 #ex_root .ex-pz input{width:84px;font-weight:700;font-size:18px;text-align:center}
 #ex_root .ex-pz select{width:auto}
 #ex_root .ex-pz span{font-size:13px;color:var(--soft)}
+#ex_root .ex-dm{margin:12px 0 0;padding:8px 0 0 14px;border-left:3px solid var(--line)}#ex_root .ex-dmh{display:flex;justify-content:space-between;align-items:center;font-size:14px}#ex_root .ex-dm .in{margin-top:0}#ex_root .ex-dml,#ex_root .ex-dml2{display:grid;gap:8px;margin-top:8px}#ex_root .ex-dml{grid-template-columns:200px minmax(0,1fr)}#ex_root .ex-dml2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:0}#ex_root .ex-dm .ta+.ex-endav+.in{margin-top:8px}#ex_root .ex-mais:not(:empty){margin-top:6px}
+#ex_root .ex-ck{display:flex;gap:9px;align-items:center;margin:10px 0 0;font-size:14px;cursor:pointer;width:fit-content}#ex_root .ex-ck input{width:17px;height:17px;margin:0;flex:none}#ex_root .in:disabled{opacity:.5;cursor:not-allowed}
 #ex_root .ex-fn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
 #ex_root .ex-fn>div{flex:1 1 280px}
 #ex_root .ex-serv{display:grid;gap:6px;margin:2px 0 6px}#ex_root .ex-sv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px}#ex_root .ex-sv label{display:flex;gap:10px;align-items:flex-start;flex:1 1 320px;cursor:pointer;line-height:1.35}#ex_root .ex-sv input[type=checkbox]{flex:none;width:17px;height:17px;margin:1px 0 0}#ex_root .ex-sv label .ex-src{margin-left:4px}#ex_root .ex-svq{padding-left:27px}#ex_root .ex-dl{display:flex;gap:8px;align-items:center}#ex_root .ex-dl .in{flex:1;margin:0}#ex_root .ex-svq{display:flex;align-items:center;gap:6px}#ex_root .ex-svq .in{width:64px;margin:0;padding:4px 8px}#ex_root .ex-aviso{margin:-4px 0 8px}#ex_root .ex-desc{margin-top:12px}#ex_root .ex-aobusca{margin:0 0 8px}#ex_root .ex-aop{display:flex;flex-wrap:wrap;gap:8px 12px;padding:6px 0 4px 27px}#ex_root .ex-sv label.ex-aoo{display:grid;gap:3px;cursor:default;align-items:stretch;font-size:12px;color:var(--soft);min-width:150px;flex:1 1 150px;max-width:260px}#ex_root .ex-aoo .in{margin:0;padding:5px 8px;font-size:14px}#ex_root .ex-sv{padding:3px 0}#ex_root .ex-sv label{flex:1 1 280px}#ex_root .ex-fav{flex:none;order:2;background:none;border:0;padding:0 4px;font:inherit;font-size:18px;line-height:1;color:var(--soft);cursor:pointer;opacity:.55}#ex_root .ex-fav:hover,#ex_root .ex-fav:focus-visible{opacity:1}#ex_root .ex-fav.on{color:var(--amb,#e0a32e);opacity:1}#ex_root .ex-aop{order:3;flex:1 1 100%}#ex_root .ex-aog{margin:2px 0 0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}#ex_root .ex-aotodos{margin-top:6px;border-top:1px solid var(--line,rgba(0,0,0,.12));padding-top:6px}#ex_root .ex-aotodos>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--hot);padding:4px 0}#ex_root .ex-aotodos>.ex-serv{margin-top:6px}#ex_root .ex-sv label.ex-aoc{flex:1 1 100%;align-items:center;font-size:14px;color:inherit}#ex_root .ex-favdica{margin:0 0 4px}#ex_root .ex-endav{margin:6px 0 10px;padding:7px 10px;border-left:3px solid var(--amb,#e0a32e);background:color-mix(in srgb,var(--amb,#e0a32e) 12%,transparent);border-radius:0;font-size:13px;line-height:1.4}
@@ -35,7 +37,7 @@
 #ex_root .ex-res ul{margin:6px 0 0;padding-left:18px}
 #ex_root .ex-av{color:#9b0040}
 @media (prefers-color-scheme:dark){#ex_root .ex-miss,#ex_root .ex-av{color:#ff8fb6}}
-@media (max-width:640px){#ex_root .ex-pr,#ex_root .ex-g4,#ex_root .ex-g3{grid-template-columns:1fr}#ex_root .ex-of>header{flex-wrap:wrap}#ex_root .ex-st{width:100%;margin-left:38px}}
+@media (max-width:640px){#ex_root .ex-dml,#ex_root .ex-dml2,#ex_root .ex-pr,#ex_root .ex-g4,#ex_root .ex-g3{grid-template-columns:1fr}#ex_root .ex-of>header{flex-wrap:wrap}#ex_root .ex-st{width:100%;margin-left:38px}}
 </style>
 <div id="ex_root">
   <h2 class="t2">Gerador de expedientes</h2>
@@ -193,7 +195,7 @@
   <div class="box" style="margin-top:28px" id="ex_como_ofi">
     <p class="lt">Como funciona</p>
     <ul class="small" style="margin:0;padding-left:18px">
-      <li>Cole a decisão. A ferramenta acha as ordens de ofício ("oficie-se", "expeça-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício por destinatário. Ela não avalia condições da decisão: confira se a ordem já pode ser cumprida.</li>
+      <li>Cole a decisão. A ferramenta acha as ordens de ofício ("oficie-se", "expeça-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício por destinatário. Para mandar o mesmo ofício a mais de um, use <b>Adicionar destinatário</b>: os nomes saem um embaixo do outro no mesmo documento. Ela não avalia condições da decisão: confira se a ordem já pode ser cumprida.</li>
       <li>Autos, serventia, classe, partes e magistrado saem do texto colado. A classe precisa ser a da TPU; se não bater, o campo avisa. Confira tudo antes de assinar.</li>
       <li><b>Baixar PDF</b> dá o arquivo com nome descritivo, para juntar por upload quando o servidor assina. <b>Copiar para o Projudi</b> leva o ofício em HTML para colar no editor, que é o caminho quando quem assina é o magistrado.</li>
       <li>Tudo é feito neste navegador. A decisão colada e os dados preenchidos não são enviados a lugar nenhum.</li>

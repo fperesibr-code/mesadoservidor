@@ -14,10 +14,14 @@ const OFI_MES=["janeiro","fevereiro","março","abril","maio","junho","julho","ag
 function ofiDataExtenso(d){d=d||new Date();return d.getDate()+(d.getDate()===1?"º":"")+" de "+OFI_MES[d.getMonth()]+" de "+d.getFullYear()}
 function ofiSemAcento(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function ofiAutosCurto(a){const m=String(a||"").match(/\d{7}-\d{2}/);return m?m[0]:String(a||"").trim()}
-function ofiNomeArquivo(dest,autos){
+function ofiDestCurto(dest){
   let d=String(dest||"").trim();const sg=d.match(/\(([A-Za-zÀ-ú0-9\-\/]{2,14})\)\s*$/);
   if(sg)d=sg[1];else{d=d.replace(/^(a|à|ao|aos|às)\s+/i,"");if(d.length>40){d=d.slice(0,40);d=d.slice(0,d.lastIndexOf(" ")>15?d.lastIndexOf(" "):40);d=d.replace(/(\s+(de|da|do|das|dos|e|em|a|o))+$/i,"")}}
-  d=ofiSemAcento(d).replace(/[\/\\]/g,"-").replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").trim();
+  return ofiSemAcento(d).replace(/[\/\\]/g,"-").replace(/[^A-Za-z0-9 .\-]/g,"").replace(/\s+/g," ").trim()}
+// dest: um nome ou a lista deles. Dois curtos saem os dois; senão, o primeiro "e mais N"
+function ofiNomeArquivo(dest,autos){
+  const N=[].concat(dest).map(ofiDestCurto).filter(Boolean),dois=N.join(" e ");
+  const d=N.length<2?N[0]||"":N.length===2&&dois.length<=40?dois:N[0]+" e mais "+(N.length-1);
   const a=ofiAutosCurto(autos);return["Oficio",d,a].filter(Boolean).join(" - ")+".pdf"}
 
 /* ---------- leitura da decisão ---------- */
@@ -112,7 +116,7 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //   spec = {cab:{comarca,vara,end,contato}, titulo, sub, numeroRef, autos, cidade, data, blocos:[...]}
 //   blocos: {t:"quadro", linhas:[[rótulo, valor|[valores], negrito?]]}   quadro cinza (autos, partes, bens)
 //           {t:"secao", texto}                     rótulo de seção em maiúsculas
-//           {t:"dest", nome, envio}                destinatário do ofício
+//           {t:"dest", nome, envio, mais:[{nome,envio}]}  destinatário do ofício (mais: os outros, um embaixo do outro)
 //           {t:"rotulo", k, v}                     "Assunto: ..." / "Anexo: ..."
 //           {t:"par", texto, negrito?}             parágrafo justificado
 //           {t:"destaque", rotulo, texto}          parágrafo com fio à esquerda (providência)
@@ -156,8 +160,9 @@ function docPags(o,D){
       let ry=y+5.6;rows.forEach((r,i)=>{cor(95);txt(r[0],L+4,ry,"b",7.5);cor(25);ls[i].forEach(l=>{txt(l,L+4+lab,ry,r[2]?"b":"n",10);ry+=4.6});ry+=1});
       y+=h+Math.max(6,7.5*K);cor(25)},
     secao(b){cabe(24);cor(25);txt(b.texto.toUpperCase(),CX,y,"b",9,"c");y+=5.4},
-    dest(b){cabe(14);B.secao({texto:"Destinatário"});ofiQuebra(b.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
-      if(b.envio){cor(95);ofiQuebra(b.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}y+=4*K},
+    dest(b){const T=[b,...(b.mais||[])];cabe(14);B.secao({texto:T.length>1?"Destinatários":"Destinatário"});
+      T.forEach((d,i)=>{if(i){y+=1.6;cabe(10)}ofiQuebra(d.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
+        if(d.envio){cor(95);ofiQuebra(d.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}});y+=4*K},
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
       ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4*K},
     par(b){par(b.texto,{f:b.negrito?"b":"n"})},
@@ -319,20 +324,21 @@ function docPdfAjustado(o){
 function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
   // quando o próprio magistrado assina (cargo Juiz/Juíza de Direito), sai sem a fórmula "por ordem"
   const juizAssina=/^ju[íi]za?\s+de\s+direito$/i.test(String(c.cargo||"").trim());
-  const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=+f.prazo||0;
+  const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=f.semPrazo?0:+f.prazo||0;
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
   const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
-  const envio=[f.envio,(f.destEnd||"").trim()].filter(Boolean).join(": ");
+  const envioDe=x=>[x.envio,(x.destEnd||"").trim()].filter(Boolean).join(": ");
   return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,meta:{tipo:"Ofício",serventia:p.serventia,classe:p.classe,mov:f.mov||p.mov},numeroRef:"Ofício nº "+f.numero,
     autos:p.autos,cidade:c.cidade,data:ofiDataExtenso(f.dataObj),blocos:[
     {t:"quadro",linhas:[["AUTOS",p.autos,1],["SERVENTIA",p.serventia],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
-    {t:"dest",nome:f.dest,envio},
+    {t:"dest",nome:f.dest,envio:envioDe(f),mais:(f.mais||[]).filter(x=>String(x.dest||"").trim()).map(x=>({nome:x.dest.trim(),envio:envioDe(x)}))},
     {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||"Cumprimento de decisão judicial"},
     {t:"par",texto:juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
     {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
     ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
-    prazoTxt?{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}:{t:"espaco",mm:0},
-    {t:"par",texto:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
+    ...(prazoTxt?[{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}]:[]),
+    // sem prazo: a faixa não sai e, com ela, sairia o canal de resposta; por isso ele vem no texto
+    {t:"par",texto:!prazoTxt?`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${c.email?"para "+c.email:"a este juízo"} e indicar o número dos autos e deste ofício.`:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
     {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
     {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}
@@ -400,7 +406,7 @@ function docHtml(o){
       case"npar":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.n+". "+b.texto)}</p>`);break;
       case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
       case"rotulo":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
-      case"dest":H.push(ofiHtab([["Destinatário",[b.nome,b.envio].filter(Boolean)]]));break;
+      case"dest":{const T=[b,...(b.mais||[])];H.push(ofiHtab(T.map((d,i)=>[i?"":T.length>1?"Destinatários":"Destinatário",[d.nome,d.envio].filter(Boolean)])));break}
       case"espaco":H.push(`<p>&nbsp;</p>`);break;
       case"quebra":H.push(`<p style="page-break-after:always">&nbsp;</p>`);break;
       case"prazo":H.push(ofiHtab([[b.rotulo||"Prazo para resposta",[b.texto,b.obs].filter(Boolean).join(", "),1],[(b.dir&&b.dir[0])||"Resposta para",b.dir&&b.dir[1]]]));break;
