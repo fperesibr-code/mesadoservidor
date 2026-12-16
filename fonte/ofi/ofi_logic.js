@@ -100,6 +100,53 @@ function ofiExtrai(texto){
     dests.forEach(d=>r.ordens.push({dest:d,pedido:ped?ped[0].toUpperCase()+ped.slice(1)+".":"",prazo:pz?+pz[1]:0,unidade:pz?pz[2].toLowerCase():"dias"}))});
   return r}
 
+/* ---------- QR code ---------- */
+// Codificador próprio, sem biblioteca: modo byte, correção M, versões 1 a 10 (até 213 caracteres).
+// Devolve a matriz (true = módulo escuro) ou null se o texto não couber.
+function ofiQr(txt){
+  const B=[...unescape(encodeURIComponent(txt))].map(c=>c.charCodeAt(0)),EC=[0,10,16,26,18,24,16,18,22,22,26],NB=[0,1,1,1,2,2,4,4,4,5,5];
+  const bruto=v=>{let n=(16*v+128)*v+64;if(v>1){const a=Math.floor(v/7)+2;n-=(25*a-10)*a-55;if(v>6)n-=36}return n},dados=v=>Math.floor(bruto(v)/8)-EC[v]*NB[v];
+  let v=1;while(v<=10&&4+(v<10?8:16)+B.length*8>dados(v)*8)v++;if(v>10)return null;
+  const bits=[],poe=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>>i&1)},cap=dados(v)*8;poe(4,4);poe(B.length,v<10?8:16);B.forEach(b=>poe(b,8));
+  poe(0,Math.min(4,cap-bits.length));poe(0,(8-bits.length%8)%8);for(let p=236;bits.length<cap;p^=253)poe(p,8);
+  const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(bits.slice(i,i+8).reduce((a,b)=>a*2+b,0));
+  // Reed-Solomon em GF(256)
+  const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*285);z^=(y>>>i&1)*x}return z},g=new Array(EC[v]-1).fill(0).concat(1);
+  for(let i=0,rt=1;i<EC[v];i++){for(let j=0;j<g.length;j++){g[j]=mul(g[j],rt);if(j+1<g.length)g[j]^=g[j+1]}rt=mul(rt,2)}
+  const resto=D=>{const R=new Array(EC[v]).fill(0);D.forEach(b=>{const f=b^R.shift();R.push(0);g.forEach((c,i)=>{R[i]^=mul(c,f)})});return R};
+  const tot=Math.floor(bruto(v)/8),curtos=NB[v]-tot%NB[v],lc=Math.floor(tot/NB[v]),bl=[];
+  for(let i=0,k=0;i<NB[v];i++){const D=cw.slice(k,k+lc-EC[v]+(i<curtos?0:1));k+=D.length;const E=resto(D);if(i<curtos)D.push(null);bl.push(D.concat(E))}
+  const fim=[];for(let i=0;i<bl[0].length;i++)bl.forEach(b=>{if(b[i]!=null)fim.push(b[i])});
+  const n=v*4+17,M=Array.from({length:n},()=>new Array(n).fill(false)),F=Array.from({length:n},()=>new Array(n).fill(false));
+  const s=(x,y,d)=>{M[y][x]=!!d;F[y][x]=true};
+  for(let i=0;i<n;i++){s(6,i,i%2===0);s(i,6,i%2===0)}
+  [[3,3],[n-4,3],[3,n-4]].forEach(([cx,cy])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<n&&y>=0&&y<n)s(x,y,d!==2&&d!==4)}});
+  const al=[];if(v>1){const q=Math.floor(v/7)+2,st=Math.ceil((v*4+4)/(q*2-2))*2;for(let i=0,p=n-7;i<q-1;i++,p-=st)al.unshift(p);al.unshift(6)}
+  al.forEach((cx,i)=>al.forEach((cy,j)=>{if((!i&&!j)||(!i&&j===al.length-1)||(i===al.length-1&&!j))return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)s(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}));
+  const fmt=m=>{let d=m,e=d;for(let i=0;i<10;i++)e=(e<<1)^((e>>>9)*1335);const b=(d<<10|e)^21522,t=i=>b>>>i&1; // correção M = 00
+    for(let i=0;i<=5;i++)s(8,i,t(i));s(8,7,t(6));s(8,8,t(7));s(7,8,t(8));for(let i=9;i<15;i++)s(14-i,8,t(i));
+    for(let i=0;i<8;i++)s(n-1-i,8,t(i));for(let i=8;i<15;i++)s(8,n-15+i,t(i));s(8,n-8,1)};
+  fmt(0);if(v>6){let e=v;for(let i=0;i<12;i++)e=(e<<1)^((e>>>11)*7973);const b=v<<12|e;for(let i=0;i<18;i++){const a=n-11+i%3,c=Math.floor(i/3);s(a,c,b>>>i&1);s(c,a,b>>>i&1)}}
+  let k=0;for(let dir=n-1;dir>=1;dir-=2){if(dir===6)dir=5;for(let q=0;q<n;q++)for(let j=0;j<2;j++){const x=dir-j,y=((dir+1)&2)===0?n-1-q:q;if(!F[y][x]&&k<fim.length*8){M[y][x]=(fim[k>>>3]>>>(7-(k&7))&1)===1;k++}}}
+  const MK=[(x,y)=>(x+y)%2,(x,y)=>y%2,x=>x%3,(x,y)=>(x+y)%3,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2,(x,y)=>x*y%2+x*y%3,(x,y)=>(x*y%2+x*y%3)%2,(x,y)=>((x+y)%2+x*y%3)%2];
+  const aplica=m=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!F[y][x]&&MK[m](x,y)===0)M[y][x]=!M[y][x]};
+  const pena=()=>{let p=0,esc=0;const ln=f=>{for(let a=0;a<n;a++){let run=1,t="";for(let b=0;b<n;b++){t+=f(a,b)?1:0;if(b&&f(a,b)===f(a,b-1)){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}
+      for(const pt of["10111010000","00001011101"])for(let i=t.indexOf(pt);i>=0;i=t.indexOf(pt,i+1))p+=40}};
+    ln((a,b)=>M[a][b]);ln((a,b)=>M[b][a]);for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(M[y][x])esc++;if(x&&y&&M[y][x]===M[y-1][x]&&M[y][x]===M[y][x-1]&&M[y][x]===M[y-1][x-1])p+=3}
+    return p+Math.floor(Math.abs(esc*20-n*n*10)/(n*n))*10};
+  let best=0,bp=Infinity;for(let m=0;m<8;m++){aplica(m);fmt(m);const p=pena();if(p<bp){bp=p;best=m}aplica(m)}
+  aplica(best);fmt(best);return M}
+// PNG em preto e branco do QR (para o HTML do Projudi, que guarda imagem em base64): 4 módulos de margem, px por módulo
+function ofiQrPng(M,px){const n=(M.length+8)*px,w=Math.ceil(n/8),raw=[];
+  for(let y=0;y<n;y++){raw.push(0);const my=Math.floor(y/px)-4;for(let b=0;b<w;b++){let o=0;for(let i=0;i<8;i++){const mx=Math.floor((b*8+i)/px)-4;o=o*2+(M[my]&&M[my][mx]?0:1)}raw.push(o)}}
+  const u32=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255],crc=a=>{let c=-1;a.forEach(b=>{c^=b;for(let k=0;k<8;k++)c=c&1?c>>>1^0xEDB88320:c>>>1});return(c^-1)>>>0};
+  const ck=(t,d)=>{const a=[...t].map(c=>c.charCodeAt(0)).concat(d);return u32(d.length).concat(a,u32(crc(a)))};
+  let a=1,b=0;raw.forEach(x=>{a=(a+x)%65521;b=(b+a)%65521});const z=[120,1];
+  for(let i=0;i<raw.length;i+=65535){const p=raw.slice(i,i+65535);z.push(i+65535>=raw.length?1:0,p.length&255,p.length>>>8,~p.length&255,~p.length>>>8&255,...p)}
+  z.push(...u32((b<<16|a)>>>0));
+  const by=[137,80,78,71,13,10,26,10].concat(ck("IHDR",u32(n).concat(u32(n),[1,0,0,0,0])),ck("IDAT",z),ck("IEND",[]));
+  let s="";by.forEach(x=>{s+=String.fromCharCode(x)});return{b64:btoa(s),n}}
+
 /* ---------- PDF ---------- */
 const OFI_1252={0x20ac:128,0x201a:130,0x192:131,0x201e:132,0x2026:133,0x2020:134,0x2021:135,0x2c6:136,0x2030:137,0x160:138,0x2039:139,0x152:140,0x17d:142,0x2018:145,0x2019:146,0x201c:147,0x201d:148,0x2022:149,0x2013:150,0x2014:151,0x2dc:152,0x2122:153,0x161:154,0x203a:155,0x153:156,0x17e:158,0x178:159};
 function ofiWin(s){let o="";for(const ch of String(s)){const c=ch.codePointAt(0);
@@ -107,7 +154,7 @@ function ofiWin(s){let o="";for(const ch of String(s)){const c=ch.codePointAt(0)
 function ofiEsc(b){return b.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
 const OFI_MM=72/25.4,OFI_W=210,OFI_H=297;
 function ofiLarg(s,f,sz){const w=OFI_D.w[f];let n=0;const b=ofiWin(s);for(let i=0;i<b.length;i++)n+=w[b.charCodeAt(i)]||556;return n*sz/1000/OFI_MM} // em mm
-function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),out=[];let cur="";
+function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean).reduce((a,w)=>{const u=a[a.length-1];if(u&&/^\(\d\d\)$/.test(u))a[a.length-1]=u+" "+w;else a.push(w);return a},[]),out=[];let cur="";
   for(const p of pal){const t=cur?cur+" "+p:p;if(!cur||ofiLarg(t,f,sz)<=max)cur=t;else{out.push(cur);cur=p}}if(cur)out.push(cur);return out}
 
 // Motor comum dos expedientes. Todo documento é uma lista de blocos com o mesmo
@@ -119,6 +166,8 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //           {t:"dest", nome, envio, mais:[{nome,envio}]}  destinatário do ofício (mais: os outros, um embaixo do outro)
 //           {t:"contatos", rotulo, nome, linhas:[[rótulo, contato]], fin}  destinatário com telefones e e-mails:
 //                                                  um por faixa, o contato em negrito e o nome de quem é ao lado
+//           {t:"canais", rotulo, linhas:[[rótulo, texto, link, link à vista]], qr, leg}  para onde responder: contatos em
+//                                                  negrito e clicáveis; à direita, o QR code, que também é um link
 //           {t:"rotulo", k, v}                     "Assunto: ..." / "Anexo: ..."
 //           {t:"par", texto, negrito?}             parágrafo justificado
 //           {t:"destaque", rotulo, texto}          parágrafo com fio à esquerda (providência)
@@ -145,6 +194,8 @@ function docPags(o,D){
   function txt(s,x,yy,f,sz,al,tw){const w=ofiLarg(s,f,sz);if(al==="c")x-=w/2;else if(al==="r")x-=w;
     cs+=`BT /${F[f]} ${sz} Tf ${tw?tw.toFixed(3):0} Tw ${X(x)} ${Y(yy)} Td (${ofiEsc(ofiWin(s))}) Tj ET\n`}
   function linha(x1,y1,x2,y2,lw){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S\n`}
+  // área clicável: fica como comentário no conteúdo da página, e docMonta a transforma em anotação de link
+  function liga(x,yy,w,h,u){cs+=`%LIGA ${X(x)} ${Y(yy+h)} ${X(x+w)} ${Y(yy)} ${String(u).replace(/[^\x21-\x7e]/g,encodeURIComponent)}\n`}
   // quadros de canto reto (sem arredondar: decisão do Franco em 14/12/2026)
   function caixa(x,yy,w,h,lw,fill){cs+=`${(lw*OFI_MM).toFixed(2)} w ${X(x)} ${Y(yy+h)} ${(w*OFI_MM).toFixed(2)} ${(h*OFI_MM).toFixed(2)} re ${fill?"B":"S"}\n`}
   let ctx=""; // item em curso (pauta): se a página virar no meio dele, a nova página diz de quem é a continuação
@@ -165,6 +216,18 @@ function docPags(o,D){
     dest(b){const T=[b,...(b.mais||[])];cabe(14);B.secao({texto:T.length>1?"Destinatários":"Destinatário"});
       T.forEach((d,i)=>{if(i){y+=1.6;cabe(10)}ofiQuebra(d.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
         if(d.envio){cor(95);ofiQuebra(d.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}});y+=4*K},
+    canais(b){const M=b.qr?ofiQr(b.qr):null,lq=M?27:0,wt=W-8-(M?lq+8:0),lab=26,wv=wt-lab,lt=b.linhas.map(r=>({k:r[0],v:ofiQuebra(r[1],"b",11.5,wv),u:r[2],m:r[3]})),lg=M&&b.leg?ofiQuebra(b.leg,"n",8.5,wt):[];
+      const ht=7.4+lt.reduce((a,r)=>a+r.v.length*5+(r.m?4.4:0)+3,0)+lg.length*3.8+(lg.length?1.6:0),h=Math.max(ht,M?lq+5:0);cabe(h+2);
+      cor(246);cs+="0.667 G\n";caixa(L,y,W,h,.2,true);let ty=y+7.2;cor(85);txt(b.rotulo.toUpperCase(),L+4,y+5,"b",7.5);ty+=4.6;
+      lt.forEach(r=>{cor(95);txt(r.k,L+4,ty,"b",7.5);cor(20);r.v.forEach((l,i)=>{txt(l,L+4+lab,ty+i*5,"b",11.5);if(r.u)liga(L+4+lab,ty+i*5-4,ofiLarg(l,"b",11.5),5.2,r.u)});ty+=(r.v.length-1)*5;
+        if(r.m){ty+=4.4;cs+="0.07 0.32 0.70 rg\n";txt(r.m,L+4+lab,ty,"n",9);liga(L+4+lab,ty-3,ofiLarg(r.m,"n",9),3.8,r.u)}ty+=8});
+      if(lg.length){ty-=2.4;cor(85);lg.forEach(l=>{txt(l,L+4,ty,"n",8.5);ty+=3.8})}
+      if(M){const x0=R-lq-2.5,y0=y+(h-lq)/2,m=lq/(M.length+6),c=v=>(v*OFI_MM).toFixed(3);cs+=`1 g ${X(x0)} ${Y(y0+lq)} ${c(lq)} ${c(lq)} re f\n0 g\n`;
+        M.forEach((ln,i)=>{for(let j=0;j<ln.length;j++){if(!ln[j])continue;let k=j;while(k<ln.length&&ln[k])k++;cs+=`${c(x0+(j+3)*m)} ${((OFI_H-y0-(i+4)*m)*OFI_MM).toFixed(3)} ${c((k-j)*m)} ${c(m)} re\n`;j=k}});cs+="f\n";liga(x0,y0,lq,lq,b.qr)}
+      cor(25);y+=h+Math.max(6,7.5*K)},
+    // lista numerada compacta, com a frase de abertura; não se divide entre páginas
+    lista(b){const I=b.itens.map(x=>ofiQuebra(x,"n",D.S,W-12)),lh=D.LH;cabe(Math.min(120,(I.reduce((a,l)=>a+l.length,0)+1)*lh+I.length*1.2+3));cor(25);txt(b.texto,L,y,"n",D.S);y+=lh+1.2;
+      I.forEach((ls,i)=>{txt(i+1+".",L+4,y,"n",D.S);ls.forEach(l=>{txt(l,L+12,y,"n",D.S);y+=lh});y+=1.2});y+=2.6*K},
     junto(b){cabe(b.mm+(b.mk||0)*K)},                       // o que vem a seguir, até b.mm, não se separa
     contatos(b){const lab=40,cx=L+4+lab,wr=W-lab-8,nl=ofiQuebra(b.nome,"b",11,W-8),fin=b.fin?ofiQuebra(b.fin,"n",10,wr):[];
       // coluna do contato: a do maior que deixa o nome ao lado; e-mail mais comprido leva o nome embaixo (e só encolhe se passar da linha)
@@ -304,8 +367,9 @@ function docMonta(pg,o){
   let ixo="";if(o&&o.estilo==="sf"&&typeof SF_IC!=="undefined")Object.keys(SF_IC).forEach(k=>{const j=SF_IC[k],b=atob(j.b64);
     const n=add(`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n${b}\nendstream`);ixo+=` /Ic_${k} ${n} 0 R`});
   const res=`<< /Font << /F1 ${fn[0]} 0 R /F2 ${fn[1]} 0 R /F3 ${fn[2]} 0 R >> /XObject << /Im1 ${imo} 0 R${ixo} >> >>`;
-  const kids=pg.map(c=>{const co=add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
-    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources ${res} /Contents ${co} 0 R >>`)});
+  const kids=pg.map(c=>{const an=[];c=c.replace(/%LIGA (\S+) (\S+) (\S+) (\S+) (\S+)\n/g,(_,a,b,d,e,u)=>{an.push(add(`<< /Type /Annot /Subtype /Link /Rect [${a} ${b} ${d} ${e}] /Border [0 0 0] /A << /S /URI /URI (${ofiEsc(u)}) >> >>`));return""});
+    const co=add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources ${res} /Contents ${co} 0 R${an.length?" /Annots ["+an.map(k=>k+" 0 R").join(" ")+"]":""} >>`)});
   ob[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
   // metadados: título, assunto, palavras-chave (tipo, serventia, classe, mov.), autor = a serventia, data.
   // Nada que identifique pessoa (parte, CPF, endereço): o metadado viaja escondido com o arquivo.
@@ -431,10 +495,16 @@ function docHtml(o){
       case"par":H.push(ofiHpar(b.texto,{b:!!b.negrito}));break;
       case"nota":H.push(ofiHpar(b.texto,{sz:10}));break;
       case"cartao":H.push(ofiHtab([...(b.forte||b.titulo?[[b.forte||"",[b.titulo,b.dir].filter(Boolean).join(" · "),1]]:[]),...b.linhas.map(r=>[r[0],[].concat(r[1]).filter(v=>v&&!v.sp).map(v=>typeof v==="string"?v:v.q||v.s||(v.t+(v.d?" ("+v.d+")":"")))])]));break;
+      case"lista":H.push(`<p style="line-height:1.4; text-align:justify">${[ofiHsp(b.texto),...b.itens.map((x,i)=>ofiHsp(i+1+". "+x))].join("<br />")}</p>`);break;
       case"npar":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.n+". "+b.texto)}</p>`);break;
       case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
       case"rotulo":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
       case"dest":{const T=[b,...(b.mais||[])];H.push(ofiHtab(T.map((d,i)=>[i?"":T.length>1?"Destinatários":"Destinatário",[d.nome,d.envio].filter(Boolean)])));break}
+      case"canais":{const M=b.qr?ofiQr(b.qr):null,q=M?ofiQrPng(M,3):null,a=(u,x)=>`<a href="${ofiHesc(u).replace(/"/g,"&quot;")}" target="_blank">${x}</a>`,cz=`background-color:${OFI_HFUNDO}; line-height:1.4; padding:9px; vertical-align:middle`;
+        H.push(`<table border="0" cellpadding="9" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr><td style="${cz}">${ofiHsp(b.rotulo.toUpperCase(),{sz:11,b:true})}<br />`+
+          b.linhas.map(r=>`<br />${ofiHsp(r[0]+": ")}${r[3]?ofiHsp(r[1],{sz:14,b:true})+"<br />"+a(r[2],ofiHsp(r[3],{sz:11})):r[2]?a(r[2],ofiHsp(r[1],{sz:14,b:true})):ofiHsp(r[1],{sz:14,b:true})}`).join("<br />")+
+          (q&&b.leg?`<br /><br />${ofiHsp(b.leg,{sz:11})}`:"")+`</td>`+(q?`<td style="${cz}; text-align:center; width:${q.n+18}px">${a(b.qr,`<img alt="QR code do WhatsApp" height="${q.n}" src="data:image/png;base64,${q.b64}" style="height:${q.n}px; width:${q.n}px" width="${q.n}" />`)}</td>`:"")+
+          `</tr></tbody></table>`,`<p style="line-height:1"><span style="font-size:4px">&nbsp;</span></p>`);break}
       case"contatos":{const td=(g,x)=>`background-color:${g}; border-bottom:1px solid #cccccc; line-height:1.2; padding:9px; vertical-align:middle${x||""}`;let n=0;const g=()=>n++%2?"#ffffff":OFI_HFUNDO;
         H.push(`<table border="0" cellpadding="9" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr><td colspan="3" style="${td(OFI_HTIT)}">${ofiHsp(b.rotulo.toUpperCase(),{sz:11,b:true})}<br />${ofiHsp(b.nome,{sz:13,b:true})}</td></tr>`+
           b.linhas.map(r=>{const c=g();return `<tr><td style="${td(c,"; white-space:nowrap; width:170px")}">${ofiHsp(String(r[0]).toUpperCase(),{sz:11,b:true})}</td><td style="${td(c,"; white-space:nowrap")}">${ofiHsp(r[1],{sz:13,b:true})}</td><td style="${td(c)}">${ofiHsp(b.nome)}</td></tr>`}).join("")+

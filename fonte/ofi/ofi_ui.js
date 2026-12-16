@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id);
 if(!$("ex_root"))return;
 const KEY="mesa_ofi_cfg";
-const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","magCargo","magNome","nome","cargo"];
+const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","whats","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
 let P=null,CARDS=[],seq=0,DL=null,MODO="ofi",A=null,CAT=null,CATD={};
 // Na cópia publicada dentro do Claude o navegador não deixa baixar por link: lá se usa o capability "downloads".
@@ -384,11 +384,26 @@ function cirHtml(){const L=CATD.cir,n=L.length,ar=(x,i)=>`aria-label="${x} do de
     <div class="ex-cq"><select class="in" data-ci="${i}" data-ck="pos" ${ar("Posição",i)}><option value="">Quem é?</option>${CIR_POS.map(o=>`<option${o===x.pos?" selected":""}>${o}</option>`).join("")}</select>${x.pos==="Outro"?`<input class="in" data-ci="${i}" data-ck="qual" value="${esc(x.qual)}" placeholder="qual? ex.: testemunha" ${ar("Qual posição",i)}>`:""}<input class="in" data-ci="${i}" data-ck="nome" value="${esc(x.nome)}" placeholder="Nome de quem será intimado" list="ex_partes" autocomplete="off" ${ar("Nome",i)}></div>
     ${linhas(x,i,"fones","Telefone","(62) 99999-9999","tel")}${linhas(x,i,"mails","E-mail","nome@exemplo.com","email")}
     ${x.fin!=null?`<div class="ex-cl ex-clf"><span class="ex-clr">Finalidade</span><textarea class="ta" data-ci="${i}" data-ck="fin" placeholder="só deste destinatário" ${ar("Finalidade",i)}>${esc(x.fin)}</textarea><button type="button" class="ex-x" data-cx="${i}|fin" aria-label="Remover a finalidade própria do destinatário ${i+1}">Remover</button></div>`:""}
-    <div class="ex-cb"><button type="button" class="btn ghost ex-padd" data-cadd="${i}|fones">+ Telefone</button><button type="button" class="btn ghost ex-padd" data-cadd="${i}|mails">+ E-mail</button>${x.fin==null&&n>1?`<button type="button" class="btn ghost ex-padd" data-cadd="${i}|fin">+ Finalidade só deste</button>`:""}</div></div>`).join("")+`<button type="button" class="btn ghost ex-padd" data-cadd="novo">+ Adicionar destinatário</button>`}
+    <div class="ex-cb"><button type="button" class="btn ghost ex-padd" data-cadd="${i}|fones">+ Telefone</button><button type="button" class="btn ghost ex-padd" data-cadd="${i}|mails">+ E-mail</button>${x.fin==null&&n>1?`<button type="button" class="btn ghost ex-padd" data-cadd="${i}|fin">+ Finalidade só deste</button>`:""}</div></div>`).join("")+`<button type="button" class="btn ghost ex-padd" data-cadd="novo">+ Adicionar destinatário</button>`+cirPerHtml()}
+// Orientações ao perito: aparecem ao escolher "Perito", já preenchidas
+function cirPerHtml(){if(!cirPerito(CATD))return"";const p=CATD.cirPer=CATD.cirPer||cirPerNovo(cfg);
+  const lista=(k,tit,mais,ph)=>`<p class="fl">${tit}</p>${p[k].map((v,j)=>`<div class="ex-pl ex-perl"><textarea class="ta" rows="1" data-per="${k}" data-pj="${j}" placeholder="${ph}" aria-label="${tit}, item ${j+1}">${esc(v)}</textarea><button type="button" class="ex-x" data-px="${k}|${j}" aria-label="Remover o item ${j+1}">Remover</button></div>`).join("")}<button type="button" class="btn ghost ex-padd" data-padd="${k}">+ ${mais}</button>`;
+  return `<div class="ex-cir ex-per"><label class="ex-ck" style="margin:0"><input type="checkbox" data-per="on"${p.on?" checked":""}><span><b>Orientações ao perito</b> <span class="ex-src">já preenchidas; mude, retire ou acrescente o que precisar</span></span></label>${p.on?`
+    <label class="ex-ck"><input type="checkbox" data-per="copia"${p.copia?" checked":""}><span>Pedir à Central que envie ao perito cópia desta certidão, da decisão e dos quesitos</span></label>
+    <label class="fl" for="ex_per_pz">Prazo para dizer se aceita <span class="ex-src">em branco, sai "o fixado na decisão"</span></label><div class="ex-pz"><input class="in" id="ex_per_pz" data-per="prazo" inputmode="numeric" value="${esc(p.prazo)}"><select class="in" data-per="un" aria-label="Contagem do prazo">${["dias úteis","dias corridos"].map(o=>`<option${o===p.un?" selected":""}>${o}</option>`).join("")}</select></div>
+    ${lista("aceite","O que informar no aceite","Item","ex.: currículo")}${lista("geral","Outras orientações","Orientação","ex.: comparecer à audiência")}`:""}</div>`}
+// a finalidade da nomeação entra sozinha e sai se o perito sair, desde que ninguém a tenha mudado
+function cirFinPer(){const x=$("ex_k_finalidade"),v=cirT(CATD.finalidade);if(cirPerito(CATD)){if(!v)CATD.finalidade=CIR_FINPER}else if(v===CIR_FINPER)CATD.finalidade="";if(x)x.value=CATD.finalidade||""}
 function cirPinta(foco){const b=$("ex_k_cir");b.innerHTML=cirHtml();catMaisPinta();const x=foco&&b.querySelector(foco);if(x)x.focus({preventScroll:true})}
 function cirAvisos(){CATD.cir.forEach((x,i)=>["fones","mails"].forEach(k=>x[k].forEach((v,j)=>{const a=$("ex_catf").querySelector(`[data-cav="${i}|${k}|${j}"]`);if(!a)return;
   const e=k==="fones"?cirFoneErro(v,cirTodosFones(CATD)):cirMailErro(v);a.textContent=e;a.hidden=!e})))}
 const cirPolo=n=>{const N=expNorm(n),t=k=>ofiLista((P&&P[k])||[]).some(x=>expNorm(x)===N);return !N?"":t("ativo")?"Parte autora":t("passivo")?"Parte ré":""};
+$("ex_catf").addEventListener("input",e=>{const el=e.target,k=el.dataset&&el.dataset.per;if(!k||!CATD.cirPer||el.type==="checkbox"||el.tagName==="SELECT")return;const p=CATD.cirPer;
+  if(el.dataset.pj!=null)p[k][+el.dataset.pj]=el.value;else p[k]=el.value.replace(/\D/g,"");catMarca()});
+$("ex_catf").addEventListener("change",e=>{const el=e.target,k=el.dataset&&el.dataset.per;if(!k||!CATD.cirPer)return;
+  if(el.type==="checkbox"){CATD.cirPer[k]=el.checked?1:0;if(k==="on")cirPinta('[data-per="on"]')}else if(k==="un")CATD.cirPer.un=el.value;else if(k==="prazo")el.value=CATD.cirPer.prazo;catMarca()});
+$("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-padd],[data-px]");if(!b||!CATD.cirPer)return;const p=CATD.cirPer;
+  if(b.dataset.padd){const k=b.dataset.padd;p[k].push("");cirPinta(`[data-per="${k}"][data-pj="${p[k].length-1}"]`)}else{const [k,j]=b.dataset.px.split("|");p[k].splice(+j,1);cirPinta()}});
 $("ex_catf").addEventListener("input",e=>{const el=e.target,D=el.dataset;if(!D||D.ci==null||el.tagName==="SELECT")return;const x=CATD.cir[+D.ci];
   if(D.cj!=null)x[D.ck][+D.cj]=el.value;else x[D.ck]=el.value;
   if(D.ck==="nome"){$("ex_catf").querySelectorAll(`[data-cnome="${D.ci}"]`).forEach(s=>{s.textContent=el.value});
@@ -398,7 +413,7 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target,D=el.dataset;if(!D|
   if(D.ck==="pos"){x.pos=el.value;const k=x.pos==="Parte autora"?"ativo":x.pos==="Parte ré"?"passivo":"",N=k?ofiLista((P&&P[k])||[]):[];
     // a troca de posição só mexe no nome vazio ou no que veio do outro polo
     if(k&&(!cirT(x.nome)||(cirPolo(x.nome)&&cirPolo(x.nome)!==x.pos)))x.nome=N.length===1?N[0]:"";
-    cirPinta(`[data-ci="${D.ci}"][data-ck="${x.pos==="Outro"?"qual":"nome"}"]`);return}
+    cirFinPer();cirPinta(`[data-ci="${D.ci}"][data-ck="${x.pos==="Outro"?"qual":"nome"}"]`);return}
   if(D.ck==="fones"){const S=cirSepara(el.value);if(S){x.fones.splice(+D.cj,1,...S);cirPinta();return}el.value=x.fones[+D.cj]=cirFone(el.value)}
   else if(D.ck==="mails"){const S=el.value.split(/[;,\s]+/).filter(Boolean);if(S.length>1&&S.every(m=>!cirMailErro(m))){x.mails.splice(+D.cj,1,...S);cirPinta();return}el.value=x.mails[+D.cj]=cirT(el.value)}
   cirAvisos();catMaisPinta()});
@@ -408,7 +423,7 @@ $("ex_catf").addEventListener("click",e=>{const ir=e.target.closest("[data-aoir]
   if(b.dataset.cadd==="novo"){L.push(cirNovo());cirPinta(`[data-ci="${L.length-1}"][data-ck="pos"]`);return}
   const [i,k,j]=(b.dataset.cadd||b.dataset.cx).split("|"),x=L[+i];
   if(b.dataset.cadd){if(k==="fin"){x.fin="";cirPinta(`[data-ci="${i}"][data-ck="fin"]`)}else{x[k].push("");cirPinta(`[data-ci="${i}"][data-ck="${k}"][data-cj="${x[k].length-1}"]`)}return}
-  if(!k)L.splice(+i,1);else if(k==="fin")x.fin=null;else x[k].splice(+j,1);cirPinta()});
+  if(!k){L.splice(+i,1);cirFinPer()}else if(k==="fin")x.fin=null;else x[k].splice(+j,1);cirPinta()});
 // mais de um destinatário: nomes soltos (data-mk, alvará e ofício) ou ficha completa (data-dm, mandado)
 function catMaisPinta(){catDescPinta();if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);catMarca()}
 $("ex_catf").addEventListener("input",e=>{const el=e.target,D=el.dataset;if(!D)return;

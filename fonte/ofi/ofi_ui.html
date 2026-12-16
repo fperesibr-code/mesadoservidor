@@ -21,6 +21,7 @@
 #ex_root .ex-ck{display:flex;gap:9px;align-items:center;margin:10px 0 0;font-size:14px;cursor:pointer;width:fit-content}#ex_root .ex-ck input{width:17px;height:17px;margin:0;flex:none}#ex_root .in:disabled{opacity:.5;cursor:not-allowed}
 #ex_root .ex-cir{margin:12px 0 0;padding:10px 14px 14px;border:1px solid var(--line);border-radius:12px}#ex_root .ex-cir .in{margin:0}#ex_root .ex-cq{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}#ex_root .ex-cq select{flex:0 0 160px;width:160px}#ex_root .ex-cq input{flex:1 1 200px;width:auto}
 #ex_root .ex-cl{display:grid;grid-template-columns:92px minmax(0,1.1fr) minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}#ex_root .ex-clr{font-size:13px;font-weight:600;color:var(--soft)}#ex_root .ex-cl .in{font-weight:600;letter-spacing:.02em}#ex_root .ex-cln{font-size:14px;overflow-wrap:anywhere}#ex_root .ex-cl .ex-endav{grid-column:2/-1;margin:4px 0 0}#ex_root .ex-clf{grid-template-columns:92px minmax(0,1fr) auto}#ex_root .ex-clf .ta{min-height:56px;margin:0}#ex_root .ex-cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}#ex_root .ex-atl{justify-content:space-between}#ex_root .ex-atl>span{flex:1 1 220px}#ex_root .ex-atl .btn{min-height:32px;padding:4px 12px;font-size:13px}
+#ex_root .ex-per{border-left:4px solid var(--hot)}#ex_root .ex-perl{margin:0 0 6px}#ex_root .ex-perl .ta{flex:1;margin:0;min-height:44px!important;padding:9px 12px;font-size:14.5px;line-height:1.4;field-sizing:content}
 #ex_root .ex-novo{margin-bottom:16px}#ex_root .ex-novo p{margin:0}#ex_root .ex-novo .row{margin:8px 0 0}#ex_root .ex-novo .btn{min-height:36px;padding:6px 12px;font-size:13.5px}
 #ex_root .ex-fn{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
 #ex_root .ex-fn>div{flex:1 1 280px}
@@ -58,6 +59,7 @@
     <label class="fl" for="ex_c_end">Endereço</label><input class="in" id="ex_c_end" data-c="end">
     <div class="ex-pr">
       <div><label class="fl" for="ex_c_contato">Telefones e balcão virtual</label><input class="in" id="ex_c_contato" data-c="contato"></div>
+      <div><label class="fl" for="ex_c_whats">WhatsApp da serventia <span class="ex-src">opcional; usado na resposta do perito</span></label><input class="in" id="ex_c_whats" data-c="whats" inputmode="tel" placeholder="número institucional, com DDD"></div>
       <div><label class="fl" for="ex_c_email">Canal para resposta, padrão</label><input class="in" id="ex_c_email" data-c="email" inputmode="email" placeholder="e-mail institucional da serventia ou Malote Digital"></div>
     </div>
     <div class="ex-g4">

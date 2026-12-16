@@ -687,6 +687,22 @@ function cirFoneErro(v,todos){const s=cirT(v);if(!s)return"";if(/^\+(?!55)/.test
   return (todos||[]).filter(x=>cirDig(x)===n).length>1?"Este número está repetido.":""}
 function cirMailErro(v){const s=cirT(v);return !s||/^[^\s@;,]+@[^\s@;,]+\.[^\s@;,.]{2,}$/.test(s)?"":"Confira o e-mail: deixe um endereço por campo."}
 const cirTodosFones=d=>cirLista(d).flatMap(x=>x.fones||[]);
+// WhatsApp da serventia: o aplicativo costuma mostrar o celular sem o 9 (+55 62 9999-9999). O documento traz o número
+// completo, e o link usa os dígitos como foram informados.
+function cirZapMostra(v){const n=cirDig(v);return n.length===10&&/[6-9]/.test(n[2])?cirFone(n.slice(0,2)+"9"+n.slice(2)):cirFone(v)}
+function cirZapLink(v,autos){const t=String(v||"").replace(/\D/g,""),n=/^55\d{10,11}$/.test(t)?t:"55"+cirDig(v),a=ofiAutosCurto(autos);
+  return "https://wa.me/"+n+(a?"?text="+encodeURIComponent("Processo "+a):"")}
+const CIR_CANAIS=["E-mail e WhatsApp","Só e-mail","Só WhatsApp"];
+function cirCanais(d,c){const m=cirRespMail(d,c),z=cirT(d.cirZap)||cirT(c&&c.whats),q=d.cirCan||CIR_CANAIS[0];return{mail:q==="Só WhatsApp"?"":m,zap:q==="Só e-mail"?"":z}}
+// orientações ao perito: entram prontas quando o destinatário é perito; cada linha pode ser mudada, retirada ou acrescentada
+function cirPerNovo(c){const g=String((c&&c.contato)||"").match(/Gabinete Virtual:?\s*(\(?\d{2}\)?\s*[\d-]{8,11})/i);
+  return{on:1,prazo:"",un:"dias úteis",copia:1,
+   aceite:["CPF","Endereço, telefone e e-mail atualizados","Dados bancários de conta de titularidade própria, para a transferência dos honorários",
+     "Demais informações exigidas na decisão, conforme a forma de custeio (proposta de honorários, currículo, PIS/NIT ou datas das diligências)"],
+   geral:["Os demais prazos e condições, inclusive os de agendamento da perícia e de entrega do laudo, constam da decisão.",
+     ...(g?["Dúvidas sobre a perícia podem ser esclarecidas com o Gabinete Virtual, pelo telefone "+g[1]+"."]:[])]}}
+const cirPerOn=d=>cirPerito(d)&&!!(d.cirPer&&d.cirPer.on);
+const CIR_FINPER="Intimar o perito da nomeação e para dizer se aceita o encargo, conforme as orientações desta certidão";
 function cirFaltam(d,c){const f=[],L=cirLista(d),n=L.length;
   L.forEach((x,i)=>{const q=n>1?" do destinatário "+(i+1):" do destinatário",tem=k=>(x[k]||[]).some(v=>cirT(v));
     if(!x.pos)f.push("quem é o destinatário"+(n>1?" "+(i+1):""));else if(x.pos==="Outro"&&!cirT(x.qual))f.push("qual é a posição"+q);
@@ -694,7 +710,11 @@ function cirFaltam(d,c){const f=[],L=cirLista(d),n=L.length;
     if((x.fones||[]).some(v=>cirFoneErro(v,cirTodosFones(d))))f.push("telefone"+q+" (veja o aviso no campo)");
     if((x.mails||[]).some(cirMailErro))f.push("e-mail"+q+" (veja o aviso no campo)")});
   if(!cirT(d.finalidade)&&!L.every(x=>cirT(x.fin)))f.push("finalidade");
-  if(cirResp(d)&&!cirRespMail(d,c))f.push("e-mail para a resposta");return f}
+  if(cirResp(d)){const q=d.cirCan||CIR_CANAIS[0],K=cirCanais(d,c);if(!K.mail&&q!=="Só WhatsApp")f.push("e-mail para a resposta");if(!K.zap&&q==="Só WhatsApp")f.push("WhatsApp para a resposta");
+    if(K.mail&&cirMailErro(K.mail))f.push("e-mail para a resposta (confira o endereço)");if(K.zap&&cirDig(K.zap).length<10)f.push("WhatsApp para a resposta (DDD e número)")}
+  // a cópia da certidão levaria ao perito os telefones e e-mails das outras pessoas
+  if(cirPerOn(d)&&d.cirPer.copia&&L.some(x=>x.pos!=="Perito"))f.push("uma certidão só para o perito: ele recebe cópia deste documento e veria os contatos dos outros destinatários (ou desmarque a cópia)");
+  return f}
 const cirPerito=d=>cirLista(d).some(x=>x.pos==="Perito");
 const cirResp=d=>/^Incluir/.test(d.cirResp||"")||(!/^Não/.test(d.cirResp||"")&&cirPerito(d));
 const cirRespMail=(d,c)=>cirT(d.cirMail)||(/@/.test((c&&c.email)||"")?cirT(c.email):"");
@@ -705,8 +725,10 @@ EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:
   {k:"cir",r:"Destinatários",t:"cir"},
   {k:"finalidade",r:"Finalidade",t:"ta",lin:80,ph:"ex.: intimar para comparecer à audiência de conciliação do dia 20/01/2027, às 14h",d:"vale para todos, menos para quem tiver finalidade própria"},
   {k:"obs",r:"Observação",t:"ta",lin:56,ph:"opcional: em branco, não sai"},
-  {k:"cirResp",r:"Aviso de resposta por e-mail",t:"sel",op:["Só se houver perito","Incluir sempre","Não incluir"],meia:1},
-  {k:"cirMail",r:"E-mail para a resposta",t:"in",meia:1,ph:"em branco, o da serventia"}],
+  {k:"cirResp",r:"Mostrar canais para a resposta",t:"sel",op:["Só se houver perito","Incluir sempre","Não incluir"],meia:1},
+  {k:"cirCan",r:"Por onde responder",t:"sel",op:CIR_CANAIS,meia:1},
+  {k:"cirMail",r:"E-mail para a resposta",t:"in",meia:1,ph:"em branco, o da serventia"},
+  {k:"cirZap",r:"WhatsApp para a resposta",t:"in",meia:1,ph:"em branco, o da serventia",d:"sai com link e QR code"}],
  faltam:cirFaltam,
  blocos(d,c,P){const L=cirLista(d),B=[{t:"quadro",linhas:expQuadro(P)}],n=L.length;
   B.push({t:"par",texto:`Certifico e dou fé que, ${expMov(d.mov)?`em cumprimento à decisão de mov. ${expMov(d.mov)}, `:""}encaminho os autos à Central de Intimação Remota para a seguinte diligência:`.replace("que, encaminho","que encaminho")});
@@ -715,8 +737,22 @@ EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:
   L.forEach((x,i)=>{const F=(x.fones||[]).map(cirFone).filter(Boolean),M=(x.mails||[]).map(cirT).filter(Boolean),num=(A,r,s)=>A.map((v,j)=>[r+(A.length>1?" "+(j+1):"")+(s||""),v]);
    B.push({t:"contatos",rotulo:"Destinatário"+(n>1?" "+(i+1):"")+(x.pos?" · "+cirPos(x):""),nome:cirT(x.nome),linhas:[...num(F,"Telefone"," (WhatsApp)"),...num(M,"E-mail")],fin:cada?frase(cirT(x.fin)||d.finalidade):""})});
   const T=[["Finalidade",cada?[]:expParas(d.finalidade).map(frase)],["Observação",expParas(d.obs).map(frase)]].filter(r=>r[1].length);if(T.length)B.push({t:"quadro",linhas:T});
-  B.push({t:"junto",mm:cirResp(d)?27:21,mk:14}); // aviso, data e assinatura não ficam sozinhos na página seguinte
-  if(cirResp(d))B.push({t:"par",texto:`A resposta${cirPerito(d)?" do perito":""} deve ser encaminhada ao e-mail ${cirRespMail(d,c)||"[e-mail]"}.`});
+  const per=cirPerOn(d)?d.cirPer:null,K=cirCanais(d,c),lim=a=>(a||[]).map(cirT).filter(Boolean),mv=expMov(d.mov);
+  if(per){
+    if(per.copia)B.push({t:"par",negrito:true,texto:`Solicito à Central de Intimação Remota que envie ao perito, junto com a intimação, cópia desta certidão, da decisão${mv?" de mov. "+mv:""} e dos quesitos das partes, se houver.`});
+    B.push({t:"junto",mm:40},{t:"secao",texto:"Orientações ao perito"});
+    B.push({t:"par",texto:`O destinatário foi nomeado como perito nos autos em referência, conforme a decisão${mv?" de mov. "+mv:" de nomeação"}.`});
+    const pz=parseInt(per.prazo,10);
+    if(pz>0)B.push({t:"prazo",rotulo:"PRAZO PARA DIZER SE ACEITA O ENCARGO",texto:`${pz} (${ofiExtenso(pz)}) ${pz===1?per.un.replace("dias úteis","dia útil").replace("dias corridos","dia corrido"):per.un}`,obs:"contados do recebimento desta intimação"});
+    else B.push({t:"par",texto:"O prazo para dizer se aceita o encargo é o fixado na decisão."});
+    const A=lim(per.aceite);if(A.length){B.push({t:"lista",texto:"Ao aceitar, o perito deve informar:",itens:A.map((x,n)=>x.replace(/[.;]$/,"")+(n<A.length-1?";":"."))})}
+    lim(per.geral).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
+  if(cirResp(d)&&(K.mail||K.zap)){
+    if(per)B.push({t:"junto",mm:52},{t:"par",texto:K.mail&&K.zap?"O aceite e as respostas às intimações podem ser enviados por e-mail ou por WhatsApp. O laudo deve ser enviado por e-mail. Em todas as mensagens, indique o número do processo e a serventia.":"O aceite, as respostas às intimações e o laudo devem ser enviados pelo canal abaixo, com a indicação do número do processo e da serventia."});
+    const u=K.zap?cirZapLink(K.zap,P.autos):"";
+    B.push({t:"canais",rotulo:per||cirPerito(d)?"Para onde o perito envia a resposta":"Para onde enviar a resposta",linhas:[...(K.mail?[["E-mail",K.mail,"mailto:"+K.mail]]:[]),...(K.zap?[["WhatsApp",cirZapMostra(K.zap),u,u.replace(/^https:\/\//,"").replace(/\?.*$/,"")]]:[])],
+      qr:u,leg:"Para abrir a conversa, aponte a câmera do celular para o QR code ou clique nele."})}
+  B.push({t:"junto",mm:21,mk:14}); // data e assinatura não ficam sozinhas na página seguinte
   return B},
  desc(d){const L=cirLista(d),q=cirT(L[0].nome);return expDesc80("Autos à Central de Intimação Remota para intimar"+(q?" "+q:""),q?L.length:1)}});
 {const i=EXP_DOCS.findIndex(x=>x.id==="cert-cir"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");EXP_DOCS.splice(j+1,0,EXP_DOCS.splice(i,1)[0])}
