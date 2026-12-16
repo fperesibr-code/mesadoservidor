@@ -202,6 +202,9 @@ function docPags(o,D){
   let ctx=""; // item em curso (pauta): se a página virar no meio dele, a nova página diz de quem é a continuação
   function pagina(){if(cs)pages.push(cs);cs="";y=TOP}
   function cabe(h){if(y+h>BOT){pagina();cor(25);if(ctx){cor(95);txt(ctx+" (continuação)",L,y,"b",8.5);y+=6;cor(25)}}}
+  // linhas já quebradas, justificadas na largura w (a última fica à esquerda)
+  function linhasJ(ls,x,y0,w,sz,lh){ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,sob=w-ofiLarg(l,"n",sz);
+    txt(l,x,y0+i*lh,"n",sz,"l",i<ls.length-1&&n&&sob>0?sob*OFI_MM/n:0)})}
   function par(s,{f="n",sz=D.S,lh=D.LH,ind=0,just=true}={}){
     const w=W-ind,ls=ofiQuebra(s,f,sz,w);
     ls.forEach((l,i)=>{cabe(lh);const ult=i===ls.length-1,esp=(l.match(/ /g)||[]).length;
@@ -231,7 +234,7 @@ function docPags(o,D){
       cor(25);y+=h+Math.max(6,7.5*K)},
     // lista numerada compacta, com a frase de abertura; não se divide entre páginas
     lista(b){const I=b.itens.map(x=>ofiQuebra(x,"n",D.S,W-12)),lh=D.LH;cabe(Math.min(120,(I.reduce((a,l)=>a+l.length,0)+1)*lh+I.length*1.2+3));cor(25);txt(b.texto,L,y,"n",D.S);y+=lh+1.2;
-      I.forEach((ls,i)=>{txt(i+1+".",L+4,y,"n",D.S);ls.forEach(l=>{txt(l,L+12,y,"n",D.S);y+=lh});y+=1.2});y+=2.6*K},
+      I.forEach((ls,i)=>{txt(i+1+".",L+4,y,"n",D.S);linhasJ(ls,L+12,y,W-12,D.S,lh);y+=ls.length*lh+1.2});y+=2.6*K},
     junto(b){cabe(b.mm+(b.mk||0)*K)},                       // o que vem a seguir, até b.mm, não se separa
     contatos(b){const lab=40,cx=L+4+lab,wr=W-lab-8,nl=ofiQuebra(b.nome,"b",11,W-8),fin=b.fin?ofiQuebra(b.fin,"n",10,wr):[];
       // coluna do contato: a do maior que deixa o nome ao lado; e-mail mais comprido leva o nome embaixo (e só encolhe se passar da linha)
@@ -243,10 +246,10 @@ function docPags(o,D){
       const faixa=(h,g)=>{cabe(h);cor(g);cs+="0.667 G\n";caixa(L,y,W,h,.2,true)};
       rows.forEach((r,i)=>{const h=hr(r);faixa(h,i%2?255:246);const b0=r.emb?y+4.6+.9*K:y+h/2+1.3;cor(95);txt(r.k,L+4,b0,"b",7.5);cor(20);txt(r.v,cx,b0,"b",r.sz);
         cor(60);r.n.forEach((l,j)=>r.emb?txt(l,cx,b0+4.4+j*4,"n",9):txt(l,cx+cw+5,b0-(r.n.length-1)*2+j*4,"n",9));y+=h});
-      if(fin.length){faixa(hf,rows.length%2?255:246);cor(95);txt("Finalidade",L+4,y+5.6,"b",7.5);cor(25);fin.forEach((l,j)=>txt(l,cx,y+5.6+j*4.6,"n",10));y+=hf}
+      if(fin.length){faixa(hf,rows.length%2?255:246);cor(95);txt("Finalidade",L+4,y+5.6,"b",7.5);cor(25);linhasJ(fin,cx,y+5.6,wr,10,4.6);y+=hf}
       cor(25);y+=Math.max(6,7.5*K)},
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
-      ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4*K},
+      ofiQuebra(b.v,"n",sz,W-w).forEach((l,i,A)=>{cabe(5);linhasJ(i<A.length-1?[l,""]:[l],L+w,y,W-w,sz,0);y+=4.8});y+=3.4*K},
     par(b){par(b.texto,{f:b.negrito?"b":"n"})},
     nota(b){cor(95);par(b.texto,{sz:8.5,lh:3.9});y-=1.2*K;cor(25)},
     // parágrafo numerado (termo de audiência): número à esquerda, texto recuado e justificado

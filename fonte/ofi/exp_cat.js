@@ -719,7 +719,7 @@ const AO=[
  {k:"remessa-tribunal",n:"Remessa ao Tribunal",
   c:[{k:"fim",r:"Fim do prazo de contrarrazões",t:"data",d:"opcional",calc:{m:"fim",dias:15,quem:"Parte apelada"}}],
   t:d=>`Nos termos do art. 1.010, § 3º, do Código de Processo Civil (CPC) e do art. 130, XXXIV, ${CNPFJ}, interposta apelação e decorrido${d.fim?" em "+aoDataBR(d.fim):""} o prazo de contrarrazões, remeto os autos ao Tribunal de Justiça do Estado de Goiás.`,
-  s:"Retornando o processo do Tribunal, os autos irão à conclusão.",dsx:"Autos remetidos ao TJGO (apelação)"},
+  s:"Retornando o processo do Tribunal, as partes serão intimadas para requerer o que for de direito.",dsx:"Autos remetidos ao TJGO (apelação)"},
  {k:"suspensao-partes",n:"Suspensão a pedido das partes",
   c:[{k:"fim",r:"Último dia da suspensão",t:"data",d:"opcional",futuro:1,calc:{m:"susp",n:6,un:"meses",lim:[6,"meses"]}}],
   t:d=>`Nos termos do art. 313, II e § 4º, do Código de Processo Civil (CPC) e do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido pelas partes, ${d.fim?"até "+aoDataBR(d.fim)+", observado o limite de":"limitado a"} 6 (seis) meses.`,
