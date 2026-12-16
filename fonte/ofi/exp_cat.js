@@ -438,16 +438,19 @@ const EXP_DOCS=[
   {k:"providencia",r:"Providência",t:"ta",lin:110,req:1,
    ph:"O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa"},
   {k:"prazo",r:"Prazo para resposta, em dias",t:"num",ph:"10",meia:1,d:"em branco, saem 10 dias",off:d=>!!d.semPrazo},
-  {k:"resposta",r:"Para onde responder",t:"in",ph:"em branco, o canal da serventia",meia:1},
-  {k:"semPrazo",r:"Sem prazo para resposta",t:"chk"}],
+  {k:"canal",r:"Canal para resposta",t:"sel",op:OFI_CANAIS,meia:1},
+  {k:"semPrazo",r:"Sem prazo para resposta",t:"chk"},
+  {k:"resposta",r:"Detalhe do canal",t:"in",ph:"e-mail: em branco, o da serventia; malote: a unidade, se quiser; outro: descreva o canal"}],
+ liga(k,d,P,set){if(k==="canal"){d.resposta="";set("resposta","")}}, // trocou o canal: o detalhe do anterior sai
+ faltam(d){return d.canal==="Outro"&&!String(d.resposta||"").trim()?["detalhe do canal (qual é o outro canal)"]:[]},
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},
    {t:"quadro",linhas:[[expTodos(d,"destino").length>1?"Destinatários":"Destinatário",expTodos(d,"destino"),1]]}];
   B.push({t:"par",texto:`${expPorOrdem(P)}encaminho cópia do ato judicial de ${expRef(d.mov)}, proferido nos autos indicados acima, para cumprimento da providência abaixo.`.replace(/^encaminho/,"Encaminho")});
   B.push({t:"secao",texto:"Providência"});
   B.push({t:"par",texto:expPonto(d.providencia)});
-  const canal=d.resposta||c.email||"";
-  if(d.semPrazo)B.push({t:"par",texto:`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${canal?"para "+canal:"a este juízo"}, com referência ao número dos autos e deste ofício.`});
-  else B.push({t:"par",texto:`Solicito que a comprovação do cumprimento, ou a informação sobre eventual impedimento, seja encaminhada${canal?" para "+canal:" a este juízo"} no prazo de ${d.prazo||"10"} (${ofiExtenso?ofiExtenso(+(d.prazo||10)):""}) dias, salvo prazo diverso fixado no ato judicial, com referência ao número dos autos e deste ofício.`.replace(/\(\)\s/,"")});
+  const canal=(ofiCanal(d.canal,d.resposta,c.email)||{}).frase||"";
+  if(d.semPrazo)B.push({t:"par",texto:`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${canal?canal.replace(/,$/,""):"a este juízo"}, com referência ao número dos autos e deste ofício.`});
+  else B.push({t:"par",texto:`Solicito que a comprovação do cumprimento, ou a informação sobre eventual impedimento, seja encaminhada${canal?" "+canal:" a este juízo"} no prazo de ${d.prazo||"10"} (${ofiExtenso?ofiExtenso(+(d.prazo||10)):""}) dias, salvo prazo diverso fixado no ato judicial, com referência ao número dos autos e deste ofício.`.replace(/\(\)\s/,"")});
   return B}}
 ];
 

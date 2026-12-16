@@ -173,12 +173,14 @@ function docPags(o,D){
       const y0=y-(b.rotulo?8.2:4.6),pg0=pages.length;par(b.texto,{ind:5});if(pages.length===pg0)linha(L+.6,y0,L+.6,y-2.6*K-2.8,.8);y+=1.5*K},
     // prazo: faixa entre dois fios finos, com ícones vetoriais discretos (relógio e envelope)
     // prazo: faixa entre dois fios finos; à direita, depois de um fio vertical, o canal para resposta. Sem ícones.
-    prazo(b){cabe(b.junto||18);const h=15,top=y-3.5,temR=b.dir&&b.dir[1];
-      const xR=temR?R-Math.max(ofiLarg(b.dir[1],"n",10),ofiLarg(b.dir[0],"b",7.5)):R;
+    prazo(b){cabe(b.junto||18);const top=y-3.5,temR=b.dir&&[].concat(b.dir[1]).filter(Boolean).length;
+      // o canal pode ter mais de uma linha (e-mail ou malote, unidade): a faixa cresce junto
+      const ld=temR?[].concat(b.dir[1]).filter(Boolean).flatMap(v=>ofiQuebra(v,"n",10,66)):[],h=15+Math.max(0,ld.length-1)*4.4;
+      const xR=temR?R-Math.max(...ld.map(l=>ofiLarg(l,"n",10)),ofiLarg(b.dir[0],"b",7.5)):R;
       cs+="0.62 G\n";linha(L,top,R,top,.25);linha(L,top+h,R,top+h,.25);if(temR)linha(xR-7,top+3,xR-7,top+h-3,.25);
       cor(95);txt(b.rotulo||"PRAZO PARA RESPOSTA",L,top+5.4,"b",7.5);cor(20);
       txt(b.texto,L,top+11,"b",12.5);cor(95);txt(b.obs||"",L+2+ofiLarg(b.texto,"b",12.5),top+11,"n",9);
-      if(temR){cor(95);txt(b.dir[0],xR,top+5.4,"b",7.5);cor(20);txt(b.dir[1],xR,top+11,"n",10)}
+      if(temR){cor(95);txt(b.dir[0],xR,top+5.4,"b",7.5);cor(20);ld.forEach((l,i)=>txt(l,xR,top+11+i*4.4,"n",10))}
       cor(25);y=top+h+7*K},
     assin(b){y+=6*K;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
       cabe(b.pessoas.some(p=>p.manuscrita)?26:18);let yy=y;
@@ -319,6 +321,16 @@ function docPdfAjustado(o){
   for(const d of DOC_DENS.slice(1)){const u=docPdf(o,d);if(docPaginas(u)===1)return u}
   return u0}
 
+// Canal para resposta: linhas (o que sai na faixa do prazo) e frase (como entra no texto corrido).
+// E-mail em branco usa o canal dos Dados da serventia; no malote, o detalhe é a unidade; em "Outro", a descrição.
+const OFI_CANAIS=["E-mail","Malote Digital","E-mail ou Malote Digital","Outro"];
+function ofiCanalPadrao(v){v=String(v||"").trim();return !v||/@/.test(v)?["E-mail",""]:/^malote digital$/i.test(v)?["Malote Digital",""]:["Outro",v]}
+function ofiCanal(tipo,det,padrao){det=String(det||"").trim();const em=det||String(padrao||"").trim();
+  if(tipo==="Malote Digital")return {linhas:["Malote Digital",det],frase:"pelo Malote Digital"+(det?" ("+det+")":"")};
+  if(tipo==="Outro")return det?{linhas:[det],frase:"pelo seguinte canal: "+det.replace(/\s*[.;,]$/,"")+","}:null;
+  if(!em)return null;
+  if(tipo==="E-mail ou Malote Digital")return {linhas:[em,"ou Malote Digital"],frase:"para "+em+" ou pelo Malote Digital"};
+  return {linhas:[em],frase:"para "+em}}
 // Ofício: monta a lista de blocos a partir dos campos do formulário.
 // O anexo leva a assinatura junto (junto:36): assinatura sozinha na página, não.
 function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
@@ -327,6 +339,7 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
   const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=f.semPrazo?0:+f.prazo||0;
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
   const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
+  const canal=ofiCanal(f.canal,f.canalDet,c.email);
   const envioDe=x=>[x.envio,(x.destEnd||"").trim()].filter(Boolean).join(": ");
   return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,meta:{tipo:"Ofício",serventia:p.serventia,classe:p.classe,mov:f.mov||p.mov},numeroRef:"Ofício nº "+f.numero,
     autos:p.autos,cidade:c.cidade,data:ofiDataExtenso(f.dataObj),blocos:[
@@ -336,9 +349,9 @@ function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
     {t:"par",texto:juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
     {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
     ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
-    ...(prazoTxt?[{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:c.email?["RESPOSTA PARA",c.email]:null}]:[]),
+    ...(prazoTxt?[{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:canal?["RESPOSTA PARA",canal.linhas.filter(Boolean)]:null}]:[]),
     // sem prazo: a faixa não sai e, com ela, sairia o canal de resposta; por isso ele vem no texto
-    {t:"par",texto:!prazoTxt?`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${c.email?"para "+c.email:"a este juízo"} e indicar o número dos autos e deste ofício.`:c.email?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
+    {t:"par",texto:!prazoTxt?`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${canal?canal.frase:"a este juízo"} e indicar o número dos autos e deste ofício.`:canal?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
     {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
     {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}

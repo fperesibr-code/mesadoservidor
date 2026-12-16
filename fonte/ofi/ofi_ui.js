@@ -89,6 +89,7 @@ document.querySelectorAll("#ex_root [data-p]").forEach(el=>el.addEventListener("
 /* ----- cartões ----- */
 function novoCard(o){o=o||{};const c={id:++seq,dest:o.dest||"",envio:"E-mail",destEnd:"",numero:"",assunto:"",prov:o.pedido||"",
   prazo:o.prazo||10,unidade:o.unidade||"dias",prazoLido:!!o.prazo,semPrazo:false,mais:[],anexo:"",info:""};
+  [c.canal,c.canalDet]=ofiCanalPadrao(cfg.email);
   c.arquivo=cardArq(c);return c}
 const cardDests=c=>[c.dest,...c.mais.map(x=>x.dest)].map(x=>String(x||"").trim()).filter(Boolean);
 const cardArq=c=>ofiNomeArquivo(cardDests(c),P&&P.autos);
@@ -112,12 +113,13 @@ function cardHtml(c,i){
   <label class="fl" for="ex_in${c.id}">Informações adicionais <span class="ex-src">opcional: código de acesso aos autos, link da audiência, ordem especial</span></label><textarea class="ta" style="min-height:72px;margin-top:0" id="ex_in${c.id}" data-id="${c.id}" data-f="info" placeholder="ex.: Os autos podem ser consultados no Projudi com o código de acesso ...">${esc(c.info)}</textarea>
   <label class="fl" for="ex_pz${c.id}">Prazo para resposta</label><div class="ex-pz"><input class="in" id="ex_pz${c.id}" data-id="${c.id}" data-f="prazo" value="${esc(c.prazo)}" inputmode="numeric" aria-label="Prazo"><select class="in" id="ex_un${c.id}" data-id="${c.id}" data-f="unidade" aria-label="Unidade do prazo">${sel(c.unidade,["dias","horas"])}</select><span id="ex_pzx${c.id}"></span></div>
   <label class="ex-ck"><input type="checkbox" data-id="${c.id}" data-f="semPrazo"${c.semPrazo?" checked":""}><span>Sem prazo para resposta</span></label>
+  <label class="fl" for="ex_cn${c.id}">Canal para resposta</label><div class="ex-dml" style="margin-top:0"><select class="in" id="ex_cn${c.id}" data-id="${c.id}" data-f="canal">${sel(c.canal,OFI_CANAIS)}</select><input class="in" style="margin:0" id="ex_cd${c.id}" data-id="${c.id}" data-f="canalDet" value="${esc(c.canalDet)}" aria-label="Detalhe do canal para resposta"></div>
   <label class="fl" for="ex_ax${c.id}">Anexo</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
   <div class="ex-fn"><div><label class="fl" for="ex_fn${c.id}">Nome do arquivo</label><input class="in" id="ex_fn${c.id}" data-id="${c.id}" data-f="arquivo" value="${esc(c.arquivo)}"></div>
     ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn ghost" data-acao="html" data-id="${c.id}">Copiar para o Projudi</button><button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
-  if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!String(cfg.email||"").trim())f.push("canal para resposta (Dados da serventia)");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
+  if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!ofiCanal(c.canal,c.canalDet,cfg.email))f.push("canal para resposta");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
   if(!String(cfg.cargo||"").trim())f.push("cargo de quem assina (Dados da serventia)");else if(!/^ju[íi]za?\s+de\s+direito$/i.test(cfg.cargo.trim())&&!String(cfg.nome||"").trim())f.push("quem assina (Dados da serventia)");
   if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
   if(!clsOk())f.push("a classe como está na TPU (escolha na lista)");
@@ -128,6 +130,7 @@ function atualiza(c){
   const st=$("ex_s"+c.id);if(!st)return;
   const f=faltam(c);const mm=$("ex_m"+c.id);if(mm&&!f.length&&/^Antes/.test(mm.textContent))mm.hidden=true;st.textContent=f.length?"Falta preencher "+f.length:"Pronto para conferir";st.dataset.ok=f.length?"0":"1";
   ["ex_pz","ex_un"].forEach(k=>{const e=$(k+c.id);if(e)e.disabled=!!c.semPrazo});
+  const cd=$("ex_cd"+c.id);if(cd)cd.placeholder=c.canal==="Malote Digital"?"unidade da serventia no malote (opcional)":c.canal==="Outro"?"descreva: Balcão Virtual, endereço, petição nos autos...":cfg.email?cfg.email+" (em branco, sai este)":"e-mail institucional da serventia";
   const n=+c.prazo,x=$("ex_pzx"+c.id);if(x)x.innerHTML=c.semPrazo?"o ofício sai sem a faixa de prazo; o canal para resposta vai no texto":n>0?`sai no PDF como "${n} (${ofiExtenso(n)}) ${c.unidade==="horas"?(n===1?"hora":"horas"):(n===1?"dia":"dias")}"${c.prazoLido?" · <b>encontrado na decisão</b>":" · padrão, ajuste se a decisão fixar outro"}`:"";
   const ax=$("ex_ax"+c.id);if(ax&&!c._anexoEditado){ax.placeholder=P.mov?`cópia da decisão de mov. ${P.mov}`:"cópia da decisão de mov. ...";}
   const ds=cardDests(c);$("ex_t"+c.id).textContent=ds.length?ds[0]+(ds.length>1?" e mais "+(ds.length-1):""):"Novo ofício";
@@ -143,7 +146,8 @@ $("ex_cards").addEventListener("input",e=>{const el=e.target;if(!el.dataset.f)re
   if(k==="dest"&&!c._nomeEditado)c.arquivo=cardArq(c);
   if(k==="arquivo")c._nomeEditado=true;if(k==="anexo")c._anexoEditado=!!el.value.trim();if(k==="prazo"||k==="unidade")c.prazoLido=false;
   atualiza(c)});
-$("ex_cards").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.f){const c=card(el.dataset.id);(el.dataset.mi!=null?c.mais[+el.dataset.mi]:c)[el.dataset.f]=el.value;atualiza(c)}});
+$("ex_cards").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.f){const c=card(el.dataset.id);
+  if(el.dataset.f==="canal"){c.canalDet="";$("ex_cd"+c.id).value=""}(el.dataset.mi!=null?c.mais[+el.dataset.mi]:c)[el.dataset.f]=el.value;atualiza(c)}});
 $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]");if(!b)return;const c=card(b.dataset.id);if(!c)return;
   const a=b.dataset.acao;
   if(a==="rm"){CARDS=CARDS.filter(x=>x!==c);desenha();return}
