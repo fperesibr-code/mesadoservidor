@@ -34,13 +34,15 @@ function expSocAcoes(d){return /anônima/.test(d.socTipo||"")}
 /* ---------- o catálogo ---------- */
 // campos: k chave, r rótulo, t tipo (in|ta|num|sel|data), ph exemplo, d dica, req obrigatório,
 //         op opções do select, lin linhas do textarea, meia meia largura,
+//         calc:{m:"transito"|"fim"|"susp",dias,meio,quem,br} abre a contagem de prazo no próprio campo (br: grava dd/mm/aaaa);
+//         prev:"proj"|"edital" mostra, sob o campo, quando o prazo terminaria; ins:1 calcula e insere a frase no texto
 //         mais:"rótulo" permite acrescentar outros valores (expTodos); t "chk" guarda "1" ou ""; off(d) desliga o campo
 const EXP_DOCS=[
 {id:"edital-incertos",arq:"Edital de citacao - interessados incertos",grupo:"Editais",d100:1,nome:"Edital de citação · interessados incertos",
  titulo:"Edital de citação",sub:"Réus e interessados incertos ou desconhecidos",quem:"ordem",
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
-  {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1},
+  {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1,prev:"edital"},
   {k:"objeto",r:"Bem ou direito em discussão",t:"ta",lin:90,req:1,
    ph:"Descrição do imóvel, com matrícula e confrontações, ou do bem ou direito em discussão",
    d:"sai no quadro OBJETO DA AÇÃO"},
@@ -61,7 +63,7 @@ const EXP_DOCS=[
  titulo:"Edital de citação",sub:"Pessoa em local incerto ou não sabido",quem:"ordem",
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
-  {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1},
+  {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1,prev:"edital"},
   {k:"nome",r:"Nome de quem é citado",t:"in",req:1,meia:1},
   {k:"cpf",r:"CPF ou CNPJ",t:"in",meia:1},
   {k:"diligencias",r:"Diligências já tentadas",t:"ta",lin:64,
@@ -324,7 +326,7 @@ const EXP_DOCS=[
 {id:"cert-generica",arq:"Certidao",grupo:"Certidões",nome:"Certidão genérica",
  titulo:"Certidão",sub:"",quem:"servidor",livre:1,
  campos:[{k:"sub",r:"Assunto",t:"in",ph:"ex.: Decurso de prazo para contestar",d:"sai abaixo do título e no nome do arquivo"},
-  {k:"texto",r:"Texto da certidão",t:"ta",lin:140,req:1,
+  {k:"texto",r:"Texto da certidão",t:"ta",ins:1,lin:140,req:1,
    ph:"Certifico que ... (escreva só o que vem depois de \"Certifico que\"). Linha em branco começa outro parágrafo."}],
  blocos(d,c,P){const ps=expParas(d.texto);if(ps[0]&&!/^certifico\b/i.test(ps[0]))ps[0]="Certifico que "+ps[0]; // quem já começou com "Certifico" fica como escreveu
   return [{t:"quadro",linhas:expQuadro(P)},...ps.map(s=>({t:"par",texto:expPonto(s)}))]}},
@@ -332,9 +334,9 @@ const EXP_DOCS=[
 {id:"ato-generico",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · texto livre",
  titulo:"Ato ordinatório",sub:"",quem:"servidor",livre:1,
  campos:[{k:"sub",r:"Assunto",t:"in",ph:"ex.: Manifestação sobre a resposta do ofício",d:"sai abaixo do título e no nome do arquivo"},
-  {k:"texto",r:"Texto do ato",t:"ta",lin:140,req:1,
+  {k:"texto",r:"Texto do ato",t:"ta",ins:1,lin:140,req:1,
    ph:"ex.: Nos termos do art. 203, § 4º, do CPC, fica a parte autora intimada para... Linha em branco começa outro parágrafo."},
-  {k:"prazo",r:"Prazo em destaque, em dias",t:"num",ph:"opcional",meia:1,d:"aparece na faixa de prazo"},
+  {k:"prazo",r:"Prazo em destaque, em dias",t:"num",ph:"opcional",meia:1,d:"aparece na faixa de prazo",prev:"proj"},
   {k:"prazoRot",r:"Rótulo da faixa",t:"in",ph:"ex.: PRAZO PARA MANIFESTAÇÃO",meia:1}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},...expParas(d.texto).map(s=>({t:"par",texto:expPonto(s)}))];
   const pz=parseInt(d.prazo,10);
@@ -396,11 +398,11 @@ const EXP_DOCS=[
   {k:"execCpf",r:"CPF ou CNPJ do executado",t:"in",meia:1},
   {k:"mov",r:"Mov. da decisão",t:"in",ph:"ex.: 60",req:1,meia:1},
   {k:"arq",r:"Arq. da decisão",t:"in",ph:"ex.: 2",meia:1},
-  {k:"transito",r:"Trânsito em julgado",t:"in",ph:'data, ou "não se aplica" em alimentos (art. 528, § 1º)',req:1,meia:1},
+  {k:"transito",r:"Trânsito em julgado",t:"in",ph:'data, ou "não se aplica" em alimentos (art. 528, § 1º)',req:1,meia:1,calc:{m:"transito",br:1}},
   {k:"valor",r:"Valor da dívida",t:"in",ph:"ex.: R$ 12.345,67",req:1,meia:1},
   {k:"movCalc",r:"Mov. do cálculo",t:"in",ph:"ex.: 72",meia:1},
   {k:"ate",r:"Atualizado até",t:"in",ph:"ex.: 30/11/2026",meia:1},
-  {k:"decurso",r:"Fim do prazo para pagamento voluntário",t:"in",ph:"ex.: 28/11/2026",req:1,meia:1}],
+  {k:"decurso",r:"Fim do prazo para pagamento voluntário",t:"in",ph:"ex.: 28/11/2026",req:1,meia:1,calc:{m:"fim",dias:15,br:1,quem:"Parte executada"}}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
   B.push({t:"par",texto:"Nos termos do art. 517, § 2º, do Código de Processo Civil (CPC), certifico o teor da decisão proferida nestes autos, para fins de protesto, com os dados abaixo."});
   B.push({t:"secao",texto:"Dados do título"});
@@ -410,6 +412,7 @@ const EXP_DOCS=[
     ["Decisão",expRef(d.mov,d.arq)],["Trânsito em julgado",d.transito],
     ["Valor da dívida",[d.valor,d.movCalc?"conforme cálculo de "+expRef(d.movCalc):"",d.ate?"atualizado até "+d.ate:""].filter(Boolean).join(", "),1],
     ["Decurso do prazo",d.decurso?d.decurso+" (fim do prazo para pagamento voluntário)":""]]});
+  [d.transitoCt,d.decursoCt].filter(Boolean).forEach(x=>B.push({t:"par",texto:x}));
   B.push({t:"par",texto:"Esta certidão deve ser apresentada ao tabelionato de protesto acompanhada da decisão indicada acima."});
   return B}},
 
@@ -483,7 +486,7 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
  aviso:"Não use em processo do Juizado Especial: lá, as custas só são devidas nos casos da Tabela XI da Resolução TJGO n. 81/2017.",
  campos:[
   {k:"parte",r:"Quem é intimado",t:"sel",op:EXP_PARTES,meia:1,d:"quem requereu o ato"},
-  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",def:"5",meia:1,d:"5 dias, salvo se a decisão fixou outro"},
+  {k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",def:"5",meia:1,d:"5 dias, salvo se a decisão fixou outro",prev:"proj"},
   {k:"servicos",r:"Serviços",t:"serv",req:1,d:"marque um ou mais; a quantidade é por serviço"}],
  blocos(d,c,P){
   const S=expServMarcados(d),um=S.length===1,pz=parseInt(d.prazo,10)||5,parte=d.parte||EXP_PARTES[0];
@@ -524,7 +527,8 @@ const AO=[
   s:"Requerida a citação, será expedida a carta ou o mandado. Sem manifestação, os autos irão à conclusão.",
   ds:"a promover a citação após arresto"},
  {k:"sem-embargos",n:"Ausência de embargos ou impugnação",i:1,p:"parte exequente",pz:5,
-  t:(d,P)=>`Nos termos do art. 130, XXXII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, requerer o que entender de direito, porque não houve oposição de embargos ou de impugnação.`,
+  t:(d,P)=>`Nos termos do art. 130, XXXII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, requerer o que entender de direito, porque ${d.fim?"o prazo terminou em "+aoDataBR(d.fim)+" e ":""}não houve oposição de embargos ou de impugnação.`,
+  c:[{k:"fim",r:"Fim do prazo para embargos ou impugnação",t:"data",d:"opcional",calc:{m:"fim",dias:15,quem:"Parte executada"}}],
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a requerer: sem embargos ou impugnação"},
  {k:"carta-endereco",n:"Carta com endereço incorreto",i:1,p:"parte interessada",pz:5,fx:"Prazo para informar novo endereço",
   t:(d,P)=>`Nos termos do art. 130, VI, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, informar novo endereço, porque a carta${d.mov?" de mov. "+expMov(d.mov):""} retornou com indicação de mudança, destinatário desconhecido ou endereço inexistente ou insuficiente.`,
@@ -583,9 +587,9 @@ const AO=[
   t:(d,P)=>`Nos termos do art. 130, XIII, ${CNPFJ}, ${aoIntim(P)}, na pessoa de seu advogado, para dar andamento ao processo em ${aoPz(d,5)}, sob pena de extinção.`,
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a dar andamento ao processo"},
  {k:"curador-especial",n:"Curadoria especial do réu citado por edital",i:1,p:null,pz:15,fx:"Prazo para contestar",
-  t:(d)=>`Nos termos do art. 72, II, do Código de Processo Civil (CPC) e do art. 130, XXVIII, ${CNPFJ}, decorrido o prazo da citação por edital sem resposta, fica intimada a pessoa nomeada como defensora dativa na decisão de mov. ${expMov(d.mov)||"[X]"} para, em ${aoPz(d,15)}, atuar como curadora especial e apresentar contestação.`,
+  t:(d)=>`Nos termos do art. 72, II, do Código de Processo Civil (CPC) e do art. 130, XXVIII, ${CNPFJ}, decorrido${d.fim?" em "+aoDataBR(d.fim):""} o prazo da citação por edital sem resposta, fica intimada a pessoa nomeada como defensora dativa na decisão de mov. ${expMov(d.mov)||"[X]"} para, em ${aoPz(d,15)}, atuar como curadora especial e apresentar contestação.`,
   s:"Apresentada a contestação, a parte autora será intimada para réplica (art. 130, XXIV, do CNPFJ). Sem contestação, os autos irão à conclusão.",
-  c:[{k:"mov",r:"Mov. da decisão que nomeou",t:"in",req:1,meia:1}],dsx:"Curador especial intimado a contestar (réu citado por edital)"},
+  c:[{k:"mov",r:"Mov. da decisão que nomeou",t:"in",req:1,meia:1},{k:"fim",r:"Fim do prazo da citação por edital",t:"data",d:"opcional",calc:{m:"fim",dias:15,meio:"edital",quem:"Réu citado por edital"}}],dsx:"Curador especial intimado a contestar (réu citado por edital)"},
  {k:"leilao-negativo",n:"Leilão negativo",i:1,p:"parte exequente",pz:5,
   t:(d,P)=>`Nos termos do art. 130, LIII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre o prosseguimento da execução, inclusive quanto ao interesse na adjudicação do bem ou na alienação por iniciativa particular.`,
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"sobre o prosseguimento: leilão negativo"},
@@ -611,17 +615,20 @@ const AO=[
   t:()=>`Nos termos do art. 1.048, I, do Código de Processo Civil (CPC) e do art. 130, XXX, ${CNPFJ}, concedo à pessoa idosa a prioridade de tramitação requerida e procedo às anotações no sistema.`,
   s:"O processo segue o andamento regular, com a anotação de prioridade.",dsx:"Concedida e anotada prioridade de tramitação (pessoa idosa)"},
  {k:"reiteracao-oficio",n:"Reiteração de ofício",
-  t:(d)=>`Nos termos do art. 130, XLVII, ${CNPFJ}, esgotado o prazo sem resposta, providencio a expedição de novo ofício${d.mov?", reiterando os termos do ofício de mov. "+expMov(d.mov):", reiterando os termos do anterior"}.`,
+  t:(d)=>`Nos termos do art. 130, XLVII, ${CNPFJ}, esgotado${d.fim?" em "+aoDataBR(d.fim):""} o prazo sem resposta, providencio a expedição de novo ofício${d.mov?", reiterando os termos do ofício de mov. "+expMov(d.mov):", reiterando os termos do anterior"}.`,
   s:"Não havendo resposta em 15 (quinze) dias, os autos irão à conclusão (art. 130, XLVII, \"a\", do CNPFJ).",
-  c:[{k:"mov",r:"Mov. do ofício reiterado",t:"in",ph:"opcional",meia:1}],dsx:"Reiterado ofício sem resposta"},
+  c:[{k:"mov",r:"Mov. do ofício reiterado",t:"in",ph:"opcional",meia:1},{k:"fim",r:"Fim do prazo do ofício",t:"data",d:"opcional",calc:{m:"fim",dias:10,meio:"outro",quem:"Destinatário do ofício",nota:"Use a data em que o destinatário recebeu o ofício e o prazo que o ofício fixou."}}],dsx:"Reiterado ofício sem resposta"},
  {k:"remessa-tribunal",n:"Remessa ao Tribunal",
-  t:()=>`Nos termos do art. 1.010, § 3º, do Código de Processo Civil (CPC) e do art. 130, XXXIV, ${CNPFJ}, interposta apelação e decorrido o prazo de contrarrazões, remeto os autos ao Tribunal de Justiça do Estado de Goiás.`,
+  c:[{k:"fim",r:"Fim do prazo de contrarrazões",t:"data",d:"opcional",calc:{m:"fim",dias:15,quem:"Parte apelada"}}],
+  t:d=>`Nos termos do art. 1.010, § 3º, do Código de Processo Civil (CPC) e do art. 130, XXXIV, ${CNPFJ}, interposta apelação e decorrido${d.fim?" em "+aoDataBR(d.fim):""} o prazo de contrarrazões, remeto os autos ao Tribunal de Justiça do Estado de Goiás.`,
   s:"Retornando o processo do Tribunal, os autos irão à conclusão.",dsx:"Autos remetidos ao TJGO (apelação)"},
  {k:"suspensao-partes",n:"Suspensão a pedido das partes",
-  t:()=>`Nos termos do art. 313, II e § 4º, do Código de Processo Civil (CPC) e do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido pelas partes, limitado a 6 (seis) meses.`,
+  c:[{k:"fim",r:"Último dia da suspensão",t:"data",d:"opcional",futuro:1,calc:{m:"susp",n:6,un:"meses",lim:[6,"meses"]}}],
+  t:d=>`Nos termos do art. 313, II e § 4º, do Código de Processo Civil (CPC) e do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido pelas partes, ${d.fim?"até "+aoDataBR(d.fim)+", observado o limite de":"limitado a"} 6 (seis) meses.`,
   s:"Vencida a suspensão sem manifestação, a parte autora será intimada, na pessoa de seu advogado, para dar andamento ao processo (art. 130, XIII, do CNPFJ).",dsx:"Processo suspenso a pedido das partes (até 6 meses)"},
  {k:"suspensao-parte",n:"Suspensão a pedido de uma parte",
-  t:()=>`Nos termos do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido, limitado a 30 (trinta) dias.`,
+  c:[{k:"fim",r:"Último dia da suspensão",t:"data",d:"opcional",futuro:1,calc:{m:"susp",n:30,un:"dias",lim:[30,"dias"]}}],
+  t:d=>`Nos termos do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido, ${d.fim?"até "+aoDataBR(d.fim)+", observado o limite de":"limitado a"} 30 (trinta) dias.`,
   s:"Vencida a suspensão sem manifestação, a parte autora será intimada, na pessoa de seu advogado, para dar andamento ao processo (art. 130, XIII, do CNPFJ).",dsx:"Processo suspenso a pedido de uma parte (até 30 dias)"},
  {k:"remessa-cejusc",n:"Remessa ao CEJUSC para audiência de conciliação",
   t:(d)=>`Em cumprimento à decisão de mov. ${expMov(d.mov)||"[X]"}, e nos termos do art. 203, § 4º, do Código de Processo Civil (CPC), remeto os autos ao 2º Centro Judiciário de Solução de Conflitos e Cidadania (CEJUSC) Regional para a designação da audiência de conciliação.`,
@@ -635,7 +642,7 @@ const AO=[
   t:d=>{const dt=aoDataBR(d.transito),ct=d.cont==="1";
     return `Considerando o trânsito em julgado${dt?", ocorrido em "+dt+",":""} e a inexistência de pendências ou restrições em aberto, `+
       (ct?`promovo a criação da pendência "Arquivamento e Pedido Contadoria - Cálculo de Guia Final" para o devido arquivamento dos autos.`:"remeto os autos ao arquivo definitivo.")},
-  c:[{k:"transito",r:"Data do trânsito em julgado",t:"data",d:"opcional"},{k:"cont",r:"Enviar à Contadoria para apuração das custas finais",t:"chk"}],
+  c:[{k:"transito",r:"Data do trânsito em julgado",t:"data",d:"opcional",calc:{m:"transito"}},{k:"cont",r:"Enviar à Contadoria para apuração das custas finais",t:"chk"}],
   sin:"arquivar, arquivo, baixa, trânsito em julgado, contadoria, custas finais, guia final",
   dsx:d=>d.cont==="1"?"Sem pendências; criada pendência de cálculo da guia final para arquivar":"Trânsito em julgado; sem pendências; autos remetidos ao arquivo definitivo"},
  {k:"alvara-pericia",n:"Alvará de honorários periciais",
@@ -653,6 +660,7 @@ function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a).filte
 function aoBlocos(a,v,varios){const B=[];
   if(varios)B.push({t:"secao",texto:a.n});
   B.push({t:"par",texto:a.t(v,v.parte||a.p)});
+  (a.c||[]).forEach(f=>{if(f.calc&&v[f.k]&&v[f.k+"Ct"])B.push({t:"par",texto:v[f.k+"Ct"]})}); // contagem do prazo, se pedida
   if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
   if(a.s)B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
 // um documento só: a pessoa marca o ato (ou mais de um, que saem em seções no mesmo documento)

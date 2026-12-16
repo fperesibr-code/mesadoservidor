@@ -257,12 +257,103 @@ function catCampoHtml(f){
         (s.u?`<span class="ex-svq"><input class="in" data-svq="${s.k}" inputmode="numeric" value="${esc(o.qtd||"")}" placeholder="qtd."${o.on?"":" disabled"} aria-label="Quantidade de ${esc(s.u[1])}"> <span class="ex-src">${esc(s.u[1])}${s.d?" · "+esc(s.d):""}</span></span>`:"")+`</div>`}).join("")+`</div>`}
   // aviso ao lado do campo (mandados: endereço talvez incompleto); não trava a geração
   const av=f.av?(m=>`<p class="ex-endav" id="ex_av_${f.k}"${m?"":" hidden"}>${esc(m)}</p>`)(f.av(CATD)):"";
-  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`+av;
+  if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`+av+(f.ins?czBotao("in|"+f.k,"Calcular um prazo e inserir no texto"):"");
   if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
   const extra=(f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"")+(f.lista?' list="ex_partes" autocomplete="off"':"");
   const cx=`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}${f.off&&f.off(CATD)?" disabled":""}>`;
-  if(!f.mais)return rot+cx;
+  if(!f.mais)return rot+cx+(f.calc?czBotao("k|"+f.k):"")+(f.prev?pvHtml("k|"+f.k):"");
   return rot+cx+`<div class="ex-polo ex-mais">${(CATD[f.k+"Mais"]||[]).map((x,j)=>`<div class="ex-pl"><input class="in" data-mk="${f.k}" data-mi="${j}" value="${esc(x)}" aria-label="${esc(f.r)} ${j+2}" placeholder="${esc(f.r)} ${j+2}"><button type="button" class="ex-x" data-mkx="${f.k}" data-mi="${j}" aria-label="Remover ${esc(f.mais)} ${j+2}">Remover</button></div>`).join("")}</div><button type="button" class="btn ghost ex-padd" data-mkadd="${f.k}">+ Adicionar ${esc(f.mais)}</button>`}
+/* ----- contagem de prazo dentro do ato ----- */
+// Usa a calculadora de prazos de quem embute a ferramenta: EXT.prazos() -> Promise com a API da calculadora (calcula, MEIOS,
+// add, br, DOW, dow). Sem ela, nada disto aparece. Chaves: "ao|ato|campo", "k|campo", "in|campo" (frase no texto), "pv|..." (previsão).
+const CZ=!!(EXT&&typeof EXT.prazos==="function");let PZ_=null,PZERRO=0;
+const AO_PREV={desarquivamento:30,dilacao:15};
+const CZ_DOB=[["nao","Não"],["mp","Ministério Público (art. 180 do CPC)"],["faz","Fazenda Pública (art. 183 do CPC)"],["dp","Defensoria Pública (art. 186 do CPC)"]];
+// como cada marco entra na frase do documento
+const CZ_MARCO={projudi:"intimação expedida no Projudi em",djen:"disponibilização no diário eletrônico em",lida:"leitura da intimação eletrônica em",tacita:"intimação eletrônica enviada, sem leitura, em",domicilio:"confirmação no Domicílio Judicial Eletrônico em",ar:"juntada do AR em",mandado:"juntada do mandado em",carta:"juntada da carta em",cartorio:"intimação na Secretaria ou em audiência em",parte:"comunicação à própria parte em",edital:"edital disponibilizado em",carga:"carga dos autos em",outro:"começo do prazo em"};
+function czHoje(){const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+function czArma(){if(!CZ||PZ_||czArma.ind)return czArma.ind||Promise.resolve();
+  return czArma.ind=Promise.resolve().then(()=>EXT.prazos()).then(z=>{PZ_=z||null;PZERRO=z?0:1}).catch(()=>{PZERRO=1}).then(()=>{czArma.ind=null;$("ex_catf").querySelectorAll("[data-cz]").forEach(b=>czPinta(b.dataset.cz));pvTudo()})}
+const czArea=()=>sfAreaClasse((P&&P.classe)||"");
+const czReg=()=>czArea()==="I"?"eca":"uteis";
+// prazo recursal de partida: muda com a área da classe; a pessoa confere
+const czRec=()=>({J:["10","10 dias úteis é o prazo do recurso inominado (arts. 12-A e 42 da Lei nº 9.099/1995)."],I:["10","10 dias corridos é o prazo dos recursos nos procedimentos do ECA (arts. 152, § 2º, e 198, II). Se a ação segue só o CPC, troque a contagem e o prazo."]}[czArea()]||["15","15 dias úteis é o prazo da apelação (art. 1.003, § 5º, do CPC)."]);
+function czSpec(key){const [t,a,f]=key.split("|");
+  if(t==="ao")return(((AO.find(x=>x.k===a)||{}).c||[]).find(x=>x.k===f)||{}).calc;
+  if(t==="k")return((CAT&&CAT.campos.find(x=>x.k===a))||{}).calc;
+  if(t==="in")return{m:"fim",dias:15,ins:1};return{m:"fim",pv:1}}
+function czLinha(o){return Object.assign({nome:"",meio:"projudi",data:"",dias:"15",dobra:"nao",edDias:"30",edReg:"corridos"},o)}
+function czEst(key){const T=CATD._cz=CATD._cz||{};if(T[key])return T[key];const s=czSpec(key)||{},e={ab:0,ct:0,com:cfg.cidade||"",reg:czReg()};
+  if(s.m==="transito"){const d=czRec()[0];e.L=[czLinha({nome:"Parte autora",dias:d}),czLinha({nome:"Parte ré",dias:d})]}
+  else if(s.m==="susp"){e.ini=czHoje();e.n=String(s.n);e.un=s.un}
+  else e.L=[czLinha({nome:s.quem||"",meio:s.meio||"projudi",dias:String(s.dias||15)})];
+  return T[key]=e}
+function czBotao(key,txt){return CZ?`<div class="ex-cz" data-cz="${key}">${czHtml(key,txt)}</div>`:""}
+function czConta(e,r){if(!PZ_||!r.data||!(parseInt(r.dias,10)>0))return null;try{const R=PZ_.calcula({com:e.com,regime:e.reg,meio:r.meio,data:r.data,dias:String(Math.min(365,parseInt(r.dias,10))),dobra:r.dobra,edDias:r.edDias,edReg:r.edReg});return R&&R.venc?R:null}catch(x){return null}}
+function czMeses(ini,n,un){if(un==="dias")return PZ_.add(ini,n);const [y,m,d]=ini.split("-").map(Number),t=new Date(Date.UTC(y,m-1+n,1)),u=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate(); // dia igual; se faltar no mês, o imediato (art. 132, § 3º, do Código Civil)
+  const z=x=>String(x).padStart(2,"0");return d<=u?t.getUTCFullYear()+"-"+z(t.getUTCMonth()+1)+"-"+z(d):PZ_.add(t.getUTCFullYear()+"-"+z(t.getUTCMonth()+1)+"-"+z(u),1)}
+// resultado: data a usar, linhas calculadas e se o prazo ainda está correndo
+function czRes(key){const s=czSpec(key),e=czEst(key);if(!PZ_||!s)return null;
+  if(s.m==="susp"){const n=parseInt(e.n,10);if(!e.ini||!(n>0))return null;const d=czMeses(e.ini,n,e.un);return{d,alem:d>czMeses(e.ini,s.lim[0],s.lim[1])}}
+  const X=e.L.map(r=>({r,R:czConta(e,r)}));if(X.some(x=>!x.R))return null;const u=X.reduce((a,b)=>b.R.venc>a.R.venc?b:a),d=s.m==="transito"?PZ_.add(u.R.venc,1):u.R.venc;
+  return{d,X,u,corre:!s.pv&&(s.m==="transito"?d>czHoje():d>=czHoje())}}
+const czUn=(e,n)=>e.reg==="uteis"?(n===1?"dia útil":"dias úteis"):(n===1?"dia corrido":"dias corridos");
+function czFrase(key){const s=czSpec(key),e=czEst(key),Z=czRes(key);if(!Z||!Z.X)return"";const br=PZ_.br;
+  const um=({r,R})=>`${CZ_MARCO[r.meio]} ${br(r.data)}${r.meio==="edital"?`, com prazo de ${r.edDias} dias do edital`:""}, prazo de ${R.n} ${czUn(e,R.n)}${R.n!==R.n0?" (em dobro)":""}, de ${br(R.ini)} a ${br(R.venc)}`;
+  if(s.m==="transito")return `Contagem do prazo recursal: ${Z.X.map(x=>`${String(x.r.nome||"").trim()||"intimado"}: ${um(x)}`).join("; ")}. O trânsito em julgado ocorreu no dia seguinte ao fim do último prazo.`;
+  return s.ins?`O prazo de ${Z.u.R.n} (${ofiExtenso(Z.u.R.n)}) ${czUn(e,Z.u.R.n)}${Z.u.R.n!==Z.u.R.n0?", já contado em dobro,":""}, com ${CZ_MARCO[Z.u.r.meio]} ${br(Z.u.r.data)}, ${Z.u.R.ini<=czHoje()?"começou":"começa"} em ${br(Z.u.R.ini)} e ${Z.d<czHoje()?"terminou":"termina"} em ${br(Z.d)}.`:`Contagem do prazo: ${um(Z.u)}.`}
+const czDia=s=>PZ_.DOW[PZ_.dow(s)]+", "+PZ_.br(s);
+function czSaida(key){const s=czSpec(key),e=czEst(key);if(PZERRO)return `<p class="small">Não foi possível carregar o calendário de feriados. Confira a internet e clique em Calcular de novo, ou digite a data.</p>`;if(!PZ_)return `<p class="small">Carregando o calendário de feriados...</p>`;
+  const Z=czRes(key);if(!Z)return `<p class="small">${s.m==="susp"?"Informe o começo e a duração.":s.m==="transito"?"Informe a data de cada intimado.":"Informe a data e o número de dias."}</p>`;
+  if(s.m==="susp")return `<p class="ex-czr">Último dia: <b>${czDia(Z.d)}</b></p>${Z.alem?`<p class="ex-endav">Passa do limite de ${s.lim[0]} ${s.lim[1]} deste ato.</p>`:""}<div class="row"><button type="button" class="btn" data-czusa="${key}"${Z.alem?" disabled":""}>Usar ${PZ_.br(Z.d)}</button></div>`;
+  const av=[...new Set(Z.X.flatMap(x=>x.R.av))],varias=Z.X.length>1;
+  return `<p class="ex-czr">${s.m==="transito"?"Trânsito em julgado":Z.d<czHoje()?"O prazo terminou em":"O prazo termina em"}: <b>${czDia(Z.d)}</b></p>`+
+    (varias||s.m==="transito"?`<ul class="small ex-czu">${Z.X.map(x=>`<li${x===Z.u?' class="u"':""}><b>${esc(x.r.nome||"Intimado")}</b>: ${PZ_.br(x.R.ini)} a ${PZ_.br(x.R.venc)} (${x.R.n} ${czUn(e,x.R.n)}${x.R.n!==x.R.n0?", em dobro":""})${x===Z.u&&varias?" · último prazo":""}</li>`).join("")}</ul>`:`<p class="small" style="margin:0 0 6px">Começa em ${PZ_.br(Z.u.R.ini)}. ${Z.u.R.n} ${czUn(e,Z.u.R.n)}${Z.u.R.n!==Z.u.R.n0?", em dobro":""}.</p>`)+
+    (Z.corre?`<p class="ex-endav">${s.m==="transito"?"Ainda não transitou: há prazo correndo.":"Este prazo ainda está correndo."}</p>`:"")+av.map(a=>`<p class="ex-endav">${esc(a)}</p>`).join("")+
+    `<details class="ex-czp"${e.pas?" open":""} data-czpas="${key}"><summary>Como foi contado</summary>${Z.X.map(x=>`${varias?`<p class="small"><b>${esc(x.r.nome||"Intimado")}</b></p>`:""}<ol class="small">${x.R.passos.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`).join("")}</details>`+
+    (s.m==="transito"?`<p class="small">Confira se houve recurso, embargos ou renúncia ao prazo antes de usar a data.</p>`:"")+
+    (s.pv?"":`${s.ins?"":`<label class="ex-ck"><input type="checkbox" data-czct="${key}"${e.ct?" checked":""}><span>Incluir a contagem no documento</span></label>`}<div class="row"><button type="button" class="btn" data-czusa="${key}"${Z.corre&&!s.ins?" disabled":""}>${s.ins?"Inserir no texto":"Usar "+PZ_.br(Z.d)}</button></div>`)}
+function czHtml(key,txt){const s=czSpec(key),e=czEst(key);if(!s)return"";const pv=s.pv;
+  const bt=pv?"":`<button type="button" class="btn ghost ex-padd" data-czab="${key}" data-tx="${esc(txt||"")}" aria-expanded="${!!e.ab}">${e.ab?"Fechar o cálculo":txt||(s.m==="transito"?"Calcular o trânsito":"Calcular a data")}</button>`;
+  if(!e.ab)return bt;const d=(i,c)=>`data-czi="${i}" data-czc="${c}" data-czk="${key}"`,sel=(L,v)=>L.map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${esc(n)}</option>`).join("");
+  let h;if(s.m==="susp")h=`<div class="ex-g3"><label class="ex-aoo"><span>Começo da suspensão</span><input class="in" type="date" ${d(-1,"ini")} value="${esc(e.ini)}"></label><label class="ex-aoo"><span>Duração</span><input class="in" inputmode="numeric" ${d(-1,"n")} value="${esc(e.n)}"></label><label class="ex-aoo"><span>Unidade</span><select class="in" ${d(-1,"un")}>${sel([["dias","dias"],["meses","meses"]],e.un)}</select></label></div>`;
+  else{const M=PZ_?PZ_.MEIOS:null;if(!M)h="";else h=(s.m==="transito"?`<p class="small">${esc(czRec()[1])}</p>`:s.nota?`<p class="small">${esc(s.nota)}</p>`:"")+e.L.map((r,i)=>`<div class="ex-czi">${s.m==="transito"?`<div class="ex-dmh"><input class="in" ${d(i,"nome")} value="${esc(r.nome)}" placeholder="Quem foi intimado" aria-label="Intimado ${i+1}">${e.L.length>1?`<button type="button" class="ex-x" data-czrm="${key}|${i}" aria-label="Remover o intimado ${i+1}">Remover</button>`:""}</div>`:""}
+      <label class="ex-aoo ex-czm"><span>Meio da intimação ou citação</span><select class="in" ${d(i,"meio")}>${sel(Object.keys(M).map(k=>[k,M[k].l]),r.meio)}</select></label>
+      <div class="ex-g3"><label class="ex-aoo"><span>${esc(M[r.meio].d)}</span><input class="in" type="date" ${d(i,"data")} value="${esc(r.data)}"></label><label class="ex-aoo"><span>${r.meio==="edital"?"Prazo da resposta (dias)":"Prazo (dias)"}</span><input class="in" inputmode="numeric" ${d(i,"dias")} value="${esc(r.dias)}"></label><label class="ex-aoo"><span>Prazo em dobro</span><select class="in" ${d(i,"dobra")}>${sel(CZ_DOB,r.dobra)}</select></label></div>
+      ${r.meio==="edital"?`<div class="ex-g3"><label class="ex-aoo"><span>Prazo do edital (dias)</span><input class="in" inputmode="numeric" ${d(i,"edDias")} value="${esc(r.edDias)}"></label><label class="ex-aoo"><span>Contagem do edital</span><select class="in" ${d(i,"edReg")}>${sel([["corridos","dias corridos"],["uteis","dias úteis"]],r.edReg)}</select></label></div>`:""}
+      ${M[r.meio].h?`<p class="small">${esc(M[r.meio].h)}</p>`:""}</div>`).join("")+(s.m==="transito"?`<div class="ex-cb"><button type="button" class="btn ghost ex-padd" data-czad="${key}|mp">+ Ministério Público</button><button type="button" class="btn ghost ex-padd" data-czad="${key}|x">+ Outro intimado</button></div>`:"")+
+      `<div class="ex-g3"><label class="ex-aoo"><span>Comarca</span><input class="in" ${d(-1,"com")} value="${esc(e.com)}"></label><label class="ex-aoo"><span>Contagem</span><select class="in" ${d(-1,"reg")}>${sel([["uteis","dias úteis (CPC)"],["eca","dias corridos (ECA)"]],e.reg)}</select></label></div>`}
+  return bt+`<div class="ex-czb">${h}<div data-czs="${key}" aria-live="polite">${czSaida(key)}</div></div>`}
+const czCaixa=k=>[...$("ex_catf").querySelectorAll("[data-cz]")].find(b=>b.dataset.cz===k);
+function czPinta(key){const b=czCaixa(key);if(!b)return;const bt=b.querySelector("[data-czab]");b.innerHTML=czHtml(key,bt&&bt.dataset.tx||"")}
+function czSo(key){const b=[...$("ex_catf").querySelectorAll("[data-czs]")].find(x=>x.dataset.czs===key);if(b)b.innerHTML=czSaida(key)}
+function czUsa(key){const s=czSpec(key),e=czEst(key),Z=czRes(key);if(!Z)return;const [t,a,f]=key.split("|"),ct=e.ct&&Z.X?czFrase(key):"";
+  if(t==="in"){const el=$("ex_k_"+a),v=String(CATD[a]||"").replace(/\s+$/,"");CATD[a]=(v?v+" ":"")+czFrase(key);el.value=CATD[a]}
+  else if(t==="k"){CATD[a]=s.br?PZ_.br(Z.d):Z.d;if(ct)CATD[a+"Ct"]=ct;else delete CATD[a+"Ct"];$("ex_k_"+a).value=CATD[a]}
+  else{const S=CATD.atos=CATD.atos||{},o=S[a]=S[a]||{};o[f]=Z.d;if(ct)o[f+"Ct"]=ct;else delete o[f+"Ct"];const el=$("ex_catf").querySelector(`[data-aof="${a}|${f}"]`);if(el)el.value=Z.d}
+  e.ab=0;czPinta(key);catDescPinta();catMarca();const b=czCaixa(key),x=b&&b.querySelector("[data-czab]");if(x)x.focus({preventScroll:true})}
+$("ex_catf").addEventListener("click",ev=>{const b=ev.target.closest("[data-czab],[data-czusa],[data-czad],[data-czrm],[data-pvab]");if(!b)return;const D=b.dataset;
+  if(D.czab){const e=czEst(D.czab);e.ab=e.ab?0:1;if(e.ab){PZERRO=0;czArma()}czPinta(D.czab);return}
+  if(D.czusa){czUsa(D.czusa);return}
+  if(D.pvab){const key="pv|"+D.pvab,e=czEst(key),q=pvDados(D.pvab);e.ab=e.ab?0:1;if(e.ab&&q){Object.assign(e.L[0],q.r);e.reg=q.reg}pvTudo();czPinta(key);return}
+  const m=(D.czad||D.czrm).match(/^(.*)\|([^|]+)$/),e=czEst(m[1]);
+  if(D.czrm)e.L.splice(+m[2],1);else e.L.push(m[2]==="mp"?czLinha({nome:"Ministério Público",meio:"lida",dias:czRec()[0],dobra:e.reg==="eca"?"nao":"mp"}):czLinha({dias:czRec()[0]}));czPinta(m[1])});
+function czMuda(ev){const el=ev.target,D=el.dataset;if(!D)return;if(D.czct){czEst(D.czct).ct=el.checked?1:0;return}if(!D.czk)return;const e=czEst(D.czk),i=+D.czi,o=i<0?e:e.L[i];if(o[D.czc]===el.value&&ev.type==="change")return;o[D.czc]=el.value;
+  if(D.czc==="meio"){czPinta(D.czk);const b=czCaixa(D.czk),x=b&&b.querySelector(`[data-czi="${i}"][data-czc="data"]`);if(x)x.focus({preventScroll:true})}else czSo(D.czk)}
+$("ex_catf").addEventListener("input",czMuda);$("ex_catf").addEventListener("change",czMuda);
+$("ex_catf").addEventListener("toggle",ev=>{const k=ev.target.dataset&&ev.target.dataset.czpas;if(k)czEst(k).pas=ev.target.open?1:0},true);
+// previsão: quando terminaria o prazo que o ato abre, se a intimação saísse hoje. Só orienta quem preenche; não sai no documento.
+function pvHtml(q){return CZ?`<p class="ex-pv" data-pv="${q}" hidden></p><div class="ex-cz" data-cz="pv|${q}">${czEst("pv|"+q).ab?czHtml("pv|"+q):""}</div>`:""}
+function pvDados(q){const [t,a]=q.split("|"),h=czHoje();
+  if(q==="per"){const p=CATD.cirPer||{},n=parseInt(p.prazo,10);return n>0&&p.un==="dias úteis"?{reg:"uteis",r:{meio:"parte",data:h,dias:String(n)},tx:"Se o perito receber a intimação hoje, o prazo termina em"}:null}
+  if(t==="ao"){const A=AO.find(x=>x.k===a);if(!A)return null;const o=(CATD.atos||{})[a]||{},n=parseInt(o.prazo,10)||A.pz||AO_PREV[a];return n>0?{reg:czReg(),r:{meio:"projudi",data:h,dias:String(n)},tx:"Se a intimação for expedida hoje no Projudi, o prazo termina em"}:null}
+  const f=CAT&&CAT.campos.find(x=>x.k===a),n=parseInt(CATD[a],10);if(!f||!(n>0))return null;
+  return f.prev==="edital"?{reg:"uteis",ed:1,r:{meio:"edital",data:h,dias:"15",edDias:String(n)},tx:"Se o edital for disponibilizado no diário hoje, o prazo para contestar termina em"}:{reg:czReg(),r:{meio:"projudi",data:h,dias:String(n)},tx:"Se a intimação for expedida hoje no Projudi, o prazo termina em"}}
+function pvTudo(){if(!CZ)return;const V=[...$("ex_catf").querySelectorAll("[data-pv]")];if(!V.length)return;if(!PZ_){if(!PZERRO)czArma();return}
+  V.forEach(p=>{const q=pvDados(p.dataset.pv),e=czEst("pv|"+p.dataset.pv),R=q&&czConta({com:cfg.cidade||"",reg:q.reg},czLinha(q.r));
+    const h=R?`${q.tx} <b>${czDia(R.venc)}</b>.${R.av.some(x=>/ainda não foi carregado/.test(x))?` O calendário de feriados de ${R.venc.slice(0,4)} do TJGO ainda não saiu: confira Carnaval, Semana Santa e pontos facultativos.`:""} <button type="button" class="ex-x" data-pvab="${p.dataset.pv}" aria-expanded="${!!e.ab}">${e.ab?"Fechar":"Ver ou mudar a contagem"}</button>`:"";
+    if(p._h!==h){p._h=h;p.innerHTML=h}p.hidden=!h})}
+if(CZ&&window.MutationObserver){let ag=0;new MutationObserver(()=>{if(ag)return;ag=1;Promise.resolve().then(()=>{ag=0;if([...$("ex_catf").querySelectorAll("[data-pv]")].some(p=>p._h==null))pvTudo()})}).observe($("ex_catf"),{childList:true,subtree:true})}
 // lista dos atos ordinatórios: caixa de marcar; marcado, abre as opções do ato logo abaixo.
 // Mais usados: quem embute a ferramenta pode dar EXT.carregaFavs() -> Promise<[chaves]> e, para quem
 // pode marcar, EXT.podeFav=true e EXT.salvaFavs([chaves]) -> Promise. Sem favoritos, a lista vem inteira.
@@ -275,7 +366,7 @@ function aoItem(a,S){const o=S[a.k]||{},on=!!o.on,fav=AOFAV.includes(a.k);
     if(f.t==="chk")return `<label class="ex-aoc"><input type="checkbox" data-aof="${a.k}|${f.k}"${v==="1"?" checked":""}><span>${esc(f.r)}</span></label>`;
     const ctl=f.t==="sel"?`<select class="in" data-aof="${a.k}|${f.k}">${f.op.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
       :`<input class="in" data-aof="${a.k}|${f.k}" value="${esc(v)}"${f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':""} placeholder="${esc(f.ph||"")}">`;
-    return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':f.d?' <span class="ex-src">'+esc(f.d)+'</span>':""}</span>${ctl}</label>`}).join(""):"";
+    return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':f.d?' <span class="ex-src">'+esc(f.d)+'</span>':""}</span>${ctl}</label>`+(f.calc?`<div class="ex-czl">${czBotao("ao|"+a.k+"|"+f.k)}</div>`:"")}).join("")+(a.i||AO_PREV[a.k]?`<div class="ex-czl">${pvHtml("ao|"+a.k)}</div>`:""):"";
   const est=AOPODE?`<button type="button" class="ex-fav${fav?" on":""}" data-aofav="${a.k}" aria-pressed="${fav}" title="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}" aria-label="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}: ${esc(a.n)}">${fav?"★":"☆"}</button>`:"";
   return `<div class="ex-sv"><label><input type="checkbox" data-ao="${a.k}"${on?" checked":""}><span>${esc(a.n)}${a.i?"":' <span class="ex-src">sem prazo para a parte</span>'}</span></label>${est}${op?`<div class="ex-aop">${op}</div>`:""}</div>`}
 const aoAtalho=q=>AO_ATALHOS.filter(a=>!q||expNorm(a.n+" "+a.sin).includes(q)).map(a=>`<div class="ex-sv ex-atl"><span>${esc(a.n)} <span class="ex-src">documento com formulário próprio</span></span><button type="button" class="btn ghost" data-aoir="${a.id}">Abrir</button></div>`).join("");
@@ -294,7 +385,7 @@ function aoRedesenha(){const el=$("ex_k_atos");if(el)el.innerHTML=aoLista();catD
   if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD)}
 $("ex_catf").addEventListener("input",e=>{const el=e.target;
   if(el.id==="ex_aobusca"){AOBUSCA=el.value;const l=$("ex_k_atos");if(l)l.innerHTML=aoLista();return}
-  if(el.dataset&&el.dataset.aof&&el.type!=="checkbox"){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;catDescPinta();catMarca()}});
+  if(el.dataset&&el.dataset.aof&&el.type!=="checkbox"){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;delete S[k][f+"Ct"];catDescPinta();catMarca();pvTudo()}});
 $("ex_catf").addEventListener("change",e=>{const el=e.target;
   if(el.dataset&&el.dataset.ao){const S=CATD.atos=CATD.atos||{};(S[el.dataset.ao]=S[el.dataset.ao]||{}).on=el.checked;aoRedesenha();
     if(el.checked){const q=$("ex_catf").querySelector(`[data-aof^="${el.dataset.ao}|"]`);if(q)q.focus()}}
@@ -333,7 +424,7 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target;if(!el.dataset.sv)r
   catDescPinta();catMarca()});
 $("ex_catf").addEventListener("input",e=>{const el=e.target;if(el.dataset.svq){const S=CATD.servicos=CATD.servicos||{};
     (S[el.dataset.svq]=S[el.dataset.svq]||{}).qtd=el.value.replace(/\D/g,"");catDescPinta();return}
-  if(!el.dataset.k)return;CATD[el.dataset.k]=el.type==="checkbox"?(el.checked?"1":""):el.value;
+  if(!el.dataset.k)return;CATD[el.dataset.k]=el.type==="checkbox"?(el.checked?"1":""):el.value;delete CATD[el.dataset.k+"Ct"];pvTudo();
   if(CAT)CAT.campos.filter(f=>f.off).forEach(f=>{const x=$("ex_k_"+f.k);if(x)x.disabled=!!f.off(CATD)});
   if(CAT&&CAT.liga)CAT.liga(el.dataset.k,CATD,P||{},(k,v)=>{const x=$("ex_k_"+k);if(x)x.value=v});
   if(CAT)CAT.campos.filter(f=>f.av).forEach(f=>{const a=$("ex_av_"+f.k);if(a){const m=f.av(CATD);a.textContent=m;a.hidden=!m}});catDescPinta();
@@ -390,7 +481,7 @@ function cirPerHtml(){if(!cirPerito(CATD))return"";const p=CATD.cirPer=CATD.cirP
   const lista=(k,tit,mais,ph)=>`<p class="fl">${tit}</p>${p[k].map((v,j)=>`<div class="ex-pl ex-perl"><textarea class="ta" rows="1" data-per="${k}" data-pj="${j}" placeholder="${ph}" aria-label="${tit}, item ${j+1}">${esc(v)}</textarea><button type="button" class="ex-x" data-px="${k}|${j}" aria-label="Remover o item ${j+1}">Remover</button></div>`).join("")}<button type="button" class="btn ghost ex-padd" data-padd="${k}">+ ${mais}</button>`;
   return `<div class="ex-cir ex-per"><label class="ex-ck" style="margin:0"><input type="checkbox" data-per="on"${p.on?" checked":""}><span><b>Orientações ao perito</b> <span class="ex-src">saem em folha própria, depois da assinatura; mude, retire ou acrescente o que precisar</span></span></label>${p.on?`
     <label class="ex-ck"><input type="checkbox" data-per="copia"${p.copia?" checked":""}><span>Pedir à Central que envie ao perito cópia desta certidão, da decisão e dos quesitos</span></label>
-    <label class="fl" for="ex_per_pz">Prazo para dizer se aceita <span class="ex-src">em branco, sai "o fixado na decisão"</span></label><div class="ex-pz"><input class="in" id="ex_per_pz" data-per="prazo" inputmode="numeric" value="${esc(p.prazo)}"><select class="in" data-per="un" aria-label="Contagem do prazo">${["dias úteis","dias corridos"].map(o=>`<option${o===p.un?" selected":""}>${o}</option>`).join("")}</select></div>
+    <label class="fl" for="ex_per_pz">Prazo para dizer se aceita <span class="ex-src">em branco, sai "o fixado na decisão"</span></label><div class="ex-pz"><input class="in" id="ex_per_pz" data-per="prazo" inputmode="numeric" value="${esc(p.prazo)}"><select class="in" data-per="un" aria-label="Contagem do prazo">${["dias úteis","dias corridos"].map(o=>`<option${o===p.un?" selected":""}>${o}</option>`).join("")}</select></div>${pvHtml("per")}
     ${lista("aceite","O que informar no aceite","Item","ex.: currículo")}${lista("geral","Outras orientações","Orientação","ex.: comparecer à audiência")}`:""}</div>`}
 // a finalidade da nomeação entra sozinha e sai se o perito sair, desde que ninguém a tenha mudado
 function cirFinPer(){const x=$("ex_k_finalidade"),v=cirT(CATD.finalidade);if(cirPerito(CATD)){if(!v)CATD.finalidade=CIR_FINPER}else if(v===CIR_FINPER)CATD.finalidade="";if(x)x.value=CATD.finalidade||""}
@@ -399,9 +490,9 @@ function cirAvisos(){CATD.cir.forEach((x,i)=>["fones","mails"].forEach(k=>x[k].f
   const e=k==="fones"?cirFoneErro(v,cirTodosFones(CATD)):cirMailErro(v);a.textContent=e;a.hidden=!e})))}
 const cirPolo=n=>{const N=expNorm(n),t=k=>ofiLista((P&&P[k])||[]).some(x=>expNorm(x)===N);return !N?"":t("ativo")?"Parte autora":t("passivo")?"Parte ré":""};
 $("ex_catf").addEventListener("input",e=>{const el=e.target,k=el.dataset&&el.dataset.per;if(!k||!CATD.cirPer||el.type==="checkbox"||el.tagName==="SELECT")return;const p=CATD.cirPer;
-  if(el.dataset.pj!=null)p[k][+el.dataset.pj]=el.value;else p[k]=el.value.replace(/\D/g,"");catMarca()});
+  if(el.dataset.pj!=null)p[k][+el.dataset.pj]=el.value;else p[k]=el.value.replace(/\D/g,"");catMarca();pvTudo()});
 $("ex_catf").addEventListener("change",e=>{const el=e.target,k=el.dataset&&el.dataset.per;if(!k||!CATD.cirPer)return;
-  if(el.type==="checkbox"){CATD.cirPer[k]=el.checked?1:0;if(k==="on")cirPinta('[data-per="on"]')}else if(k==="un")CATD.cirPer.un=el.value;else if(k==="prazo")el.value=CATD.cirPer.prazo;catMarca()});
+  if(el.type==="checkbox"){CATD.cirPer[k]=el.checked?1:0;if(k==="on")cirPinta('[data-per="on"]')}else if(k==="un"){CATD.cirPer.un=el.value;pvTudo()}else if(k==="prazo")el.value=CATD.cirPer.prazo;catMarca()});
 $("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-padd],[data-px]");if(!b||!CATD.cirPer)return;const p=CATD.cirPer;
   if(b.dataset.padd){const k=b.dataset.padd;p[k].push("");cirPinta(`[data-per="${k}"][data-pj="${p[k].length-1}"]`)}else{const [k,j]=b.dataset.px.split("|");p[k].splice(+j,1);cirPinta()}});
 $("ex_catf").addEventListener("input",e=>{const el=e.target,D=el.dataset;if(!D||D.ci==null||el.tagName==="SELECT")return;const x=CATD.cir[+D.ci];
