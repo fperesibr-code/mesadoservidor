@@ -7,7 +7,7 @@ const SF_IC={}; // nada de JPEG no PDF: os ícones do PDF são desenhados em vet
 // ícones próprios, no estilo do modelo (documento, alerta, interrogação, exclamação), redesenhados nítidos em 14/12/2026:
 // o original era JPEG de 18 px esticado. No HTML, PNG já no tamanho em que aparece (o editor do Projudi mostra o tamanho natural).
 const SF_ICH={"doc":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAABlElEQVQ4jZXUP2vqYBQG8OecW0vgIuSCLgVRhAzilMSQxcHlrheEm6WFiu7iWunm5Ce4W3Bqh5v9Dk7d/QBO3l15cYpbfU+XpjTtm6LPlLwn55ec/CO8xnXdK2a+J6ILGEJEP7TW35vN5q8kSY6f6tmG7/vXAB6q1eozM8vHAw+HA6dp+o2ZHxuNxq0JAwB4nnfj+75st1sxJY5jCYJAOp2ODoLgb6/Xy105G9WCEBFGoxGJyO80Tf+12+3LsyHLsnA8HhHHMUSEROSnZVl3Wd14Y02Jogiu6wIA9vs9JpMJROT/2VCpVEKr1QIA7Ha7bPntoRihzWaDJEmgtc6tMzOiKEK5XP7UY4SUUliv10ZIKXU6FIYhwjA0lYD8aF9Dq9UKi8XCiAyHQ9Tr9dMg27ZRq9Ugkn/BiQi2bRtPYIQcx8F0OjU24JzRlssl5vN5bq3b7WI2mxXiRsjzPIzH49xojuMUIoVQpVJBv9//srEQIiIBgMFgYPyNvI/WmgBcZD05SGv9xMx/lFKnfjbPWuunbOcFoKuhDuj/GEQAAAAASUVORK5CYII="},"alerta":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAABlklEQVQ4jaWST0tUURiHn/fcuTrOjBYoBeIwBIKMH0CwT9Di1kZo2bgfKIII2gktChwXbmrt1o1/xqml275By2gjiJCg994huPf+Wqg11Z0/6g8OHN7z8rzPORwYkm6HWrdDbVifDTrUNl40wVeAcpe6PSXt1+sGgeISDYx5jPm4RONGRjqkGEZ8M3EPwyROKvDAHhNfyygKec4FxAFmxnTkaF7L6HSHu77Pd8HUh4MKAM0gxCBMCtTuPOLHSEb+GG/MKEmwuT/J5v4kmUBQ9BJej3S1aI9ZxAuJggS9CygAL+NdqkNB8nh7+S75MSzzWBsIOvvMgsQqwu8LEj7G6vknFvuCXMa6s/6f7reUkZLxLhcUt1lCBOKPjedgbiZlbibF6xkp4Rs8OTvg4VWtcLXJjBaQ9tYAPjZP860g8aAFFzADiDoEEu1/m89jY/nVfQC+bBxTmVAeMCgHdJzWcMp4f2nzV4pjol5NqFcTxv3/IRipoKVtPAvbPMPYyvUfNaLhBCu3ggCCFdMhxZ8Rs7cBjZc5+gXkpYV53VGTEwAAAABJRU5ErkJggg=="},"ajuda":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAABiElEQVQ4ja2TPWsUURSGn3NnAoEUYquCLNmd3W2S7Ir56GOVMvEXpApYCIpa20kaC8HOP6BFChtBSBMlhMTNJGhmdgIpUwsK8WPva+GurPsxWULe6tzz8Zxz7+HCJcmGBZJ6eQrv7zu4LfDAtm8FL6qHyeHIoKRWXDXZS2CsJ/RT0lolPn51LiidjmYxfQBCxJkZb70wgyWMceC3zC1UGulud50bMOMDIAS+KXBz0X52txJnKzibB74DodF62FvWD0KzAILXlU/pQcdbbjRj4A2AZAsjgPj6dzD72NfCOGu/R9AbC/swgS3yi2p00NzqdqfT0XWk5TZor7ds6Po7+lIr3HQK7zlsVegqgJndiRrN9/kTdSmpla+Z/GdgQqhzv6fR/v+Qc0HW0iSOifZp08s/q8bZu0G5uSCMH/9s8aQaH+/k5g+TwCUzpfVkprSuwRsebSIDn8qed+y83NwuR/XJW5hOMJ1kU8X6hUEmK7Q/7pgCK1wYdHrlxobgscGjUjHbyMu9NP0BkZp8UGEfUxYAAAAASUVORK5CYII="},"exc":{"w":18,"h":18,"b64":"iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAABmJLR0QA/wD/AP+gvaeTAAAAnklEQVQ4je2QsQnDMBBF3xmCG4OXkN3KlSfIDlkjWSYTZAqTIdLaatzaI6Q4pRGkcWQkSBPyqwf3eXwOduKMKZ0x5V6viB1H2/ZayaKVLKNt+2wRhZ6AGqgDZ4pUDpucLErIX/SDIv/c5kSRiNyAFVgDf+5G94C4rjkCNA93F/BZiybbXjwMHobJmnOsG/+RqH0zXbZIVK7ADMyBv58X07soBvyhqwsAAAAASUVORK5CYII="}};
-const SF_AZUL=[207,226,243],SF_AZUL_H="#cfe2f3",SF_AMAR=[255,242,204],SF_AMAR_H="#fff2cc"; // sem ícones: só cor de fundo e negrito, que o editor do Projudi mantém
+const SF_AZUL=[207,226,243],SF_AZUL_H="#cfe2f3",SF_AZF=[159,197,232],SF_AZF_H="#9fc5e8",SF_AZC=[237,244,251],SF_AZC_H="#edf4fb",SF_AMAR=[255,242,204],SF_AMAR_H="#fff2cc"; // sem ícones: só cor de fundo e negrito, que o editor do Projudi mantém
 
 /* ---------- formatação ---------- */
 function sfComarca(c){return String(c.comarca||"").replace(/^\s*comarca\s+de\s+/i,"").trim()}
@@ -64,9 +64,57 @@ const SF_T={
   fecho:"Documento datado e assinado eletronicamente, conforme certificação digital."};
 
 // troca {campo} pelo valor do formulário; {aud} vira data e hora da audiência; {valor:k} vira reais com extenso
-function sfTok(s,d){return String(s).replace(/\{(\w+)(?::(\w+))?\}/g,(_,k,a)=>{
-  if(k==="aud")return sfAud(d);if(k==="valor")return sfReais(d[a]);if(k==="prazo")return sfPrazo(d[a]);
-  return sfSemPonto(d[k])||"[...]"})}
+// o que é próprio do caso (nome, data, valor, prazo) sai em negrito, para ser achado sem ler o texto todo
+function sfTok(s,d){s=String(s).replace(/\{(\w+)(?::(\w+))?\}/g,(_,k,a,pos,tudo)=>{
+    const v=String(k==="aud"?sfAud(d):k==="valor"?sfReais(d[a]):k==="prazo"?sfPrazo(d[a]):sfSemPonto(d[k])||"[...]").replace(/\*\*/g,"");
+    return !v||(tudo.slice(0,pos).split("**").length%2)===0?v:`**${v}**`});
+  // prazo escrito no texto: "prazo de 15 (quinze) dias úteis"
+  return s.split("**").map((t,i)=>i%2?t:t.replace(/(prazo (?:para cumprir é )?de )(\d{1,3} \([^)]+\) dias?(?: úteis| corridos)?)/g,"$1**$2**")).join("**")}
+
+/* ---------- quadro de destaque ----------
+   O que o mandado tem de próprio (bem, imóvel, liminar, providência, audiência) sai num quadro logo abaixo da
+   ordem, e o texto corrido só remete a ele. Veículo é separado em placa, chassi, ano, cor e Renavam. */
+const SF_DQ={bem:1,imovel:1,dilig:1,liminar:{tit:"O que a liminar determina",pz:"prazoLim"},prov:{tit:"O que você deve fazer",pz:"prazo"},pessoa:{tit:"Pessoa a ser buscada",mais:["entregar","Entregar a"]}};
+// lê o veículo do texto livre. Só separa quando há placa ou chassi, e um só de cada; o que não for
+// reconhecido fica na primeira linha, para nada se perder
+function sfVeiculo(t){t=String(t||"").replace(/\s+/g," ").trim();const L="(?:[,;.]?\\s*(?:\\be\\b|\\bcom\\b|\\bde\\b|\\bda\\b|\\bna\\b|\\bsob\\b|\\bo\\b|\\ba\\b)?\\s*)*",N="\\s*(?:n\\.?[ºo°]?|n[uú]mero)?\\s*[:\\-]?\\s*";
+  const D=[["Placa",L+"\\bplacas?"+N+"([A-Z]{3}[- ]?\\d[A-Z0-9]\\d{2})\\b(?:\\s*[\\/-]\\s*(?:GO|[A-Z]{2})\\b)?"],["Chassi",L+"\\bchassis?"+N+"([A-HJ-NPR-Z0-9]{17})\\b"],
+    ["Renavam",L+"\\b(?:c[oó]d(?:igo)?\\.?\\s*)?renavam"+N+"(\\d[\\d.\\-]{6,13}\\d)"],
+    ["Ano/modelo",L+"\\bano(?:\\s*(?:\\/|de|e)?\\s*(?:fabrica[çc][ãa]o|modelo|fab\\.?|mod\\.?))*"+N+"(\\d{4}(?:\\s*\\/\\s*\\d{2,4})?)(?!\\d)"],
+    ["Cor",L+"\\bcor(?:\\s+predominante)?\\s*:?\\s+([a-zà-ú]+(?:[ -](?:met[áa]lic[ao]|escur[ao]|clar[ao]|s[óo]lid[ao]|perolizad[ao]|fosc[ao]))?)(?![a-zà-ú])"]];
+  let r=t;const o={};
+  for(const [k,re] of D){const x=new RegExp(re,"gi"),m=[...t.matchAll(x)];if(m.length>1)return null;if(!m.length)continue;
+    const q=r.match(new RegExp(re,"i"));if(!q)continue;o[k]=q[1].trim();
+    const uf=k==="Placa"&&q[0].match(/[\/-]\s*([A-Z]{2})$/);if(uf&&!o[k].endsWith(uf[1]))o[k]+="/"+uf[1];
+    r=r.slice(0,q.index)+", "+r.slice(q.index+q[0].length)}
+  if(!o.Placa&&!o.Chassi)return null;
+  r=r.replace(/(?:\s*[,;]\s*)+/g,", ").replace(/\s+([.,;])/g,"$1").replace(/^[\s,;.]+|[\s,;.]+$/g,"").replace(/,\s*(?:e|de|com)\s*(?=,|$)/gi,"").trim();
+  if(o["Ano/modelo"]&&!/\//.test(o["Ano/modelo"])){o.Ano=o["Ano/modelo"];delete o["Ano/modelo"]}
+  return Object.assign({desc:r.charAt(0).toUpperCase()+r.slice(1)},o)}
+function sfDestaques(def,d){const S=def.sf,o=[];
+  (def.campos||[]).forEach(f=>{const q=SF_DQ[f.k];if(!q||!String(d[f.k]||"").trim())return;
+    const v=expParas(d[f.k]).map(x=>x.trim()).filter(Boolean),b={tit:q.tit||f.r,grade:[],txt:[]};
+    const ve=f.k==="bem"&&v.length===1?sfVeiculo(v[0]):null;
+    if(ve){if(ve.desc)b.grade.push([["Veículo",ve.desc]]);
+      const c=["Placa","Cor","Ano/modelo","Ano","Renavam"].filter(k=>ve[k]).map(k=>[k,ve[k]]);for(let i=0;i<c.length;i+=2)b.grade.push(c.slice(i,i+2));
+      if(ve.Chassi)b.grade.push([["Chassi",ve.Chassi]])}
+    else if(f.k==="pessoa")b.grade.push([["Nome",v.join(" ")]]);
+    else b.txt=v.map(x=>{x=x.charAt(0).toUpperCase()+x.slice(1);return expPonto(x)});
+    if(q.pz&&String(d[q.pz]||"").trim())b.grade.push([["Prazo",sfPrazo(sfSemPonto(d[q.pz]))]]);
+    if(q.mais&&String(d[q.mais[0]]||"").trim())b.grade.push([[q.mais[1],sfSemPonto(d[q.mais[0]])]]);
+    o.push(b)});
+  if(S.aud&&(d.audData||d.audHora)){const loc=sfSemPonto(d.audLocal),g=[[["Data",sfData(d.audData)],["Horário",sfHora(d.audHora)]].filter(x=>x[1])];
+    const modo=S.presencial?"Presencial":(d.audModo||"Presencial");g.push([["Forma",modo]]);
+    if(loc&&!/https?:|www\.|\.\w{2,3}\//i.test(loc))g.push([["Local",loc]]);
+    o.push({tit:S.audRot||"Audiência",grade:g,txt:[]})}
+  return o}
+// com o quadro, o item não repete a descrição: "o seguinte bem: {bem}" vira "o bem descrito no quadro acima"
+function sfRemete(s,d){const tem=k=>String(d[k]||"").trim();
+  return String(s).replace(/\{(bem|imovel|dilig|liminar|prov)\}/,(m,k)=>tem(k)?"\u0001":m).replace(/^([\s\S]*)\u0001([\s\S]*)$/,(_,a,z)=>{
+    a=a.replace(/seguinte bem de sua propriedade/,"bem de sua propriedade descrito no quadro acima").replace(/seguinte (bem|imóvel)/,"$1 descrito no quadro acima")
+      .replace(/seguinte (situação|tarefa)/,"$1 descrita no quadro acima").replace(/cumprido o seguinte: $/,"cumprido o que consta no quadro acima")
+      .replace(/medida liminar com a seguinte determinação: $/,"medida liminar descrita no quadro acima").replace(/você deve $/,"você deve cumprir o que consta no quadro acima").replace(/:\s*$/,"");
+    return a+z})}
 
 // outros destinatários do mesmo mandado (além do primeiro, que fica nos campos dest*); em branco, não contam
 function sfMais(d){return (d.destMais||[]).filter(x=>["nome","cpf","end","tel"].some(k=>String(x[k]||"").trim()))}
@@ -76,23 +124,22 @@ function sfMaisFaltam(d){const f=[];(d.destMais||[]).forEach((x,i)=>{if(!sfMais(
 /* ---------- o documento ---------- */
 // def.sf: {ordem, itens, secoes, polos, aud, ...}; itens e seções aceitam texto, função (d,c,P) ou null (omite)
 function sfSpec(def,c,P,d,data){
-  const S=def.sf,ev=x=>typeof x==="function"?x(d,c,P):x,lista=L=>(L||[]).map(ev).flat().filter(Boolean).map(x=>sfTok(x,d));
+  const S=def.sf,ev=x=>typeof x==="function"?x(d,c,P):x,lista=L=>(L||[]).map(ev).flat().filter(Boolean).map(x=>sfTok(sfRemete(x,d),d));
   const pol=S.polos||["Parte autora","Parte ré"],nm=v=>ofiLista(v).join("; ");
   const linhas=[["Mandado",String(d.numMand||"").trim(),String(d.numMand||"").trim()||"${mandadoCentral.numeroMandadoExpedido}"],
     ["Processo",P.autos],["Classe",P.classe],[sfFem(P)?"Juíza":"Juiz",P.magNome],[pol[0],nm(P.ativo)],[pol[1],nm(P.passivo)]];
   if(!S.semValor)linhas.push(["Valor da causa",d.valor?"R$ "+String(d.valor).replace(/^R\$\s*/,""):""]);
-  if(S.aud)linhas.push([S.audRot||"Audiência",sfAud(d)]);
   const mais=sfMais(d),dests=[{nome:d.destNome,cpf:d.destCpf,end:d.destEnd,tel:d.destTel},...mais].map((x,i)=>
-    [["Destinatário"+(mais.length?" "+(i+1):""),x.nome,1],["CPF/CNPJ",x.cpf],["Endereço",x.end],["Contato",x.tel]]);
+    [["Destinatário"+(mais.length?" "+(i+1):""),x.nome,1],["CPF/CNPJ",x.cpf],["Endereço",x.end,1],["Contato",x.tel]]);
   const secoes=[{ic:"alerta",tit:"Importante:",itens:lista(S.itens)}];
   if(S.aud&&!S.semOrient){const o=sfOrient(d,S);if(o.length)secoes.push({ic:"",tit:S.orientTit||"Orientações para participar da audiência:",itens:o.map(x=>sfTok(x,d))})}
   (S.secoes||[]).map(ev).filter(Boolean).forEach(x=>{const it=lista(x.itens),pa=lista(x.pars);if(it.length||pa.length)secoes.push({ic:x.ic||"",tit:x.tit,itens:it,pars:pa})});
   secoes.push({ic:"ajuda",tit:"Dúvidas?",itens:[SF_T.cap]});
   const comp=expParas(d.obs).map(x=>expPonto(x));
-  return {estilo:"sf",cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:def.titulo,sub:def.sub||"",
+  return {estilo:"sf",dens:[...DOC_DENS,{S:10.5,LH:4.65,K:.35}],cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:def.titulo,sub:def.sub||"",
     numeroRef:sfFrase(def.titulo),autos:P.autos,
     meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe},
-    sf:{linhas,dests,ordem:"Ordem Judicial: o Juízo da Comarca de "+sfComarca(c)+" "+sfTok(ev(S.ordem),d),secoes,comp,d100:SF_T.d100,fecho:SF_T.fecho}}}
+    sf:{linhas,dests,dq:sfDestaques(def,d),ordem:"Ordem Judicial: o Juízo da Comarca de "+sfComarca(c)+" "+sfTok(ev(S.ordem),d),secoes,comp,d100:SF_T.d100,fecho:SF_T.fecho}}}
 // orientações da audiência, conforme a forma (presencial ou por videoconferência)
 function sfOrient(d,S){const o=[],loc=sfSemPonto(d.audLocal),modo=S.presencial?"Presencial":(d.audModo||"Presencial");
   if(/video/i.test(modo)){o.push(`A audiência será por videoconferência${loc?", pelo seguinte link de acesso: "+loc:""}.`);
@@ -144,24 +191,34 @@ function sfPags(o,D){
     ofiQuebra([o.cab.end,o.cab.contato].filter(Boolean).join(" | "),"n",7.5,TW).forEach(l=>T.push([l,"n",7.5,3.3,1]));
     const th=T.reduce((s,r)=>s+r[3],0),top=18,hh=Math.max(bh,th);
     cs+=`q ${(bw*OFI_MM).toFixed(2)} 0 0 ${(bh*OFI_MM).toFixed(2)} ${X(L)} ${Y(top+(hh-bh)/2+bh)} cm /Im1 Do Q\n`;
-    y=top+(hh-th)/2+3.2;T.forEach(r=>{cor(r[4]?70:20);txt(r[0],tx,y,r[1],r[2]);y+=r[3]});y=top+hh+8+3*K}
+    y=top+(hh-th)/2+3.2;T.forEach(r=>{cor(r[4]?70:20);txt(r[0],tx,y,r[1],r[2]);y+=r[3]});y=top+hh+6+2*K}
   const rot=(rows,sz)=>rows.forEach(r=>{const v=r[1];if(!v)return;const k=r[0]+": ",wk=ofiLarg(k,"b",sz);
     const ls=ofiQuebra(v,r[2]?"b":"n",sz,W-wk);cabe(5);cor(20);txt(k,L,y,"b",sz);ls.forEach((l,i)=>{cabe(4.6);txt(l,L+wk,y,r[2]?"b":"n",sz);y+=4.6});y+=.9*K});
-  rot(o.sf.linhas,10);y+=3*K;
+  rot(o.sf.linhas,10);y+=.5*K-1.5;
   // faixa azul do título
   {const tl=ofiQuebra(o.titulo.toUpperCase(),"b",12,W-10),sl=o.sub?ofiQuebra("("+o.sub.toUpperCase()+")","b",10.5,W-10):[];
-    const h=7+tl.length*5.4+sl.length*4.8;cabe(h+20);fundo(L,y,W,h);cor(15);let ty=y+5.6+(sl.length?0:.4);
-    tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.4});sl.forEach(l=>{txt(l,CX,ty,"b",10.5,"c");ty+=4.8});y+=h+6*K}
-  o.sf.dests.forEach((g,i)=>{if(i){y+=2*K;cabe(16)}rot(g,10)});y+=3*K;
+    const h=3.4+tl.length*5.4+sl.length*4.8;cabe(h+20);fundo(L,y,W,h);cor(15);let ty=y+5.6+(sl.length?0:.4);
+    tl.forEach(l=>{txt(l,CX,ty,"b",12,"c");ty+=5.4});sl.forEach(l=>{txt(l,CX,ty,"b",10.5,"c");ty+=4.8});y+=h+3.5+2*K}
+  o.sf.dests.forEach((g,i)=>{if(i){y+=2*K;cabe(16)}rot(g,10)});y+=.5*K-1.5;
   // ordem judicial: quadro azul com o ícone do documento
   {const sz=10.5,lh=4.9,ls=sfRico("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**"),sz,W-14),h=ls.length*lh+6;cabe(h+10);
-    fundo(L,y,W,h);icone("doc",L+2.6,y+3,5);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});y+=h+7*K}
+    fundo(L,y,W,h);icone("doc",L+2.6,y+3,5);let ty=y+3+3.6;cor(15);ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});y+=h+3*K}
   // complemento: quadro azul com a exclamação vermelha, logo depois da ordem, para o oficial ver primeiro
   if(o.sf.comp.length){const sz=10.5,lh=4.9,ps=o.sf.comp.map((p,i)=>sfRico(i?p:"**Complemento ao mandado:** "+p,sz,W-14));
     const h=ps.reduce((a,l)=>a+l.length*lh,0)+(ps.length-1)*1.6+6;cabe(Math.min(h,60)+6);fundo(L,y,W,h,SF_AMAR);icone("exc",L+2.6,y+3,5);
-    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+7*K}
+    let ty=y+3+3.6;cor(15);ps.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+10,ty,W-14,sz,i===ls.length-1);ty+=lh});ty+=1.6});y+=h+3*K}
+  // quadro de destaque: faixa azul mais forte com o título e, embaixo, rótulo e valor em negrito
+  o.sf.dq.forEach(b=>{const sz=10.5,lh=4.9,pad=3,RW=24,meio=W/2,cel=(v,w)=>ofiQuebra(v,"b",sz,w);
+    const G=b.grade.map(r=>{const cs=r.map(([k,v],i)=>({k,x:i*meio,ls:cel(v,(r.length>1?meio:W)-RW-pad*2)}));return{cs,h:Math.max(...cs.map(c=>c.ls.length))*lh}});
+    const longo=b.txt.join(" ").length>220,TX=b.txt.map(t=>sfRico(longo?t:"**"+t.replace(/\*\*/g,"")+"**",sz,W-pad*2));
+    const h=7+pad+TX.reduce((a,l)=>a+l.length*lh+1,0)+G.reduce((a,g)=>a+g.h+.8,0)+pad-3;cabe(Math.min(h,120)+4);
+    fundo(L,y,W,h,SF_AZC);fundo(L,y,W,7,SF_AZF);cor(15);txt(b.tit.toUpperCase(),L+pad,y+4.8,"b",10);let ty=y+7+pad+2.6;
+    TX.forEach(ls=>{ls.forEach((l,i)=>{linhaJ(l,L+pad,ty,W-pad*2,sz,i===ls.length-1);ty+=lh});ty+=1});
+    G.forEach(g=>{g.cs.forEach(c=>{cor(60);txt(c.k,L+pad+c.x,ty,"n",9.5);cor(15);c.ls.forEach((l,i)=>txt(l,L+pad+c.x+RW,ty+i*lh,"b",sz))});ty+=g.h+.8});
+    y+=h+3*K});
   // seções: título com ícone e itens em lista
-  o.sf.secoes.forEach(sc=>{cabe(18);cor(15);let x=L;if(sc.ic){icone(sc.ic,L,y-3.7,4.6);x=L+6.5}txt(sc.tit,x,y,"b",11);y+=6.2*K+1;
+  y+=4+1.5*K;
+  o.sf.secoes.forEach(sc=>{cabe(18);cor(15);let x=L;if(sc.ic){icone(sc.ic,L,y-3.7,4.6);x=L+6.5}txt(sc.tit,x,y,"b",11);y+=Math.max(6.2*K+1,5.4);
     (sc.pars||[]).forEach(p=>{cor(25);rico(p,L,W,S,LH);y+=1.6*K});
     (sc.itens||[]).forEach(it=>{cabe(LH*2);cor(25);txt("•",L+2.2,y,"n",S);rico(it,L+7,W-7,S,LH);y+=1.1*K});y+=4*K});
   cabe(12);cor(60);{const ls=ofiQuebra(o.sf.d100,"i",8.5,W);ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,tw=i<ls.length-1&&n?(W-ofiLarg(l,"i",8.5))*OFI_MM/n:0;
@@ -177,29 +234,42 @@ function sfHr(s){return ofiHesc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>
 function sfHs(x,sz){return `<span style="font-size:${sz||14}px"><span style="font-family:${OFI_HFONTE}">${x}</span></span>`}
 const SF_HJ=`style="text-align:justify"`;
 function sfHic(k,alt){const j=SF_ICH[k];if(!j)return"";return `<img alt="${alt||""}" height="${j.h}" src="data:image/png;base64,${j.b64}" style="height:${j.h}px; width:${j.w}px; vertical-align:middle" width="${j.w}" />`}
+// Regras tiradas do código do iText 5.4.4, que é quem monta o PDF no Projudi:
+// - célula com cor de fundo leva texto alinhado à ESQUERDA. Justificado, com negrito no meio, o ajuste de
+//   espaço se perde de um trecho para o outro, a linha abre buracos e vaza do quadro;
+// - ícone fica em célula própria, sem dividir a linha com o texto, e mais largo que a célula ele some;
+// - vertical-align:top soma 6 pt em cima: usar middle.
+// Espaço entre blocos: tabela fininha (sfVao), nunca <p>&nbsp;</p>, que abre uns 50 px na tela.
+function sfVao(h){return `<table border="0" cellpadding="0" cellspacing="0" style="width:100%"><tbody><tr><td style="font-size:${h}px; line-height:1"><span style="font-size:${h}px">&nbsp;</span></td></tr></tbody></table>`}
 function sfHtml(o){
-  const T=(rows)=>`<table border="0" cellpadding="5" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>`+
-    rows.filter(r=>r[2]!=null?r[2]:r[1]).map(r=>`<tr><td>${sfHs(`<strong>${ofiHesc(r[0])}</strong>: ${ofiHesc(r[2]!=null&&!r[1]?r[2]:r[1])}`)}</td></tr>`).join("")+`</tbody></table>`;
-  const esp=`<p>&nbsp;</p>`,ph=OFI_D.png_html;
+  const T=rows=>`<table border="0" cellpadding="2" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody>`+
+    rows.filter(r=>r[1]).map(r=>`<tr><td>${sfHs(`<strong>${ofiHesc(r[0])}</strong>: ${r[2]?"<strong>":""}${ofiHesc(r[1])}${r[2]?"</strong>":""}`)}</td></tr>`).join("")+`</tbody></table>`;
+  const Q=(cor,ic,alt,x)=>`<table border="0" cellpadding="6" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr><td style="background-color:${cor}; text-align:center; vertical-align:middle; width:7%">${sfHic(ic,alt)}</td>`+
+    `<td style="background-color:${cor}; text-align:left; vertical-align:middle; width:93%">${x}</td></tr></tbody></table>`;
+  const ph=OFI_D.png_html;
   const img=ph?`<img alt="Brasão" height="${ph.h}" src="data:image/png;base64,${ph.b64}" style="height:${ph.h}px; width:${ph.w}px" width="${ph.w}" />`:"&nbsp;";
   const c=o.cab,H=[];
-  H.push(`<table border="0" cellpadding="5" cellspacing="0" style="width:100%"><tbody><tr><td style="text-align:left; vertical-align:middle; width:10%">${img}</td><td style="vertical-align:middle; width:90%">`+
+  H.push(`<table border="0" cellpadding="3" cellspacing="0" style="width:100%"><tbody><tr><td style="text-align:left; vertical-align:middle; width:14%">${img}</td><td style="vertical-align:middle; width:86%">`+
     sfHs(`<strong>PODER JUDICIÁRIO</strong><br />Tribunal de Justiça do Estado de Goiás<br /><strong>${[c.comarca,c.vara].filter(Boolean).map(ofiHesc).join("<br />")}</strong>`+
-      ([c.end,c.contato].filter(Boolean).length?`<br /><span style="font-size:11px">${[c.end,c.contato].filter(Boolean).map(ofiHesc).join(" | ")}</span>`:""),12)+`</td></tr></tbody></table>`);
-  H.push(esp,T(o.sf.linhas.map(r=>[r[0],r[1],r[2]])),esp);
-  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:45px; text-align:center">`+
-    sfHs(`<strong>${ofiHesc(o.titulo.toUpperCase())}${o.sub?"<br />("+ofiHesc(o.sub.toUpperCase())+")":""}</strong>`,16)+`</td></tr></tbody></table>`);
-  H.push(esp,o.sf.dests.map(g=>T(g.map(r=>[r[0],r[1]]))).join("\n"+esp+"\n"),esp);
-  H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; height:60px; text-align:justify">${sfHic("doc","")} `+
-    sfHs(sfHr("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**")))+`</td></tr></tbody></table>`,esp);
-  if(o.sf.comp.length)H.push(`<table border="0" cellpadding="5" cellspacing="1" style="width:100%"><tbody><tr><td style="background-color:${SF_AMAR_H}; text-align:justify">`+
-    o.sf.comp.map((p,i)=>`<p ${SF_HJ}>${i?"":sfHic("exc","Atenção")+" "}${sfHs((i?"":"<strong>Complemento ao mandado:</strong> ")+ofiHesc(p))}</p>`).join("")+`</td></tr></tbody></table>`,esp);
+      ([c.end,c.contato].filter(Boolean).length?`<br /><span style="font-size:11px">${[c.end,c.contato].filter(Boolean).map(ofiHesc).join(" | ")}</span>`:""),12)+`</td></tr></tbody></table>`,sfVao(6));
+  H.push(T(o.sf.linhas.map(r=>[r[0],r[1]||r[2]])),sfVao(8));
+  H.push(`<table border="0" cellpadding="8" cellspacing="0" style="width:100%"><tbody><tr><td style="background-color:${SF_AZUL_H}; text-align:center">`+
+    sfHs(`<strong>${ofiHesc(o.titulo.toUpperCase())}${o.sub?"<br />("+ofiHesc(o.sub.toUpperCase())+")":""}</strong>`,16)+`</td></tr></tbody></table>`,sfVao(8));
+  H.push(o.sf.dests.map(g=>T(g)).join("\n"+sfVao(8)+"\n"),sfVao(8));
+  H.push(Q(SF_AZUL_H,"doc","Ordem",sfHs(sfHr("**"+o.sf.ordem.replace(/^Ordem Judicial:/,"Ordem Judicial:**")))),sfVao(8));
+  if(o.sf.comp.length)H.push(Q(SF_AMAR_H,"exc","Atenção",sfHs("<strong>Complemento ao mandado:</strong> "+o.sf.comp.map(ofiHesc).join("<br /><br />"))),sfVao(8));
+  // quadro de destaque
+  o.sf.dq.forEach(b=>{const td=(x,w,n)=>`<td${n?` colspan="${n}"`:""} style="background-color:${SF_AZC_H}; text-align:left; vertical-align:middle${w?`; width:${w}%`:""}">${x}</td>`;
+    const rot=k=>sfHs(ofiHesc(k),13),val=v=>sfHs(`<strong>${ofiHesc(v)}</strong>`),longo=b.txt.join(" ").length>220;
+    const par=b.grade.some(r=>r.length>1);
+    H.push(`<table border="0" cellpadding="5" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr><td${b.grade.length?` colspan="${par?4:2}"`:""} style="background-color:${SF_AZF_H}; text-align:left">${sfHs(`<strong>${ofiHesc(b.tit.toUpperCase())}</strong>`)}</td></tr>`+
+      (b.txt.length?`<tr>${td(sfHs(b.txt.map(t=>longo?ofiHesc(t):`<strong>${ofiHesc(t)}</strong>`).join("<br />")),0,b.grade.length?(par?4:2):0)}</tr>`:"")+
+      b.grade.map(r=>`<tr>${!par?td(rot(r[0][0]),13)+td(val(r[0][1]),87):r.length>1?r.map(([k,v])=>td(rot(k),13)+td(val(v),37)).join(""):td(rot(r[0][0]),13)+td(val(r[0][1]),0,3)}</tr>`).join("")+`</tbody></table>`,sfVao(8))});
   o.sf.secoes.forEach(sc=>{
-    let h=`<p>${sc.ic?sfHic(sc.ic,sc.ic==="alerta"?"Alerta":sc.ic==="ajuda"?"Ajuda":"Atenção")+"&nbsp; ":""}${sfHs("<strong>"+ofiHesc(sc.tit)+"</strong>",15)}</p>`;
-    (sc.pars||[]).forEach(p=>{h+=`<p ${SF_HJ}>${sfHs(sfHr(p))}</p>`});
-    if((sc.itens||[]).length)h+=`<ul>${sc.itens.map(x=>`<li ${SF_HJ}>${sfHs(sfHr(x))}</li>`).join("")}</ul>`;
-    H.push(`<table border="0" cellpadding="5" cellspacing="0" style="width:100%"><tbody><tr><td style="vertical-align:top">${h}</td></tr></tbody></table>`)});
-  H.push(esp,`<p ${SF_HJ}>${sfHs(`<em>${ofiHesc(o.sf.d100)}</em>`,12)}</p>`);
+    H.push(`<p style="margin-bottom:4px; margin-top:6px">${sc.ic?sfHic(sc.ic,sc.ic==="alerta"?"Alerta":sc.ic==="ajuda"?"Ajuda":"Atenção")+"&nbsp; ":""}${sfHs("<strong>"+ofiHesc(sc.tit)+"</strong>",15)}</p>`);
+    (sc.pars||[]).forEach(p=>H.push(`<p ${SF_HJ}>${sfHs(sfHr(p))}</p>`));
+    if((sc.itens||[]).length)H.push(`<ul style="margin-bottom:6px; margin-top:4px">${sc.itens.map(x=>`<li ${SF_HJ}>${sfHs(sfHr(x))}</li>`).join("")}</ul>`)});
+  H.push(sfVao(6),`<p ${SF_HJ}>${sfHs(`<em>${ofiHesc(o.sf.d100)}</em>`,12)}</p>`);
   H.push(`<p style="text-align:center">${sfHs(`<strong>${ofiHesc(o.sf.fecho)}</strong>`)}</p>`);
   return H.join("\n")+"\n"}
 

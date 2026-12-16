@@ -395,14 +395,14 @@ function docPaginas(u){return u.paginas||1}
 // Páginas no encaixe: a densidade mais folgada em que o documento cabe numa página só.
 // o.alvo: quantas páginas o documento deve ter quando há quebra de propósito (folha do perito); o normal é 1
 function docPagsAjustado(o){const alvo=o.alvo||1;
-  for(const d of DOC_DENS){const pg=docPags(o,d);if(pg.length<=alvo)return pg}
+  for(const d of o.dens||DOC_DENS){const pg=docPags(o,d);if(pg.length<=alvo)return pg}
   return docPags(o,DOC_DENS[0])}
 // Vários documentos num PDF só (auto e folhas de pagamento): cada um começa em página nova,
 // com cabeçalho, quadro e assinatura próprios, e se encaixa sozinho. meta: título e palavras-chave do arquivo.
 function docPdfJunto(specs,meta){return docMonta(specs.flatMap(docPagsAjustado),meta)}
 function docPdfAjustado(o){
   const alvo=o.alvo||1,u0=docPdf(o,DOC_DENS[0]);if(docPaginas(u0)<=alvo)return u0;
-  for(const d of DOC_DENS.slice(1)){const u=docPdf(o,d);if(docPaginas(u)<=alvo)return u}
+  for(const d of (o.dens||DOC_DENS).slice(1)){const u=docPdf(o,d);if(docPaginas(u)<=alvo)return u}
   return u0}
 
 // Canal para resposta: linhas (o que sai na faixa do prazo) e frase (como entra no texto corrido).
@@ -454,7 +454,7 @@ function ofiHtit(s){return ofiHesc(String(s).toUpperCase())}
 function ofiHcab(c){
   if(!c)return"";
   // o editor do Projudi descarta o estilo do <img> e mostra o tamanho natural: por isso o PNG próprio,
-  // já com 56 px de altura; largura e altura também nos atributos, para quem respeitar
+  // já com a altura em que aparece; largura e altura também nos atributos, para quem respeitar
   const ph=OFI_D.png_html,img=ph?`<img alt="Brasão" height="${ph.h}" src="data:image/png;base64,${ph.b64}" style="height:${ph.h}px; width:${ph.w}px" width="${ph.w}" />`:"&nbsp;";
   const cv=[c.comarca,c.vara].filter(Boolean).join(" - ");
   const e=[c.end,c.contato].filter(Boolean).map(ofiHesc).join("<br />\n");
