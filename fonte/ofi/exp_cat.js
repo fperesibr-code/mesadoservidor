@@ -694,7 +694,7 @@ function cirZapMostra(v){const n=cirDig(v);return n.length===10&&/[6-9]/.test(n[
 // para a câmera (nome ou serventia muito compridos), sai a versão mais curta que couber.
 function cirZapLink(v,P,nome,perito){const t=String(v||"").replace(/\D/g,""),n=/^55\d{10,11}$/.test(t)?t:"55"+cirDig(v),a=ofiAutosCurto(P.autos),sv=cirT(P.serventia),b="https://wa.me/"+n;
   if(!a)return b;const de=perito?"da perícia no":"do",m=(q,s)=>`Saudações. ${q?`Sou ${q}, ${de}`:`Escrevo sobre ${perito?"a perícia no":"o"}`} processo ${a}${s?` (${s})`:""}. Minha resposta: `;
-  const L=[m(nome,sv),m(nome,""),m("",sv),m("","")].map(x=>b+"?text="+encodeURIComponent(x));return L.find(u=>u.length<=180)||L[3]}
+  const L=[m(nome,sv),m(nome,""),m("",sv),m("","")].map(x=>b+"?text="+encodeURIComponent(x));return L.find(u=>u.length<=213)||L[3]}
 const CIR_CANAIS=["E-mail e WhatsApp","Só e-mail","Só WhatsApp"];
 function cirCanais(d,c){const m=cirRespMail(d,c),z=cirT(d.cirZap)||cirT(c&&c.whats),q=d.cirCan||CIR_CANAIS[0];return{mail:q==="Só WhatsApp"?"":m,zap:q==="Só e-mail"?"":z}}
 // orientações ao perito: entram prontas quando o destinatário é perito; cada linha pode ser mudada, retirada ou acrescentada
