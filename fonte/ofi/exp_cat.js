@@ -667,6 +667,62 @@ EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatór
   desc(d){const M=aoMarcados(d);if(!M.length)return"";
     if(M.length===1){const {a,v}=M[0];return ((typeof a.dsx==="function"?a.dsx(v):a.dsx)||aoQuem(v.parte||a.p)+" "+a.ds).slice(0,80)}
     let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
+/* ---------- certidão de remessa à Central de Intimação Remota ---------- */
+// d.cir: [{pos, qual, nome, fones:[], mails:[], fin}]. Campo em branco não sai no documento.
+const CIR_POS=["Parte autora","Parte ré","Perito","Outro"];
+function cirNovo(){return {pos:"",qual:"",nome:"",fones:[""],mails:[""],fin:null}}
+const cirT=s=>String(s==null?"":s).trim();
+function cirLista(d){return d.cir&&d.cir.length?d.cir:[cirNovo()]}
+function cirPos(x){return x.pos==="Outro"?cirT(x.qual)||"Outro":x.pos}
+// telefone: só dígitos, sem o 55 do país; sai como (62) 99999-9999 ou (62) 3999-9999
+function cirDig(v){let n=String(v||"").replace(/\D/g,"").replace(/^0+/,"");if(/^55\d{10,11}$/.test(n))n=n.slice(2);return n}
+function cirFone(v){const s=cirT(v);if(/^\+(?!55)/.test(s))return s;const n=cirDig(s);
+  return n.length===11?`(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`:n.length===10?`(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`:s}
+// vários números colados de uma vez viram um por campo
+function cirSepara(v){const L=String(v||"").split(/[;,\/|\n]|\s+e\s+/).map(cirT).filter(Boolean);return L.length>1&&L.every(x=>/^\d{10,11}$/.test(cirDig(x)))?L.map(cirFone):null}
+function cirFoneErro(v,todos){const s=cirT(v);if(!s)return"";if(/^\+(?!55)/.test(s))return"";const n=cirDig(s);
+  if(n.length<10)return"Número incompleto: use o DDD e mais 8 ou 9 dígitos.";if(n.length>11)return"Número com dígitos a mais: deixe um telefone por campo.";
+  if(n.length===10&&/[6-9]/.test(n[2]))return"Celular sem o 9 depois do DDD.";
+  if(n.length===11&&n[2]!=="9")return"Número com 11 dígitos precisa ter o 9 depois do DDD.";
+  return (todos||[]).filter(x=>cirDig(x)===n).length>1?"Este número está repetido.":""}
+function cirMailErro(v){const s=cirT(v);return !s||/^[^\s@;,]+@[^\s@;,]+\.[^\s@;,.]{2,}$/.test(s)?"":"Confira o e-mail: deixe um endereço por campo."}
+const cirTodosFones=d=>cirLista(d).flatMap(x=>x.fones||[]);
+function cirFaltam(d,c){const f=[],L=cirLista(d),n=L.length;
+  L.forEach((x,i)=>{const q=n>1?" do destinatário "+(i+1):" do destinatário",tem=k=>(x[k]||[]).some(v=>cirT(v));
+    if(!x.pos)f.push("quem é o destinatário"+(n>1?" "+(i+1):""));else if(x.pos==="Outro"&&!cirT(x.qual))f.push("qual é a posição"+q);
+    if(!cirT(x.nome))f.push("nome"+q);if(!tem("fones")&&!tem("mails"))f.push("telefone ou e-mail"+q);
+    if((x.fones||[]).some(v=>cirFoneErro(v,cirTodosFones(d))))f.push("telefone"+q+" (veja o aviso no campo)");
+    if((x.mails||[]).some(cirMailErro))f.push("e-mail"+q+" (veja o aviso no campo)")});
+  if(!cirT(d.finalidade)&&!L.every(x=>cirT(x.fin)))f.push("finalidade");
+  if(cirResp(d)&&!cirRespMail(d,c))f.push("e-mail para a resposta");return f}
+const cirPerito=d=>cirLista(d).some(x=>x.pos==="Perito");
+const cirResp=d=>/^Incluir/.test(d.cirResp||"")||(!/^Não/.test(d.cirResp||"")&&cirPerito(d));
+const cirRespMail=(d,c)=>cirT(d.cirMail)||(/@/.test((c&&c.email)||"")?cirT(c.email):"");
+EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:"Atos ordinatórios",nome:"Certidão · remessa à Central de Intimação Remota",
+ titulo:"Certidão",sub:"Remessa à Central de Intimação Remota",quem:"servidor",d100:1,
+ campos:[
+  {k:"mov",r:"Mov. da decisão",t:"in",ph:"ex.: 36",meia:1,d:"em branco, a certidão não cita a decisão"},
+  {k:"cir",r:"Destinatários",t:"cir"},
+  {k:"finalidade",r:"Finalidade",t:"ta",lin:80,ph:"ex.: intimar para comparecer à audiência de conciliação do dia 20/01/2027, às 14h",d:"vale para todos, menos para quem tiver finalidade própria"},
+  {k:"obs",r:"Observação",t:"ta",lin:56,ph:"opcional: em branco, não sai"},
+  {k:"cirResp",r:"Aviso de resposta por e-mail",t:"sel",op:["Só se houver perito","Incluir sempre","Não incluir"],meia:1},
+  {k:"cirMail",r:"E-mail para a resposta",t:"in",meia:1,ph:"em branco, o da serventia"}],
+ faltam:cirFaltam,
+ blocos(d,c,P){const L=cirLista(d),B=[{t:"quadro",linhas:expQuadro(P)}],n=L.length;
+  B.push({t:"par",texto:`Certifico e dou fé que, ${expMov(d.mov)?`em cumprimento à decisão de mov. ${expMov(d.mov)}, `:""}encaminho os autos à Central de Intimação Remota para a seguinte diligência:`.replace("que, encaminho","que encaminho")});
+  // com finalidade própria em algum, cada destinatário leva a sua no quadro dele (a comum vai para os demais)
+  const frase=v=>{v=cirT(v).replace(/\s*\n\s*/g," ");return v?expPonto(v.charAt(0).toUpperCase()+v.slice(1)):""},cada=L.some(x=>cirT(x.fin));
+  L.forEach((x,i)=>{const F=(x.fones||[]).map(cirFone).filter(Boolean),M=(x.mails||[]).map(cirT).filter(Boolean),num=(A,r,s)=>A.map((v,j)=>[r+(A.length>1?" "+(j+1):"")+(s||""),v]);
+   B.push({t:"contatos",rotulo:"Destinatário"+(n>1?" "+(i+1):"")+(x.pos?" · "+cirPos(x):""),nome:cirT(x.nome),linhas:[...num(F,"Telefone"," (WhatsApp)"),...num(M,"E-mail")],fin:cada?frase(cirT(x.fin)||d.finalidade):""})});
+  const T=[["Finalidade",cada?[]:expParas(d.finalidade).map(frase)],["Observação",expParas(d.obs).map(frase)]].filter(r=>r[1].length);if(T.length)B.push({t:"quadro",linhas:T});
+  B.push({t:"junto",mm:cirResp(d)?27:21,mk:14}); // aviso, data e assinatura não ficam sozinhos na página seguinte
+  if(cirResp(d))B.push({t:"par",texto:`A resposta${cirPerito(d)?" do perito":""} deve ser encaminhada ao e-mail ${cirRespMail(d,c)||"[e-mail]"}.`});
+  return B},
+ desc(d){const L=cirLista(d),q=cirT(L[0].nome);return expDesc80("Autos à Central de Intimação Remota para intimar"+(q?" "+q:""),q?L.length:1)}});
+{const i=EXP_DOCS.findIndex(x=>x.id==="cert-cir"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");EXP_DOCS.splice(j+1,0,EXP_DOCS.splice(i,1)[0])}
+// atalhos na lista de atos: documentos com formulário próprio, para quem procura por lá
+const AO_ATALHOS=[{id:"cert-cir",n:"Remessa à Central de Intimação Remota (certidão)",sin:"cir intimação remota whatsapp telefone e-mail intimar parte perito"}];
+
 // no menu, o ato de escolher na lista vem primeiro; custas e texto livre logo depois
 {const i=EXP_DOCS.findIndex(x=>x.id==="ato-ordinatorio"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");if(i>j&&j>=0)EXP_DOCS.splice(j,0,EXP_DOCS.splice(i,1)[0])}
 // todo documento tem um campo de Observação para o que o modelo não traz; quem já o posiciona

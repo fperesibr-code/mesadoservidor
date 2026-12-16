@@ -117,6 +117,8 @@ function ofiQuebra(s,f,sz,max){const pal=String(s).split(/\s+/).filter(Boolean),
 //   blocos: {t:"quadro", linhas:[[rótulo, valor|[valores], negrito?]]}   quadro cinza (autos, partes, bens)
 //           {t:"secao", texto}                     rótulo de seção em maiúsculas
 //           {t:"dest", nome, envio, mais:[{nome,envio}]}  destinatário do ofício (mais: os outros, um embaixo do outro)
+//           {t:"contatos", rotulo, nome, linhas:[[rótulo, contato]], fin}  destinatário com telefones e e-mails:
+//                                                  um por faixa, o contato em negrito e o nome de quem é ao lado
 //           {t:"rotulo", k, v}                     "Assunto: ..." / "Anexo: ..."
 //           {t:"par", texto, negrito?}             parágrafo justificado
 //           {t:"destaque", rotulo, texto}          parágrafo com fio à esquerda (providência)
@@ -163,6 +165,19 @@ function docPags(o,D){
     dest(b){const T=[b,...(b.mais||[])];cabe(14);B.secao({texto:T.length>1?"Destinatários":"Destinatário"});
       T.forEach((d,i)=>{if(i){y+=1.6;cabe(10)}ofiQuebra(d.nome,"b",11,W).forEach(l=>{txt(l,L,y,"b",11);y+=4.8});
         if(d.envio){cor(95);ofiQuebra(d.envio,"n",9,W).forEach(l=>{txt(l,L,y-.2,"n",9);y+=4.2});cor(25)}});y+=4*K},
+    junto(b){cabe(b.mm+(b.mk||0)*K)},                       // o que vem a seguir, até b.mm, não se separa
+    contatos(b){const lab=40,cx=L+4+lab,wr=W-lab-8,nl=ofiQuebra(b.nome,"b",11,W-8),fin=b.fin?ofiQuebra(b.fin,"n",10,wr):[];
+      // coluna do contato: a do maior que deixa o nome ao lado; e-mail mais comprido leva o nome embaixo (e só encolhe se passar da linha)
+      const lim=wr-5-Math.min(55,ofiLarg(b.nome,"n",9)+1),lg=b.linhas.map(r=>ofiLarg(r[1],"b",10.5)),cw=Math.max(40,...lg.filter(v=>v<=lim)),wn=wr-cw-5;
+      const rows=b.linhas.map((r,i)=>{const emb=lg[i]>lim;return{k:r[0],v:r[1],emb,sz:Math.min(10.5,10.5*wr/lg[i]),n:ofiQuebra(b.nome,"n",9,emb?wr:wn)}});
+      const hh=5.6+nl.length*4.8+2.4,hr=r=>r.emb?r.n.length*4+7.6+1.8*K:Math.max(7.4+1.8*K,r.n.length*4+3.4+1.8*K),hf=fin.length?fin.length*4.6+5:0;
+      cabe(Math.min(hh+rows.reduce((a,r)=>a+hr(r),0)+hf,BOT-TOP));
+      cor(232);cs+="0.667 G\n";caixa(L,y,W,hh,.2,true);cor(85);txt(b.rotulo.toUpperCase(),L+4,y+4.8,"b",7.5);cor(20);nl.forEach((l,i)=>txt(l,L+4,y+9.8+i*4.8,"b",11));y+=hh;
+      const faixa=(h,g)=>{cabe(h);cor(g);cs+="0.667 G\n";caixa(L,y,W,h,.2,true)};
+      rows.forEach((r,i)=>{const h=hr(r);faixa(h,i%2?255:246);const b0=r.emb?y+4.6+.9*K:y+h/2+1.3;cor(95);txt(r.k,L+4,b0,"b",7.5);cor(20);txt(r.v,cx,b0,"b",r.sz);
+        cor(60);r.n.forEach((l,j)=>r.emb?txt(l,cx,b0+4.4+j*4,"n",9):txt(l,cx+cw+5,b0-(r.n.length-1)*2+j*4,"n",9));y+=h});
+      if(fin.length){faixa(hf,rows.length%2?255:246);cor(95);txt("Finalidade",L+4,y+5.6,"b",7.5);cor(25);fin.forEach((l,j)=>txt(l,cx,y+5.6+j*4.6,"n",10));y+=hf}
+      cor(25);y+=Math.max(6,7.5*K)},
     rotulo(b){const sz=b.sz||10.5,w=ofiLarg(b.k+" ","b",sz);cabe(b.junto||6);txt(b.k,L,y,"b",sz);
       ofiQuebra(b.v,"n",sz,W-w).forEach(l=>{cabe(5);txt(l,L+w,y,"n",sz);y+=4.8});y+=3.4*K},
     par(b){par(b.texto,{f:b.negrito?"b":"n"})},
@@ -420,6 +435,10 @@ function docHtml(o){
       case"destaque":if(b.rotulo)H.push(`<p style="line-height:1; text-align:center">${ofiHsp(b.rotulo.toUpperCase(),{b:true})}</p>`);H.push(ofiHpar(b.texto));break;
       case"rotulo":H.push(`<p style="line-height:1; text-align:justify">${ofiHsp(b.k,{b:true})} ${ofiHsp(b.v)}</p>`);break;
       case"dest":{const T=[b,...(b.mais||[])];H.push(ofiHtab(T.map((d,i)=>[i?"":T.length>1?"Destinatários":"Destinatário",[d.nome,d.envio].filter(Boolean)])));break}
+      case"contatos":{const td=(g,x)=>`background-color:${g}; border-bottom:1px solid #cccccc; line-height:1.2; padding:9px; vertical-align:middle${x||""}`;let n=0;const g=()=>n++%2?"#ffffff":OFI_HFUNDO;
+        H.push(`<table border="0" cellpadding="9" cellspacing="0" style="border-collapse:collapse; width:100%"><tbody><tr><td colspan="3" style="${td(OFI_HTIT)}">${ofiHsp(b.rotulo.toUpperCase(),{sz:11,b:true})}<br />${ofiHsp(b.nome,{sz:13,b:true})}</td></tr>`+
+          b.linhas.map(r=>{const c=g();return `<tr><td style="${td(c,"; white-space:nowrap; width:170px")}">${ofiHsp(String(r[0]).toUpperCase(),{sz:11,b:true})}</td><td style="${td(c,"; white-space:nowrap")}">${ofiHsp(r[1],{sz:13,b:true})}</td><td style="${td(c)}">${ofiHsp(b.nome)}</td></tr>`}).join("")+
+          (b.fin?(c=>`<tr><td style="${td(c)}">${ofiHsp("FINALIDADE",{sz:11,b:true})}</td><td colspan="2" style="${td(c,"; text-align:justify")}">${ofiHsp(b.fin)}</td></tr>`)(g()):"")+`</tbody></table>`,`<p style="line-height:1"><span style="font-size:4px">&nbsp;</span></p>`);break}
       case"espaco":H.push(`<p>&nbsp;</p>`);break;
       case"quebra":H.push(`<p style="page-break-after:always">&nbsp;</p>`);break;
       case"prazo":H.push(ofiHtab([[b.rotulo||"Prazo para resposta",[b.texto,b.obs].filter(Boolean).join(", "),1],[(b.dir&&b.dir[0])||"Resposta para",b.dir&&b.dir[1]]]));break;
