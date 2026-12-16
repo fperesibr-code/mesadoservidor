@@ -899,6 +899,52 @@ const AO_ATALHOS=[{id:"remessa",geral:1,n:"Remessa a Centrais/CEJUSC",sin:"remes
 // no meio do texto (editais, adjudicação, certidão de crédito) fica como está
 EXP_DOCS.forEach(x=>{if(x.livre||x.resolve||x.campos.some(f=>f.k==="obs"))return;
   x.campos.push({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o documento precisa dizer. Linha em branco começa outro parágrafo."});x.obsFim=1});
+/* ---------- certidões: um item só no menu ("escolher na lista") ----------
+   A fase sai da classe do processo, com troca à mão (d.cFase, d._faseManual), e filtra as certidões que servem nela.
+   Os modelos são os mesmos de antes: saem de EXP_DOCS e viram opções, no esquema da remessa e dos mandados (def.resolve).
+   fs: fases em que a certidão aparece; p: para que serve; nao: com o que não confundir (só na tela); desc: descrição da movimentação. */
+const CT_FASES=[["C","Conhecimento"],["S","Cumprimento de sentença"],["E","Execução"],["T","Todas"]];
+const CT_ITENS=[
+ {k:"cert-517",fs:"S",n:"Teor da decisão, para protesto",p:"levar a protesto a decisão transitada em julgado que não foi paga (art. 517 do CPC)",
+  nao:"averbação em imóvel ou veículo. Para isso, use a de admissão da execução.",
+  desc:d=>"Certidão do teor da decisão"+(expMov(d.mov)?" de mov. "+expMov(d.mov):"")+", para protesto (art. 517 do CPC)"},
+ {k:"cert-828",fs:"E",n:"Admissão da execução",p:"averbar a execução no registro de imóveis, de veículos ou de outros bens (art. 828 do CPC)",
+  nao:"protesto de decisão. Para isso, use a do teor da decisão.",
+  desc:()=>"Certidão de admissão da execução, para averbação (art. 828 do CPC)"},
+ {k:"cert-credito",fs:"SE",n:"Certidão de crédito",p:"entregar à parte credora a prova do crédito não satisfeito, como nas execuções do Juizado sem bens penhoráveis",
+  nao:"custas e despesas devidas ao Estado, que têm a Certidão de Crédito Judicial do TJGO (Decreto Judiciário n. 5.318/2025). Para protesto, o CPC prevê a do teor da decisão.",
+  desc:d=>"Certidão de crédito"+(String(d.valor||"").trim()?" de "+String(d.valor).trim():"")+(expMov(d.movCalc)?", conforme cálculo de mov. "+expMov(d.movCalc):"")},
+ {k:"cert-narrativa",fs:"CSE",n:"Certidão narrativa",p:"contar o andamento do processo, a pedido da parte",
+  desc:d=>"Certidão narrativa"+(String(d.situacao||"").trim()?": "+String(d.situacao).trim().replace(/\.$/,""):"")},
+ {k:"cert-generica",fs:"CSE",n:"Certidão genérica",p:"texto livre, para o que não tem modelo",
+  desc:d=>"Certidão"+(String(d.sub||"").trim()?": "+String(d.sub).trim():"")}];
+CT_ITENS.forEach(x=>{const i=EXP_DOCS.findIndex(y=>y.id===x.k);x.def=EXP_DOCS.splice(i,1)[0];
+  if(x.k==="cert-517")x.def.campos.forEach(f=>{if(f.k==="exeqNome"||f.k==="execNome")f.lista=1})}); // sugere as partes do processo
+let CT_CUR={d:{},P:{}};
+// "Embargos à Execução" e afins são ação de conhecimento; sem classe, mostra todas
+function ctFaseClasse(classe){const c=expNorm(classe);if(!c)return"T";if(/^embargos/.test(c))return"C";
+  return/^cumprimento|execucao de titulo judicial/.test(c)?"S":/execu/.test(c)?"E":"C"}
+function ctFase(d,P){return d._faseManual&&d.cFase?d.cFase:ctFaseClasse((P||{}).classe)}
+const ctTem=(x,f)=>f==="T"||x.fs.includes(f);
+function ctItem(d,P){const f=ctFase(d||{},P);return CT_ITENS.find(x=>x.k===(d||{}).mItem&&ctTem(x,f))||null}
+const ctAtual=d=>ctItem(d,CT_CUR.P);
+const CERTIDAO={id:"certidao",grupo:"Certidões",nome:"Certidão · escolher na lista",titulo:"Certidão",quem:"servidor",
+  get campos(){const it=ctAtual(CT_CUR.d);return[{k:"_mand",t:"mand",r:"Certidão"},...(it?it.def.campos:[])]},
+  pre(d,P){CT_CUR={d,P}},blocos(){return[]},
+  resolve(d,P){const it=ctItem(d,P);if(!it)throw new Error("escolha a certidão na lista");return it.def},
+  arqf(d){const it=ctAtual(d);if(!it)return"Certidao";const a=String(d.sub||"").trim();
+    return it.def.arq+(it.def.livre&&a?" - "+ofiSemAcento(a).replace(/[\\\/:*?"<>|]/g,"-").slice(0,60):"")},
+  desc(d){const it=ctAtual(d);return it?expDesc80(it.desc(d).replace(/\s*\n\s*/g," "),1).replace(/(\s(d[aeo]s?|[aeo]s?|em|n[ao]s?|para|com|por|mov\.|arq\.))+$/i,""):""},
+  faltam(d){return ctAtual(d)?[]:["a certidão (escolha na lista)"]},
+  picker(d,P){const e=ofiHesc,f=ctFase(d,P),it=ctItem(d,P);
+    const fase=`<p class="fl">Fase do processo <span class="ex-src">${d._faseManual?"escolhida à mão":String(P.classe||"").trim()?"pela classe; troque se for outra":"escolha para filtrar a lista"}</span></p>`+
+      `<div class="ex-modo ex-fases" role="group" aria-label="Fase do processo">${CT_FASES.map(([k,n])=>`<button type="button" data-cfase="${k}" aria-pressed="${k===f}">${e(n)}</button>`).join("")}</div>`;
+    if(it&&!d._mLista)return fase+`<p class="fl">Certidão</p><div class="ex-serv"><div class="ex-sv"><label><input type="radio" checked disabled><span><strong>${e(it.n)}</strong></span></label><button type="button" class="btn ghost" data-mtroca="1" style="margin-left:auto">Trocar</button></div></div>`+
+      `<p class="small"><b>Serve para:</b> ${e(it.p)}.</p>`+(it.nao?`<p class="small"><b>Não use para:</b> ${e(it.nao)}</p>`:"");
+    return fase+`<p class="fl">Certidão<span class="ex-req">obrigatório</span></p><div class="ex-serv ex-certs">${CT_ITENS.filter(x=>ctTem(x,f)).map(x=>
+      `<div class="ex-sv"><label><input type="radio" name="ex_mitem" data-mitem="${x.k}"${d.mItem===x.k?" checked":""}><span><b>${e(x.n)}</b><span class="ex-src">${e(x.p)}</span></span></label></div>`).join("")}</div>`}};
+// no menu, as certidões ficam onde estavam: depois dos alvarás
+{const u=EXP_DOCS.map(x=>x.grupo).lastIndexOf("Alvará");EXP_DOCS.splice(u+1,0,CERTIDAO)}
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){

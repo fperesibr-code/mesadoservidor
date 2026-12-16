@@ -206,7 +206,7 @@ $("ex_ler").addEventListener("click",()=>{
   const r=ofiExtrai(t);procTroca(r.autos);
   P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{},txt:t};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(CAT){msg("");CATD._areaManual=0;pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(CAT){msg("");CATD._areaManual=0;CATD._faseManual=0;pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -436,6 +436,11 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target;if(!CAT||!CAT.picke
   if(el.id==="ex_marea"){CATD.mArea=el.value;CATD._areaManual=1;catDesenha();return}
   if(el.dataset&&el.dataset.mitem){CATD.mItem=el.dataset.mitem;CATD._mLista=0;CATD._mBusca="";catDesenha();
     const x=$("ex_catf").querySelector("[data-k]");if(x)x.focus({preventScroll:true})}});
+// certidão: a fase do processo filtra a lista
+$("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-cfase]");if(!b)return;const k=b.dataset.cfase;CATD.cFase=k;CATD._faseManual=1;catDesenha();
+  const x=$("ex_catf").querySelector(`[data-cfase="${k}"]`);if(x)x.focus({preventScroll:true})});
+// a classe mudou: a fase da certidão acompanha
+$("ex_p_classe").addEventListener("change",()=>{if(P&&CAT&&CAT.id==="certidao"&&!CATD._faseManual)catDesenha()});
 $("ex_catf").addEventListener("input",e=>{if(e.target.id!=="ex_mbusca"||!CAT||!CAT.lista)return;CATD._mBusca=e.target.value;$("ex_mlista").innerHTML=CAT.lista(CATD,P||{},e.target.value)});
 $("ex_catf").addEventListener("click",e=>{if(!e.target.closest("[data-mtroca]")||!CAT)return;CATD._mLista=1;catDesenha();const b=$("ex_mbusca");if(b)b.focus()});
 function catFaltam(){const f=[];
