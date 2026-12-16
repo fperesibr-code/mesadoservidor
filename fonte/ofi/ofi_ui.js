@@ -361,18 +361,57 @@ let AOBUSCA="",AOFAV=[],AOTODOS=false;
 const AOPODE=!!(EXT&&EXT.podeFav&&typeof EXT.salvaFavs==="function");
 if(EXT&&typeof EXT.carregaFavs==="function")Promise.resolve().then(()=>EXT.carregaFavs()).then(L=>{
   AOFAV=Array.isArray(L)?L.filter(k=>AO.some(a=>a.k===k)):[];const l=$("ex_k_atos");if(l)l.innerHTML=aoLista()}).catch(()=>{});
+// quem é intimado, pelo nome: partes lidas do processo, para marcar, e outras pessoas, com a qualidade de cada uma
+function nmHtml(k,o){const N=aoPessoas(),M=o.nom||{},O=o.outros||[];
+  return `<div class="ex-nm">${N.map(x=>`<label class="ex-aoc"><input type="checkbox" data-nm="${k}" value="${esc(x.n)}"${M[x.n]?" checked":""}><span>${esc(x.n)} <span class="ex-src">${esc(x.l)}</span></span></label>`).join("")||`<p class="small">Nenhuma parte preenchida no quadro Processo.</p>`}
+  ${O.map((x,i)=>`<div class="ex-nmo"><input class="in" data-nmo="${k}|${i}|nome" value="${esc(x.nome||"")}" placeholder="Nome da outra pessoa" aria-label="Nome da outra pessoa ${i+1}"><input class="in" data-nmo="${k}|${i}|qual" value="${esc(x.qual||"")}" placeholder="quem é? ex.: perito, terceiro interessado" aria-label="Quem é a outra pessoa ${i+1}"><button type="button" class="ex-x" data-nmx="${k}|${i}" aria-label="Remover a outra pessoa ${i+1}">Remover</button></div>`).join("")}
+  <button type="button" class="btn ghost ex-padd" data-nmadd="${k}">+ Outra pessoa</button></div>`}
+// retorno de AR: uma linha por carta
+function arHtml(k,o){const L=o.ars=o.ars&&o.ars.length?o.ars:[{}],N=aoPessoas(),n=L.length,ok=x=>N.some(y=>y.n===x.dest);
+  const D=[...new Set(L.flatMap(x=>{const m=arMot(x);return m?[m.dica||(m.e?AR_DICAE:"")]:[]}).filter(Boolean))];
+  return `<div class="ex-ars">${L.map((x,i)=>{const c=f=>`data-ar="${k}|${i}|${f}"`,rot=(r,h,q,w)=>`<label class="ex-aoo${w?" ex-ar2":""}"><span>${r}${q?' <span class="ex-req">obrigatório</span>':""}</span>${h}</label>`;
+    if(x.dest&&x.dest!=="*"&&!ok(x)){x.destOut=x.dest;x.dest="*"}if(!N.length&&!x.dest)x.dest="";
+    return `<div class="ex-ar">${n>1?`<div class="ex-dmh"><b>AR ${i+1}</b><button type="button" class="ex-x" data-arx="${k}|${i}" aria-label="Remover o AR ${i+1}">Remover</button></div>`:""}<div class="ex-arl">
+    ${rot("Mov. do AR",`<input class="in" ${c("mov")} value="${esc(x.mov||"")}" placeholder="ex.: 20, ou 20 e 22">`,1)}
+    ${rot("Como retornou",`<select class="in" ${c("mot")}><option value="">Escolha</option>${AR_MOT.map(m=>`<option value="${m.k}"${m.k===x.mot?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`,1)}
+    ${rot('Para quem era a carta <span class="ex-src">opcional</span>',`<select class="in" ${c("dest")}><option value="">Não informar</option>${N.map(y=>`<option value="${esc(y.n)}"${y.n===x.dest?" selected":""}>${esc(y.n)}</option>`).join("")}<option value="*"${x.dest==="*"?" selected":""}>Outra pessoa</option></select>`)}
+    ${x.mot==="outro"?rot("Motivo, como está no AR",`<input class="in" ${c("motOut")} value="${esc(x.motOut||"")}" placeholder="ex.: imóvel fechado">`,1,1):""}
+    ${x.dest==="*"?rot("Nome de quem receberia",`<input class="in" ${c("destOut")} value="${esc(x.destOut||"")}" placeholder="ex.: testemunha ou terceiro">`,1):""}</div></div>`}).join("")}
+  <button type="button" class="btn ghost ex-padd" data-aradd="${k}">+ Outro AR</button>${D.map(x=>`<p class="small ex-ardica">${esc(x)}</p>`).join("")}</div>`}
+const aoSt=k=>{const S=CATD.atos=CATD.atos||{};return S[k]=S[k]||{}};
+const aoVai=q=>{aoRedesenha();const x=q&&$("ex_catf").querySelector(q);if(x)x.focus({preventScroll:true})};
+const aoPinta=()=>{catDescPinta();catMarca()};
+$("ex_catf").addEventListener("input",e=>{const el=e.target,D=el.dataset;if(!D||el.tagName==="SELECT")return;
+  if(D.ar){const [k,i,f]=D.ar.split("|");aoSt(k).ars[+i][f]=el.value;aoPinta()}
+  else if(D.nmo){const [k,i,f]=D.nmo.split("|");aoSt(k).outros[+i][f]=el.value;aoPinta()}});
+$("ex_catf").addEventListener("change",e=>{const el=e.target,D=el.dataset;if(!D)return;
+  if(D.ar&&el.tagName==="SELECT"){const [k,i,f]=D.ar.split("|"),x=aoSt(k).ars[+i];x[f]=el.value;
+    aoVai(`[data-ar="${k}|${i}|${f==="mot"&&el.value==="outro"?"motOut":f==="dest"&&el.value==="*"?"destOut":f}"]`)}
+  else if(D.nm){const o=aoSt(D.nm);(o.nom=o.nom||{})[el.value]=el.checked?1:0;aoPinta()}
+  else if(D.aof&&/\|parte$/.test(D.aof)){const [k,f]=D.aof.split("|");aoSt(k)[f]=el.value;aoVai(`[data-aof="${D.aof}"]`)}});
+$("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-aradd],[data-arx],[data-nmadd],[data-nmx]");if(!b)return;const D=b.dataset;
+  if(D.aradd){const L=aoSt(D.aradd).ars,u=L[L.length-1];L.push({mot:u.mot==="outro"?"":u.mot||""});aoVai(`[data-ar="${D.aradd}|${L.length-1}|mov"]`)}
+  else if(D.arx){const [k,i]=D.arx.split("|");aoSt(k).ars.splice(+i,1);aoVai(`[data-aradd="${k}"]`)}
+  else if(D.nmadd){const o=aoSt(D.nmadd);(o.outros=o.outros||[]).push({nome:"",qual:""});aoVai(`[data-nmo="${D.nmadd}|${o.outros.length-1}|nome"]`)}
+  else{const [k,i]=D.nmx.split("|");aoSt(k).outros.splice(+i,1);aoVai(`[data-nmadd="${k}"]`)}});
+// mudaram as partes ou a classe: as listas de nomes acompanham (a espera evita redesenhar no meio de um clique)
+const aoPartesMudou=()=>setTimeout(()=>{if(CAT&&CAT.id==="ato-ordinatorio"&&$("ex_catf").querySelector("[data-ar],[data-nmadd]")&&!$("ex_catf").contains(document.activeElement))aoRedesenha()},250);
+["ex_p_ativo","ex_p_passivo","ex_p_classe"].forEach(i=>$(i).addEventListener("change",aoPartesMudou));
+["ex_p_ativo","ex_p_passivo"].forEach(i=>$(i).addEventListener("click",e=>{if(e.target.closest("[data-pkx]"))aoPartesMudou()}));
 function aoItem(a,S){const o=S[a.k]||{},on=!!o.on,fav=AOFAV.includes(a.k);
   const op=on?aoOpcoes(a).map(f=>{const v=o[f.k]!=null?o[f.k]:(f.k==="parte"?a.p:f.def||"");
+    if(f.t==="ars")return arHtml(a.k,o);
     if(f.t==="chk")return `<label class="ex-aoc"><input type="checkbox" data-aof="${a.k}|${f.k}"${v==="1"?" checked":""}><span>${esc(f.r)}</span></label>`;
     const ctl=f.t==="sel"?`<select class="in" data-aof="${a.k}|${f.k}">${f.op.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
       :`<input class="in" data-aof="${a.k}|${f.k}" value="${esc(v)}"${f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':""} placeholder="${esc(f.ph||"")}">`;
-    return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':f.d?' <span class="ex-src">'+esc(f.d)+'</span>':""}</span>${ctl}</label>`+(f.calc?`<div class="ex-czl">${czBotao("ao|"+a.k+"|"+f.k)}</div>`:"")}).join("")+(a.i||AO_PREV[a.k]?`<div class="ex-czl">${pvHtml("ao|"+a.k)}</div>`:""):"";
+    return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':f.d?' <span class="ex-src">'+esc(f.d)+'</span>':""}</span>${ctl}</label>`+(f.k==="parte"&&v===AO_NOME?nmHtml(a.k,o):"")+(f.calc?`<div class="ex-czl">${czBotao("ao|"+a.k+"|"+f.k)}</div>`:"")}).join("")+(a.i||AO_PREV[a.k]?`<div class="ex-czl">${pvHtml("ao|"+a.k)}</div>`:""):"";
   const est=AOPODE?`<button type="button" class="ex-fav${fav?" on":""}" data-aofav="${a.k}" aria-pressed="${fav}" title="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}" aria-label="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}: ${esc(a.n)}">${fav?"★":"☆"}</button>`:"";
   return `<div class="ex-sv"><label><input type="checkbox" data-ao="${a.k}"${on?" checked":""}><span>${esc(a.n)}${a.i?"":' <span class="ex-src">sem prazo para a parte</span>'}</span></label>${est}${op?`<div class="ex-aop">${op}</div>`:""}</div>`}
 const aoAtalho=q=>AO_ATALHOS.filter(a=>!q?a.geral:a.geral?expNorm(a.n+" "+a.sin).includes(q):!/^remessa/.test(q)&&expNorm(a.n+" "+a.sin).includes(q)).map(a=>`<div class="ex-sv ex-atl"><span>${esc(a.n)} <span class="ex-src">${a.geral?"CACE, CEAGO, CCL, CPA, intimação remota e outras":"formulário próprio"}</span></span><button type="button" class="btn ghost" data-aoir="${a.id}"${a.item?` data-aoitem="${a.item}"`:""}>Abrir</button></div>`).join("");
 function aoLista(){const S=CATD.atos||{},q=expNorm(AOBUSCA);
-  const tx=a=>a.n+" "+(a.sin||"")+" "+(a.ds||"")+" "+(typeof a.dsx==="string"?a.dsx:"");
-  if(q){const vis=AO.filter(a=>(S[a.k]&&S[a.k].on)||expNorm(tx(a)).includes(q));
+  const tx=a=>a.n+" "+(a.sin||"")+" "+(typeof a.ds==="string"?a.ds:"")+" "+(typeof a.dsx==="string"?a.dsx:"");
+  const casa=t=>/^[a-z]{1,2}$/.test(q)?new RegExp("\\b"+q+"s?\\b").test(t):t.includes(q); // sigla curta (AR, MP) só como palavra inteira
+  if(q){const vis=AO.filter(a=>(S[a.k]&&S[a.k].on)||casa(expNorm(tx(a))));
     const at=aoAtalho(q);if(!vis.length&&at)return at;
     if(!vis.length)return `<p class="small">Nenhum ato com esse nome. Para um caso sem modelo, use "Ato ordinatório · texto livre".</p>`;
     return at+vis.map(a=>aoItem(a,S)).join("")}
@@ -387,7 +426,7 @@ $("ex_catf").addEventListener("input",e=>{const el=e.target;
   if(el.id==="ex_aobusca"){AOBUSCA=el.value;const l=$("ex_k_atos");if(l)l.innerHTML=aoLista();return}
   if(el.dataset&&el.dataset.aof&&el.type!=="checkbox"){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.value;delete S[k][f+"Ct"];catDescPinta();catMarca();pvTudo()}});
 $("ex_catf").addEventListener("change",e=>{const el=e.target;
-  if(el.dataset&&el.dataset.ao){const S=CATD.atos=CATD.atos||{};(S[el.dataset.ao]=S[el.dataset.ao]||{}).on=el.checked;aoRedesenha();
+  if(el.dataset&&el.dataset.ao){const S=CATD.atos=CATD.atos||{};const o=S[el.dataset.ao]=S[el.dataset.ao]||{},A=AO.find(a=>a.k===el.dataset.ao);o.on=el.checked;if(A&&A.auto&&!o.parte)o.parte=A.auto();aoRedesenha();
     if(el.checked){const q=$("ex_catf").querySelector(`[data-aof^="${el.dataset.ao}|"]`);if(q)q.focus()}}
   else if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.type==="checkbox"?(el.checked?"1":""):el.value;catDescPinta();catMarca()}});
 $("ex_catf").addEventListener("toggle",e=>{if(e.target.id==="ex_aotodos")AOTODOS=e.target.open},true);

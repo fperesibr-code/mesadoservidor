@@ -514,12 +514,67 @@ EXP_DOCS.push({id:"ato-custas",arq:"Ato ordinatorio - Custas de servico",grupo:"
 // Cada ato: texto do modelo da Secretaria, quem é intimado (escolha), prazo (com o do modelo já preenchido),
 // faixa de prazo e descrição da movimentação. Texto base: o que estava salvo no Projudi em 09/12/2026.
 const CNPFJ="do Código de Normas e Procedimentos do Foro Judicial (CNPFJ)";
-function aoIntim(p){return p==="partes"?"ficam as partes intimadas":"fica a "+p+" intimada"}
-function aoQuem(p){return p==="partes"?"Partes intimadas":(p==="parte interessada"||p==="parte contrária")?p.replace(/^./,x=>x.toUpperCase())+" intimada":p.replace(/^parte /,"").replace(/^./,x=>x.toUpperCase())+" intimada"}
+function aoIntim(p){if(p&&p.intim)return p.intim;return p==="partes"?"ficam as partes intimadas":"fica a "+p+" intimada"}
+function aoQuem(p){if(p&&p.desc)return p.desc;return p==="partes"?"Partes intimadas":(p==="parte interessada"||p==="parte contrária")?p.replace(/^./,x=>x.toUpperCase())+" intimada":p.replace(/^parte /,"").replace(/^./,x=>x.toUpperCase())+" intimada"}
 function aoDataBR(v){const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"/"+m[2]+"/"+m[1]:String(v||"").trim()}
 function aoPz(d,pd){const n=parseInt(d.prazo,10)||pd;return n+" ("+ofiExtenso(n)+") dias"}
 const AO_PARTES=["parte autora","parte ré","parte exequente","parte executada","parte interessada","parte contrária","parte requerente","parte requerida","partes"];
 function aoPartes(def,plural){return [def,...AO_PARTES.filter(x=>x!==def&&(plural||x!=="partes"))]}
+/* Quem é intimado, pelo nome: partes do processo (v.nom) e outras pessoas (v.outros=[{nome,qual}]).
+   Vale para todos os atos com intimação. AO_P é o processo aberto (a tela e o documento o informam). */
+const AO_NOME="pelo nome ou outra pessoa";let AO_P={};
+const aoT=x=>String(x==null?"":x).trim().replace(/\s+/g," ");
+const aoE=L=>L.length<2?L.join(""):L.slice(0,-1).join(", ")+" e "+L[L.length-1];
+// como chamar cada polo, pela classe
+function aoRot(k){const ex=/[SE]/.test(ctFaseClasse(AO_P.classe)),at=k==="ativo";return ex?(at?"parte exequente":"parte executada"):(at?"parte autora":"parte ré")}
+function aoPessoas(){const V=new Set();return ["ativo","passivo"].flatMap(k=>ofiLista(AO_P[k]||[]).map(aoT).filter(n=>n&&!V.has(n)&&V.add(n)).map(n=>({n,l:aoRot(k),k})))}
+function aoNomes(v){const M=v.nom||{};return aoPessoas().filter(x=>M[x.n])}
+function aoOutros(v){return (v.outros||[]).map(x=>({n:aoT(x.nome),q:aoT(x.qual)})).filter(x=>x.n)}
+// "parte autora" (como sempre) ou {intim, desc} quando a escolha é pelo nome
+function aoQuemDe(a,v){if(v.parte!==AO_NOME||!a.i)return v.parte||a.p;
+  const N=aoNomes(v),O=aoOutros(v),todos=aoE([...N.map(x=>x.n),...O.map(x=>x.n+(x.q?" ("+x.q+")":""))]);
+  if(O.length)return{intim:"procedo à intimação de "+todos,desc:"Intimação de "+aoE([...N,...O].map(x=>x.n)),nm:1};
+  if(!N.length)return{intim:"fica a [parte] intimada",desc:"Parte intimada"};
+  const um=N.every(x=>x.l===N[0].l),pl=N[0].l.replace(/^parte (.*)$/,"partes $1s");
+  if(N.length===1){const so=aoPessoas().filter(x=>x.k===N[0].k).length===1;
+    return{intim:`fica a ${N[0].l} ${N[0].n} intimada`,desc:so?aoQuem(N[0].l):"Intimação de "+N[0].n,nm:!so}}
+  return{intim:`ficam as ${um?pl:"partes"} ${todos} intimadas`,desc:(um?pl.replace(/^p/,"P"):"Partes")+" intimadas"}}
+
+/* Retorno de AR: um ou mais, cada um com mov., destinatário e motivo; os de mesmo motivo saem juntos.
+   e: problema de endereço (art. 130, VI, do CNPFJ); os demais, pelo art. 203, § 4º, do CPC. */
+const AR_MOT=[
+ {k:"terceiro",n:"Assinado por terceiro",t:["assinado por terceiro","assinados por terceiros"],
+  dica:"Confira antes: a entrega vale se o destinatário for pessoa jurídica e quem assinou administra ou recebe a correspondência, ou se for condomínio com controle de acesso e quem assinou foi a portaria (art. 248, §§ 2º e 4º, do CPC)."},
+ {k:"semid",n:"Sem identificar quem recebeu",t:["sem a identificação de quem recebeu","sem a identificação de quem recebeu"]},
+ {k:"mudou",n:"Mudou-se",e:1,i:"mudou-se"},
+ {k:"desconhecido",n:"Desconhecido",e:1,i:"desconhecido"},
+ {k:"insuficiente",n:"Endereço insuficiente",e:1,i:"endereço insuficiente"},
+ {k:"numero",n:"Não existe o número",e:1,i:"não existe o número"},
+ {k:"ausente",n:"Ausente",i:"ausente"},
+ {k:"nproc",n:"Não procurado",i:"não procurado"},
+ {k:"recusado",n:"Recusado",i:"recusado"},
+ {k:"falecido",n:"Falecido",i:"falecido"},
+ {k:"outro",n:"Outro motivo"}];
+const AR_DICAE="Se a carta era de intimação e foi para o endereço que está nos autos, a intimação presume-se válida quando a mudança não foi comunicada ao juízo (art. 274, parágrafo único, do CPC).";
+const arMot=x=>AR_MOT.find(m=>m.k===x.mot);
+const arMovs=x=>expMov(x.mov).split(/\s*(?:[,;\/]|\be\b)\s*/i).map(y=>expMov(y)).filter(Boolean);
+const arDest=x=>aoT(x.dest==="*"?x.destOut:x.dest);
+function arLista(v){return (v.ars&&v.ars.length?v.ars:[{}])}
+function arGrupos(v){const G=[];arLista(v).filter(x=>arMovs(x).length&&arMot(x)).forEach(x=>{const m=arMot(x),ot=m.k==="outro"?aoT(x.motOut).replace(/^["“]+|["”.]+$/g,""):"";
+  let g=G.find(y=>y.m===m&&y.ot===ot);if(!g)G.push(g={m,ot,L:[]});g.L.push({movs:arMovs(x),d:arDest(x)})});return G}
+const arMv=L=>(L.length>1?"movs. ":"mov. ")+aoE(L);
+function arMotTx(g,pl){const m=g.m;return m.t?m.t[pl?1:0]:`com a indicação "${m.i||g.ot||"[motivo]"}"`}
+function arFrase(v){const G=arGrupos(v);if(!G.length)return"do aviso de recebimento (AR) de mov. [X]";let ja=0;
+  const P=G.map(g=>{const movs=g.L.flatMap(x=>x.movs),pl=movs.length>1,ds=[...new Set(g.L.map(x=>x.d))];
+    const nome=ja?(pl?"dos ARs":"do AR"):(pl?"dos avisos de recebimento (ARs)":"do aviso de recebimento (AR)");ja=1;
+    const quais=ds.length===1?arMv(movs)+(ds[0]?`, ${pl?"destinados":"destinado"} a ${ds[0]}`:""):aoE(g.L.map(x=>arMv(x.movs)+(x.d?` (${x.d})`:"")));
+    return `${nome} de ${quais}, ${pl?"os quais retornaram":"o qual retornou"} ${arMotTx(g,pl)}`});
+  return P.length<2?P[0]:P.slice(0,-1).join("; ")+"; e "+P[P.length-1]}
+function arFaltam(v){const f=[];arLista(v).forEach((x,i,T)=>{const q=T.length>1?" do AR "+(i+1):" do AR";
+  if(!arMovs(x).length)f.push("mov."+q);if(!arMot(x))f.push("como retornou"+(T.length>1?" o AR "+(i+1):" o AR"));
+  else if(x.mot==="outro"&&!aoT(x.motOut))f.push("o motivo"+q);
+  if(x.dest==="*"&&!aoT(x.destOut))f.push("o nome do destinatário"+q)});return f}
+
 // i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
 const AO=[
  {k:"arresto",n:"Citação após arresto",i:1,p:"parte exequente",pz:5,fx:"Prazo para promover a citação",
@@ -530,10 +585,16 @@ const AO=[
   t:(d,P)=>`Nos termos do art. 130, XXXII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, requerer o que entender de direito, porque ${d.fim?"o prazo terminou em "+aoDataBR(d.fim)+" e ":""}não houve oposição de embargos ou de impugnação.`,
   c:[{k:"fim",r:"Fim do prazo para embargos ou impugnação",t:"data",d:"opcional",calc:{m:"fim",dias:15,quem:"Parte executada"}}],
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a requerer: sem embargos ou impugnação"},
- {k:"carta-endereco",n:"Carta com endereço incorreto",i:1,p:"parte interessada",pz:5,fx:"Prazo para informar novo endereço",
-  t:(d,P)=>`Nos termos do art. 130, VI, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, informar novo endereço, porque a carta${d.mov?" de mov. "+expMov(d.mov):""} retornou com indicação de mudança, destinatário desconhecido ou endereço inexistente ou insuficiente.`,
-  s:"Informado novo endereço, será expedida nova carta ou mandado. Sem manifestação, os autos irão à conclusão.",
-  c:[{k:"mov",r:"Mov. da carta devolvida",t:"in",ph:"opcional",meia:1}],ds:"a informar novo endereço (carta devolvida)"},
+ // a chave continua "carta-endereco" (favoritos da equipe); até 16/12/2026 era só "Carta com endereço incorreto"
+ {k:"carta-endereco",n:"Retorno de AR (carta)",i:1,p:"parte autora",auto:()=>aoRot("ativo"),pz:5,
+  t:(d,P)=>{const G=arGrupos(d),en=G.filter(g=>g.m.e).length,base=[];
+    if(!G.length||en<G.length)base.push("do art. 203, § 4º, do Código de Processo Civil (CPC)");if(en)base.push("do art. 130, VI, "+CNPFJ);
+    return `Nos termos ${base.join(" e ")}, ${aoIntim(P)} para, em ${aoPz(d,5)}, ${en?"informar novo endereço"+(en<G.length?", se for o caso,":"")+" e ":""}manifestar-se acerca do retorno ${arFrase(d)}.`},
+  s:"Informado novo endereço ou requerida a diligência por oficial de justiça, será expedida nova carta ou mandado. Nos demais casos, os autos irão à conclusão.",
+  c:[{k:"ars",r:"ARs que retornaram",t:"ars"}],faltam:arFaltam,
+  ds:v=>{const G=arGrupos(v),M=G.flatMap(g=>g.L.flatMap(x=>x.movs)),pl=M.length>1;
+    return "sobre "+(pl?"ARs":"AR")+(M.length?" de "+arMv(M):"")+(G.length===1?": "+(G[0].m.t?arMotTx(G[0],pl):(G[0].m.i||G[0].ot)):"")},
+  sin:"aviso de recebimento, carta devolvida, correspondência, correios, assinado por terceiro, mudou-se, desconhecido, endereço incorreto insuficiente, não existe o número, ausente, não procurado, recusado, falecido, citação postal, novo endereço"},
  {k:"oficial-negativa",n:"Certidão negativa do oficial de justiça",i:1,p:"parte interessada",pz:5,
   t:(d,P)=>`Nos termos do art. 130, VII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a certidão negativa do oficial de justiça${d.mov?" de mov. "+expMov(d.mov):""} e informar novo endereço, se for o caso.`,
   s:"Informado novo endereço, será reemitido o mandado ou expedida nova carta precatória, conforme o caso. Sem manifestação, os autos irão à conclusão.",
@@ -604,7 +665,7 @@ const AO=[
   fxt:d=>(parseInt(d.prazo,10)||15)+" ("+ofiExtenso(parseInt(d.prazo,10)||15)+") dias úteis",ds:"a pagar parcela vencida das custas"},
  // atos da própria Secretaria, sem prazo para a parte
  {k:"desarquivamento",n:"Desarquivamento",p:"parte requerente",
-  t:(d,P)=>`Nos termos do art. 130, XXII, ${CNPFJ}, a requerimento da parte, desarquivo os autos. ${aoIntim(P).replace(/^f/,"F")} do desarquivamento.`,
+  t:(d,P)=>`Nos termos do art. 130, XXII, ${CNPFJ}, a requerimento da parte, desarquivo os autos. ${aoIntim(P).replace(/^./,x=>x.toUpperCase())} do desarquivamento.`,
   s:d=>`Sem manifestação em ${aoPz(d,30)}, os autos retornarão ao arquivo.`,sel:1,
   c:[{k:"prazo",r:"Dias para voltar ao arquivo",t:"num",req:1,meia:1}],dsx:"Autos desarquivados a pedido; parte intimada"},
  {k:"dilacao",n:"Dilação de prazo",p:"parte autora",sel:1,
@@ -646,28 +707,33 @@ const AO=[
 AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR"));
 // opções de cada ato marcado: quem é intimado, prazo e campos próprios (mov. etc.)
 function aoOpcoes(a){const L=[];
-  if(a.p&&(a.i||a.sel))L.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(a.p,a.i)});
+  if(a.p&&(a.i||a.sel))L.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(a.p,a.i).concat(a.i?[AO_NOME]:[])});
   if(a.i)L.push({k:"prazo",r:"Prazo, em dias",t:"num",def:String(a.pz),d:"o do modelo; mude se a decisão fixou outro"});
   (a.c||[]).forEach(f=>L.push(f));return L}
 function aoMarcados(d){const S=d.atos||{};return AO.filter(a=>S[a.k]&&S[a.k].on).map(a=>({a,v:Object.assign({parte:a.p,prazo:a.pz!=null?String(a.pz):""},S[a.k])}))}
-function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));return f}
+function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));
+  aoMarcados(d).forEach(({a,v})=>{if(a.i&&v.parte===AO_NOME&&!aoNomes(v).length&&!aoOutros(v).length)f.push("quem é intimado ("+a.n+")");if(a.faltam)a.faltam(v).forEach(x=>f.push(x))});return f}
 function aoBlocos(a,v,varios){const B=[];
   if(varios)B.push({t:"secao",texto:a.n});
-  B.push({t:"par",texto:a.t(v,v.parte||a.p)});
+  B.push({t:"par",texto:a.t(v,aoQuemDe(a,v))});
   (a.c||[]).forEach(f=>{if(f.calc&&v[f.k]&&v[f.k+"Ct"])B.push({t:"par",texto:v[f.k+"Ct"]})}); // contagem do prazo, se pedida
   if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
   if(a.s)B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
+// descrição da movimentação: "Autora intimada sobre..." ou, pelo nome, "Intimação de Fulano para..."
+function aoDs(a,v){const q=aoQuemDe(a,v),ds=typeof a.ds==="function"?a.ds(v):a.ds;
+  if(!q.nm)return expDesc80(aoQuem(q)+" "+ds,1);
+  const f=" "+ds.replace(/^a /,"para "),m=80-f.length;return expDesc80((q.desc.length>m&&m>=24?expDesc80(q.desc,1).slice(0,m+1).replace(/[\s,]+\S*$/,""):q.desc)+f,1)}
 // um documento só: a pessoa marca o ato (ou mais de um, que saem em seções no mesmo documento)
 EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · escolher na lista",
   titulo:"Ato ordinatório",sub:"",quem:"servidor",
   campos:[{k:"atos",r:"Atos",t:"atos",req:1,d:"busque pelo nome e marque; com mais de um, saem em seções no mesmo documento"}],
   subf(d){return aoMarcados(d).map(x=>x.a.n).join(" · ")},
   arqf(d){const M=aoMarcados(d);return "Ato ordinatorio"+(M.length?" - "+ofiSemAcento(M.map(x=>x.a.n).join(" e ")).slice(0,70):"")},
-  faltam:aoFaltam,
-  blocos(d,c,P){const M=aoMarcados(d),B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
+  faltam:aoFaltam,pre(d,P){AO_P=P||{}},
+  blocos(d,c,P){AO_P=P||{};const M=aoMarcados(d),B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
     M.forEach(({a,v})=>aoBlocos(a,v,M.length>1).forEach(b=>B.push(b)));return B},
   desc(d){const M=aoMarcados(d);if(!M.length)return"";
-    if(M.length===1){const {a,v}=M[0];return ((typeof a.dsx==="function"?a.dsx(v):a.dsx)||aoQuem(v.parte||a.p)+" "+a.ds).slice(0,80)}
+    if(M.length===1){const {a,v}=M[0];return ((typeof a.dsx==="function"?a.dsx(v):a.dsx)||aoDs(a,v)).slice(0,80)}
     let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
 /* ---------- certidão de remessa à Central de Intimação Remota ---------- */
 // d.cir: [{pos, qual, nome, fones:[], mails:[], fin}]. Campo em branco não sai no documento.
