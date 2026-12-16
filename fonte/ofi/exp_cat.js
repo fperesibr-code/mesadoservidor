@@ -690,8 +690,11 @@ const cirTodosFones=d=>cirLista(d).flatMap(x=>x.fones||[]);
 // WhatsApp da serventia: o aplicativo costuma mostrar o celular sem o 9 (+55 62 9999-9999). O documento traz o número
 // completo, e o link usa os dígitos como foram informados.
 function cirZapMostra(v){const n=cirDig(v);return n.length===10&&/[6-9]/.test(n[2])?cirFone(n.slice(0,2)+"9"+n.slice(2)):cirFone(v)}
-function cirZapLink(v,autos){const t=String(v||"").replace(/\D/g,""),n=/^55\d{10,11}$/.test(t)?t:"55"+cirDig(v),a=ofiAutosCurto(autos);
-  return "https://wa.me/"+n+(a?"?text="+encodeURIComponent("Processo "+a):"")}
+// A mensagem já abre com quem escreve e de qual processo; a pessoa só completa. Se o QR code for ficar denso demais
+// para a câmera (nome ou serventia muito compridos), sai a versão mais curta que couber.
+function cirZapLink(v,P,nome,perito){const t=String(v||"").replace(/\D/g,""),n=/^55\d{10,11}$/.test(t)?t:"55"+cirDig(v),a=ofiAutosCurto(P.autos),sv=cirT(P.serventia),b="https://wa.me/"+n;
+  if(!a)return b;const de=perito?"da perícia no":"do",m=(q,s)=>`Saudações. ${q?`Sou ${q}, ${de}`:`Escrevo sobre ${perito?"a perícia no":"o"}`} processo ${a}${s?` (${s})`:""}. Minha resposta: `;
+  const L=[m(nome,sv),m(nome,""),m("",sv),m("","")].map(x=>b+"?text="+encodeURIComponent(x));return L.find(u=>u.length<=180)||L[3]}
 const CIR_CANAIS=["E-mail e WhatsApp","Só e-mail","Só WhatsApp"];
 function cirCanais(d,c){const m=cirRespMail(d,c),z=cirT(d.cirZap)||cirT(c&&c.whats),q=d.cirCan||CIR_CANAIS[0];return{mail:q==="Só WhatsApp"?"":m,zap:q==="Só e-mail"?"":z}}
 // orientações ao perito: entram prontas quando o destinatário é perito; cada linha pode ser mudada, retirada ou acrescentada
@@ -719,7 +722,8 @@ const cirPerito=d=>cirLista(d).some(x=>x.pos==="Perito");
 const cirResp=d=>/^Incluir/.test(d.cirResp||"")||(!/^Não/.test(d.cirResp||"")&&cirPerito(d));
 const cirRespMail=(d,c)=>cirT(d.cirMail)||(/@/.test((c&&c.email)||"")?cirT(c.email):"");
 // contatos para a resposta, com link e QR code do WhatsApp: na folha do perito ou, sem ela, na própria certidão
-function cirBlocoCanais(d,c,P){const K=cirCanais(d,c);if(!cirResp(d)||!(K.mail||K.zap))return[];const u=K.zap?cirZapLink(K.zap,P.autos):"";
+function cirBlocoCanais(d,c,P){const K=cirCanais(d,c);if(!cirResp(d)||!(K.mail||K.zap))return[];
+  const L=cirLista(d),W=cirPerito(d)?L.filter(x=>x.pos==="Perito"):L,u=K.zap?cirZapLink(K.zap,P,W.length===1?cirT(W[0].nome):"",cirPerito(d)):"";
   return[{t:"canais",rotulo:cirPerito(d)?"Para onde o perito envia a resposta":"Para onde enviar a resposta",linhas:[...(K.mail?[["E-mail",K.mail,"mailto:"+K.mail]]:[]),...(K.zap?[["WhatsApp",cirZapMostra(K.zap),u,u.replace(/^https:\/\//,"").replace(/\?.*$/,"")]]:[])],
     qr:u,leg:"Para abrir a conversa, aponte a câmera do celular para o QR code ou clique nele."}]}
 EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:"Atos ordinatórios",nome:"Certidão · remessa à Central de Intimação Remota",
