@@ -168,18 +168,49 @@ $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]
   else{const l=document.createElement("a");l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove()}
   setTimeout(()=>URL.revokeObjectURL(url),60000)});
 
+/* ----- novo ato no mesmo processo ----- */
+// Outro processo entrou: os campos preenchidos para o anterior (nomes, CPF, endereços, ofícios) não seguem para ele.
+let NOVO=null,ESCOLHE=0,NCARDS=0;
+function procTroca(autos){const n=s=>String(s||"").replace(/\D/g,"");novoFecha();
+  if(!P||!n(P.autos)||n(P.autos)===n(autos))return;CATD={};CARDS=[];A=null;AOBUSCA="";$("ex_catarq").value="";$("ex_catarq").dataset.auto="1"}
+function novoFecha(){NOVO=null;ESCOLHE=0;$("ex_novo").hidden=true}
+const modoNome=m=>m==="ofi"?"Ofício, com leitura da decisão":m==="auto"?"Auto de divisão e folhas de pagamento":(expDoc(m)||{}).nome||"";
+const novoGuarda=()=>({modo:MODO,catd:CATD,arq:$("ex_catarq").value,auto:$("ex_catarq").dataset.auto});
+function novoPinta(){const mv=String(CATD.mov||P.mov||"").trim();
+  $("ex_novotx").innerHTML=`<b>${ESCOLHE?"Novo ato":"Ato"} nos autos ${esc(ofiAutosCurto(P.autos)||"deste processo")}.</b> Serventia, classe, partes e magistrado foram mantidos${mv?`, e também o mov. ${esc(expMov(mv))}: confira se o novo ato cumpre a mesma decisão`:""}.${ESCOLHE?" Escolha o documento na lista acima.":""}`;
+  $("ex_novoig").hidden=!ESCOLHE||MODO==="auto";$("ex_novoig").textContent="Outro do mesmo tipo: "+(MODO==="ofi"?"Ofício":modoNome(MODO).replace(/ · escolher na lista$/,""));
+  $("ex_novovt").textContent=ESCOLHE?"Voltar ao documento anterior":"Voltar a: "+modoNome(NOVO.modo).replace(/ · escolher na lista$/,"");$("ex_novo").hidden=false}
+// Guarda o documento atual (dá para voltar a ele), limpa os campos próprios e leva o mov. da decisão de um tipo para o outro.
+function novoAto(){if(!P)return;NOVO=novoGuarda();ESCOLHE=1;NCARDS=CARDS.length;
+  const mov=String((CAT&&CATD.mov)||P.mov||"").trim(),aq=CAT?CATD.arq:"";
+  CATD={};if(mov)CATD.mov=mov;if(aq)CATD.arq=aq;if(mov&&!String(P.mov||"").trim()){P.mov=mov;$("ex_p_mov").value=mov;marcaMov();CARDS.forEach(atualiza)}
+  AOBUSCA="";$("ex_catarq").value="";$("ex_catarq").dataset.auto="1";$("ex_catmiss").hidden=true;if(CAT)catDesenha();
+  novoPinta();$("ex_tipo").focus({preventScroll:true});$("ex_tipo").scrollIntoView({behavior:"smooth",block:"center"})}
+const cardVazio=c=>![c.dest,c.numero,c.prov,c.assunto,c.info].some(x=>String(x||"").trim());
+function novoAbre(){const of=MODO==="ofi";ESCOLHE=0;
+  if(of&&NCARDS&&!CARDS.some(cardVazio)){CARDS.push(novoCard());desenha()}
+  novoPinta();const el=of?$("ex_card"+CARDS[CARDS.length-1].id):$(MODO==="auto"?"ex_auto":"ex_cat");if(el)el.scrollIntoView({behavior:"smooth",block:of?"center":"start"})}
+$("ex_root").addEventListener("click",e=>{if(e.target.closest("[data-novo]"))novoAto()});
+$("ex_novoig").addEventListener("click",()=>{if(NOVO)novoAbre()});
+$("ex_novovt").addEventListener("click",()=>{if(!NOVO)return;const v=NOVO,cur=novoGuarda(),esc0=ESCOLHE;ESCOLHE=0;NOVO=null;CATD=v.catd;
+  $("ex_catarq").value=v.arq;$("ex_catarq").dataset.auto=v.auto||"1";$("ex_tipo").value=v.modo;$("ex_tipo").dispatchEvent(new Event("change"));
+  // só guarda o documento novo se ele já tinha sido aberto; senão, some o aviso
+  if(esc0)novoFecha();else{NOVO=cur;novoPinta()}});
+// ofícios ordenados na decisão colada, ou um em branco
+function cardsDaDecisao(){const o=P&&P.txt?ofiExtrai(P.txt).ordens:[];return o.length?o.map(x=>Object.assign(novoCard(x),{_daDecisao:true})):[novoCard()]}
+
 /* ----- ações principais ----- */
 function msg(t){const m=$("ex_msg");m.hidden=!t;m.textContent=t||""}
 $("ex_ler").addEventListener("click",()=>{
   const t=$("ex_in").value;if(!t.trim()){msg("Cole a decisão na caixa acima.");return}
-  const r=ofiExtrai(t);
+  const r=ofiExtrai(t);procTroca(r.autos);
   P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{},txt:t};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(CAT){msg("");CATD._areaManual=0;pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
   if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
   pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
-$("ex_manual").addEventListener("click",()=>{
+$("ex_manual").addEventListener("click",()=>{procTroca("");
   P={autos:"",serventia:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
   msg("");pintaProc(false);$("ex_out").hidden=false;
   if(MODO==="auto")autoInicia();else if(CAT)catDesenha();else{CARDS=[novoCard()];desenha()}$("ex_p_autos").focus()});
@@ -204,7 +235,8 @@ $("ex_tipo").addEventListener("change",()=>{
   $("ex_p_movbox").hidden=!!CAT;
   if(au&&P&&!A)autoInicia();
   if(CAT&&P)catDesenha();
-  if(!au&&!CAT&&P&&!CARDS.length){CARDS=[novoCard()];desenha()}});
+  if(!au&&!CAT&&P&&!CARDS.length){CARDS=cardsDaDecisao();desenha()}
+  if(NOVO&&P){if(ESCOLHE)novoAbre();else novoPinta()}});
 
 /* ----- documentos do catálogo ----- */
 function catCampoHtml(f){
