@@ -23,12 +23,13 @@ assert ct == 3, 'esperado PNG indexado'
 # vara usa 40 x 54), desenhado em alta resolução e reduzido com Lanczos para ficar nítido
 import io
 from PIL import Image
-sv = pymupdf.open('ofi/brasao.svg')[0]
-big = Image.open(io.BytesIO(sv.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=True).tobytes('png')))
+# rsvg-convert, e não pymupdf: o pymupdf ignora o recorte do escudo e o azul vaza para fora do vaso
+import subprocess
+big = Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', '1080', 'ofi/brasao.svg'], capture_output=True, check=True).stdout)).convert('RGBa')
 # 72 px desde 16/12/2026: no PDF do Projudi cada pixel vira 1 pt, então só um brasão maior ganha detalhe
 from PIL import ImageFilter
 HH = 72; WH = round(big.width * HH / big.height)
-buf = io.BytesIO(); big.resize((WH, HH), Image.LANCZOS).filter(ImageFilter.UnsharpMask(0.6, 70, 0)).save(buf, 'PNG')
+buf = io.BytesIO(); big.resize((WH, HH), Image.LANCZOS).convert('RGBA').filter(ImageFilter.UnsharpMask(0.6, 60, 0)).save(buf, 'PNG')
 json.dump({'w': W, 'img': {'w': w, 'h': h, 'bpc': bd, 'pal': plte.hex(), 'dat': base64.b64encode(idat).decode()},
            'png': base64.b64encode(b).decode(),
            'png_html': {'w': WH, 'h': HH, 'b64': base64.b64encode(buf.getvalue()).decode()}},
