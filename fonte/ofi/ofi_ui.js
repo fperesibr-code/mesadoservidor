@@ -452,7 +452,7 @@ function catFaltam(){const f=[];
   CAT.campos.filter(x=>x.req).forEach(x=>{
     if(x.t==="serv"){if(!expServMarcados(CATD).length)f.push("ao menos um serviço")}
     else if(x.t==="atos"){if(!aoMarcados(CATD).length)f.push("ao menos um ato")}
-    else if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase())});
+    else if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase().replace(/\b(cpf|cnpj)\b/g,m=>m.toUpperCase()))});
   if(CAT.faltam)CAT.faltam(CATD,cfg).forEach(x=>f.push(x));
   return f}
 function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.hidden=true}

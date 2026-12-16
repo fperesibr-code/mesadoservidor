@@ -393,9 +393,9 @@ const EXP_DOCS=[
  titulo:"Certidão",sub:"Teor da decisão, para protesto",quem:"servidor",
  campos:[
   {k:"exeqNome",r:"Exequente",t:"in",req:1,meia:1},
-  {k:"exeqCpf",r:"CPF ou CNPJ do exequente",t:"in",meia:1},
+  {k:"exeqCpf",r:"CPF ou CNPJ do exequente",t:"in",req:1,meia:1},
   {k:"execNome",r:"Executado",t:"in",req:1,meia:1},
-  {k:"execCpf",r:"CPF ou CNPJ do executado",t:"in",meia:1},
+  {k:"execCpf",r:"CPF ou CNPJ do executado",t:"in",req:1,meia:1},
   {k:"mov",r:"Mov. da decisão",t:"in",ph:"ex.: 60",req:1,meia:1},
   {k:"arq",r:"Arq. da decisão",t:"in",ph:"ex.: 2",meia:1},
   {k:"transito",r:"Trânsito em julgado",t:"in",ph:'data, ou "não se aplica" em alimentos (art. 528, § 1º)',req:1,meia:1,calc:{m:"transito",br:1}},
