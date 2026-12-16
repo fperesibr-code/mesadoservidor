@@ -630,12 +630,6 @@ const AO=[
   c:[{k:"fim",r:"Último dia da suspensão",t:"data",d:"opcional",futuro:1,calc:{m:"susp",n:30,un:"dias",lim:[30,"dias"]}}],
   t:d=>`Nos termos do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido, ${d.fim?"até "+aoDataBR(d.fim)+", observado o limite de":"limitado a"} 30 (trinta) dias.`,
   s:"Vencida a suspensão sem manifestação, a parte autora será intimada, na pessoa de seu advogado, para dar andamento ao processo (art. 130, XIII, do CNPFJ).",dsx:"Processo suspenso a pedido de uma parte (até 30 dias)"},
- {k:"remessa-cejusc",n:"Remessa ao CEJUSC para audiência de conciliação",
-  t:(d)=>`Em cumprimento à decisão de mov. ${expMov(d.mov)||"[X]"}, e nos termos do art. 203, § 4º, do Código de Processo Civil (CPC), remeto os autos ao 2º Centro Judiciário de Solução de Conflitos e Cidadania (CEJUSC) Regional para a designação da audiência de conciliação.`,
-  s:`Para o devido cumprimento, foi gerada a pendência "Marcar audiência de conciliação CEJUSC" e inserido o classificador "Designar audiência de conciliação".`,
-  c:[{k:"mov",r:"Mov. da decisão",t:"in",req:1,meia:1}],
-  sin:"cejusc, conciliação, mediação, audiência, designar audiência, remessa",
-  dsx:"Remessa ao 2º CEJUSC Regional para designar audiência de conciliação"},
  {k:"vista-mp",n:"Vista ao Ministério Público",
   t:()=>`Nos termos do art. 130, II, ${CNPFJ}, abro vista dos autos ao Ministério Público.`,s:"Juntado o parecer, os autos irão à conclusão.",dsx:"Vista dos autos ao Ministério Público"},
  {k:"arquivamento",n:"Arquivamento definitivo",
@@ -734,7 +728,7 @@ function cirBlocoCanais(d,c,P){const K=cirCanais(d,c);if(!cirResp(d)||!(K.mail||
   const L=cirLista(d),W=cirPerito(d)?L.filter(x=>x.pos==="Perito"):L,u=K.zap?cirZapLink(K.zap,P,W.length===1?cirT(W[0].nome):"",cirPerito(d)):"";
   return[{t:"canais",rotulo:cirPerito(d)?"Para onde o perito envia a resposta":"Para onde enviar a resposta",linhas:[...(K.mail?[["E-mail",K.mail,"mailto:"+K.mail]]:[]),...(K.zap?[["WhatsApp",cirZapMostra(K.zap),u,u.replace(/^https:\/\//,"").replace(/\?.*$/,"")]]:[])],
     qr:u,leg:"Para abrir a conversa, aponte a câmera do celular para o QR code ou clique nele."}]}
-EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:"Atos ordinatórios",nome:"Certidão · remessa à Central de Intimação Remota",
+const CIR_DEF={id:"cert-cir",arq:"Remessa - Central de Intimacao Remota",grupo:"Remessa a Centrais e CEJUSC",nome:"Remessa à Central de Intimação Remota",
  titulo:"Certidão",sub:"Remessa à Central de Intimação Remota",quem:"servidor",d100:1,
  campos:[
   {k:"mov",r:"Mov. da decisão",t:"in",ph:"ex.: 36",meia:1,d:"em branco, a certidão não cita a decisão"},
@@ -772,16 +766,138 @@ EXP_DOCS.push({id:"cert-cir",arq:"Certidao - Central de Intimacao Remota",grupo:
   if(cirResp(d)&&(K.mail||K.zap)){B.push({t:"par",texto:K.mail&&K.zap?"O aceite e as respostas às intimações podem ser enviados por e-mail ou por WhatsApp. O laudo deve ser enviado por e-mail. Em todas as mensagens, indique o número do processo e a serventia.":"O aceite, as respostas às intimações e o laudo devem ser enviados pelo canal abaixo, com a indicação do número do processo e da serventia."});
    cirBlocoCanais(d,c,P).forEach(x=>B.push(x))}
   return B},
- desc(d){const L=cirLista(d),q=cirT(L[0].nome);return expDesc80("Autos à Central de Intimação Remota para intimar"+(q?" "+q:""),q?L.length:1)}});
-{const i=EXP_DOCS.findIndex(x=>x.id==="cert-cir"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");EXP_DOCS.splice(j+1,0,EXP_DOCS.splice(i,1)[0])}
+ desc(d){const L=cirLista(d),q=cirT(L[0].nome);return expDesc80("Autos à Central de Intimação Remota para intimar"+(q?" "+q:""),q?L.length:1)}};
+/* ---------- remessa a Centrais e ao CEJUSC ---------- */
+// Um item só no menu ("escolher na lista"), no mesmo esquema dos mandados: def.resolve devolve o ato escolhido (d.mItem).
+// Base: Decreto Judiciário TJGO n. 439/2025 (arts. citados em cada ato, conferidos em 16/12/2026) e Informativos
+// 28/2024 (CPA) e 5/2025 (CCARPV) da Diretoria Judiciária. O nome da pendência da CEAGO, da CCL e da CESNA não consta
+// de documento público: é campo do formulário e, em branco, a frase não sai.
+const RM_DJ="do Decreto Judiciário TJGO n. 439/2025",RM_CPC="do art. 203, § 4º, do Código de Processo Civil (CPC)";
+const rmT=s=>String(s==null?"":s).trim().replace(/\s*\n\s*/g," ");
+const rmBase=(d,arts,tipo)=>`Em cumprimento à ${tipo||"decisão"} de mov. ${expMov(d.mov)||"[X]"}, e nos termos ${RM_CPC} e ${arts} ${RM_DJ}, `;
+const rmPend=n=>rmT(n)?`Para o devido cumprimento, foi gerada a pendência "${rmT(n).replace(/^["“]+|["”]+$/g,"")}". `:"";
+const rmCorta=s=>expDesc80(s,1).replace(/[\s,;:.(]+$/,"");
+const RM_MOV={k:"mov",r:"Mov. da decisão",t:"in",ph:"ex.: 36",req:1,meia:1};
+const RM_PEND={k:"rmPend",r:"Nome da pendência gerada no Projudi",t:"in",ph:"como aparece no Projudi",d:"em branco, o ato não cita a pendência"};
+function rmDef(o){return Object.assign({grupo:"Remessa a Centrais e CEJUSC",titulo:"Ato ordinatório",quem:"servidor"},o,{
+  blocos(d,c,P){const B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
+    o.corpo(d,P).forEach(x=>B.push(typeof x==="string"?{t:"par",texto:x}:x));return B}})}
+const RM_CACE={"Consulta ou bloqueio em um sistema":30,"Bloqueio em mais de um sistema":60,"Sisbajud com repetição programada (teimosinha)":90};
+const RM_PRE=["Prazo de recurso decorrido","Trânsito em julgado","Acordo homologado em juizado"];
+const RM_ITENS=[
+ {k:"cejusc",n:"CEJUSC",p:"audiência de conciliação",sin:"conciliação mediação audiência designar",
+  como:"gere a pendência \"Marcar audiência de conciliação CEJUSC\" e insira o classificador \"Designar audiência de conciliação\".",
+  def:rmDef({id:"rem-cejusc",arq:"Ato ordinatorio - Remessa ao CEJUSC",nome:"Ato ordinatório · remessa ao CEJUSC",sub:"Remessa ao CEJUSC para audiência de conciliação",campos:[RM_MOV],
+   corpo:d=>[`Em cumprimento à decisão de mov. ${expMov(d.mov)||"[X]"}, e nos termos ${RM_CPC}, remeto os autos ao 2º Centro Judiciário de Solução de Conflitos e Cidadania (CEJUSC) Regional para a designação da audiência de conciliação.`,
+    `Para o devido cumprimento, foi gerada a pendência "Marcar audiência de conciliação CEJUSC" e inserido o classificador "Designar audiência de conciliação".`],
+   desc:()=>"Remessa ao 2º CEJUSC Regional para designar audiência de conciliação"})},
+ {k:"cir",n:"Central de Intimação Remota",p:"intimação por telefone, WhatsApp ou e-mail",sin:"cir intimar parte perito telefone whatsapp e-mail",def:CIR_DEF},
+ {k:"cace",n:"CACE",p:"consulta e constrição: Sisbajud, Renajud, Infojud e outros",sin:"central de atos de constrição consulta eletrônica penhora on-line bloqueio sisbajud renajud infojud infoseg cnib crcjud sniper serasajud teimosinha",
+  como:"junte antes a certidão padrão, feita na ferramenta Certidão CACE, com a descrição PEDIDO CACE, e gere a pendência na movimentação dela. Se houver guia paga, informe no campo Observações da pendência.",
+  nao:"urgência, baixa de Renajud, CNIB ou Serasajud e liberação de valores do Sisbajud. Sem a certidão padrão, ou com erro nela, a Central devolve sem cumprir.",
+  def:rmDef({id:"rem-cace",arq:"Ato ordinatorio - Remessa a CACE",nome:"Ato ordinatório · remessa à CACE",sub:"Remessa à Central Estadual de Atos de Constrição e Consulta Eletrônica (CACE)",
+   campos:[RM_MOV,{k:"rmCert",r:"Mov. da certidão padrão",t:"in",ph:"ex.: 38",req:1,meia:1},{k:"rmSist",r:"Sistemas",t:"in",ph:"ex.: Sisbajud e Renajud",req:1},
+    {k:"rmTipo",r:"Tipo de ordem",t:"sel",op:Object.keys(RM_CACE),meia:1,d:"define o prazo da Central"},{k:"rmGuia",r:"Mov. da guia paga",t:"in",ph:"opcional",meia:1}],
+   corpo:d=>{const n=RM_CACE[d.rmTipo]||30;return[rmBase(d,"do art. 16")+`remeto os autos à Central Estadual de Atos de Constrição e Consulta Eletrônica (CACE) para a prática dos atos determinados na decisão, por meio de: ${expPonto(rmT(d.rmSist))}`,
+    `A certidão padrão exigida pela Central está no mov. ${expMov(d.rmCert)}.${expMov(d.rmGuia)?` A guia de recolhimento foi paga (mov. ${expMov(d.rmGuia)}).`:""}`,
+    rmPend("Pedido CACE")+`O prazo da Central é de até ${n} (${ofiExtenso(n)}) dias corridos, contados da criação da pendência.`]},
+   desc:d=>rmCorta("Autos à CACE para cumprir a ordem"+(rmT(d.rmSist)?": "+rmT(d.rmSist):""))})},
+ {k:"ceago",n:"CEAGO",p:"alvará de levantamento",sin:"central de alvarás alvará levantamento valores depósito conta judicial",
+  como:"gere a pendência de alvará destinada à Central na movimentação deste ato.",
+  nao:"alvará urgente, falência, recuperação judicial, ação com muitos beneficiários (salvo acordo com alvará único) ou cálculo complexo: esses a própria serventia expede. Faltando procuração ou dados bancários, a Central devolve.",
+  def:rmDef({id:"rem-ceago",arq:"Ato ordinatorio - Remessa a CEAGO",nome:"Ato ordinatório · remessa à CEAGO",sub:"Remessa à Central Estadual de Alvarás (CEAGO)",
+   campos:[RM_MOV,{k:"rmDep",r:"Mov. do depósito",t:"in",ph:"ex.: 52",req:1,meia:1},{k:"rmBen",r:"Quem vai receber",t:"in",lista:1,ph:"nome do beneficiário",req:1},
+    {k:"rmQuem",r:"Valor levantado por",t:"sel",op:["A própria parte","Advogado, em nome da parte"],meia:1},{k:"rmBanco",r:"Mov. dos dados bancários",t:"in",ph:"ex.: 55",req:1,meia:1},
+    {k:"rmProc",r:"Mov. da procuração",t:"in",ph:"ex.: 1, arq. 2",meia:1,d:"com poderes expressos, se o advogado recebe"},{k:"rmPre",r:"Por que já pode levantar",t:"sel",op:RM_PRE,meia:1,d:"quem confere é a serventia"},
+    {k:"rmPreMov",r:"Mov. da certidão ou da homologação",t:"in",ph:"ex.: 58",req:1,meia:1},{...RM_PEND,meia:1}],
+   faltam:d=>/^Advogado/.test(d.rmQuem||"")&&!expMov(d.rmProc)?["mov. da procuração com poderes expressos"]:[],
+   corpo:d=>{const adv=/^Advogado/.test(d.rmQuem||""),m=v=>expMov(v)?"mov. "+expMov(v):"";return[rmBase(d,"dos arts. 31 a 34")+"remeto os autos à Central Estadual de Alvarás (CEAGO) para a expedição do alvará de levantamento, conforme os dados abaixo.",
+    {t:"quadro",linhas:[["Beneficiário",rmT(d.rmBen)+(adv?" (levantamento pelo advogado)":""),1],["Depósito",m(d.rmDep)],["Dados bancários",m(d.rmBanco)],["Procuração",m(d.rmProc)+(adv&&m(d.rmProc)?", com poderes expressos":"")],
+     ["Preclusão",(d.rmPre===RM_PRE[2]?"acordo homologado em juizado, art. 41 da Lei n. 9.099/1995":d.rmPre===RM_PRE[1]?"trânsito em julgado certificado":"decurso do prazo de recurso certificado")+" ("+m(d.rmPreMov)+")"]]},
+    rmPend(d.rmPend)+"O prazo da Central é de 15 (quinze) dias úteis, contados da criação da pendência."]},
+   desc:d=>rmCorta("Autos à CEAGO para expedir alvará"+(rmT(d.rmBen)?" em favor de "+rmT(d.rmBen):""))})},
+ {k:"ccl",n:"CCL",p:"liminar e ato emergencial",sin:"central de cumprimento de liminares tutela de urgência emergencial baixa restrição negativação",
+  como:"gere a pendência da liminar destinada à Central na movimentação deste ato.",
+  nao:"expedição de mandado, teimosinha, possessória de grande escala, ação agrária ou complexa e sistema sem resposta em tempo real.",
+  def:rmDef({id:"rem-ccl",arq:"Ato ordinatorio - Remessa a CCL",nome:"Ato ordinatório · remessa à CCL",sub:"Remessa à Central Estadual de Cumprimento de Atos Emergenciais e de Liminares (CCL)",
+   campos:[RM_MOV,{...RM_PEND,meia:1},{k:"rmOrd",r:"O que deve ser cumprido",t:"ta",lin:80,req:1,ph:"ex.: retirar o nome da parte autora do Serasajud, quanto ao contrato n. 123"}],
+   corpo:d=>[rmBase(d,"dos arts. 27 e 28")+"remeto os autos à Central Estadual de Cumprimento de Atos Emergenciais e de Liminares (CCL) para o cumprimento da ordem abaixo.",
+    {t:"quadro",linhas:[["Providência",expParas(d.rmOrd).map(x=>expPonto(x.charAt(0).toUpperCase()+x.slice(1)))]]},
+    rmPend(d.rmPend)+"O prazo da Central é de 1 (uma) hora, contada da criação da pendência, dentro do expediente regular dos dias úteis."],
+   desc:d=>rmCorta("Autos à CCL para cumprir a liminar"+(rmT(d.rmOrd)?": "+rmT(d.rmOrd):""))})},
+ {k:"cpa",n:"CPA",p:"carta precatória para outro Estado",sin:"central de precatórias ativas carta precatória deprecado protocolo outro tribunal",
+  como:"gere a pendência \"Ofício\" e expeça para o tipo \"Vara\", serventia \"CPE - Central de Precatórias Ativas - CPA\".",
+  nao:"acompanhar a carta depois do protocolo: informado o número da autuação, o acompanhamento é da serventia.",naoRot:"A Central não faz:",
+  def:rmDef({id:"rem-cpa",arq:"Ato ordinatorio - Remessa a CPA",nome:"Ato ordinatório · remessa à CPA",sub:"Remessa à Central Estadual de Precatórias Ativas (CPA)",
+   campos:[RM_MOV,{k:"rmCarta",r:"Mov. da carta precatória",t:"in",ph:"ex.: 41",req:1,meia:1},{k:"rmJuizo",r:"Juízo de destino",t:"in",ph:"ex.: Comarca de Uberlândia/MG",req:1,meia:1},{k:"rmFin",r:"Finalidade da carta",t:"in",ph:"ex.: citação da parte ré",req:1,meia:1}],
+   corpo:d=>[rmBase(d,"dos arts. 39 e 40")+"encaminho à Central Estadual de Precatórias Ativas (CPA) a carta precatória indicada abaixo, para protocolo no tribunal de destino.",
+    {t:"quadro",linhas:[["Carta precatória","mov. "+expMov(d.rmCarta),1],["Juízo de destino",rmT(d.rmJuizo)],["Finalidade",expPonto(rmT(d.rmFin).replace(/^./,x=>x.toUpperCase()))]]},
+    rmPend("Ofício").replace(/\. $/,"")+", expedida à serventia \"CPE - Central de Precatórias Ativas - CPA\". Informado o número da autuação, esta serventia acompanhará o cumprimento da carta."],
+   desc:d=>rmCorta("Carta precatória à CPA para protocolo"+(rmT(d.rmJuizo)?": "+rmT(d.rmJuizo):""))})},
+ {k:"ccarpv",n:"CCARPV",p:"Requisição de Pequeno Valor (RPV)",sin:"rpv requisição de pequeno valor fazenda pública requisitório município estado inss",
+  como:"na capa do processo, Opções Processo > Encaminhar (Cejusc). Cole este ato no texto que o sistema pede e escolha a serventia \"Goiânia - Central de Controle, Automação e Expedição de RPVs\".",
+  nao:"processo com pendência aberta ou decisão que diga \"RPV/Precatório\": a ordem precisa ser expressa para RPV.",
+  def:rmDef({id:"rem-ccarpv",arq:"Ato ordinatorio - Remessa a CCARPV",nome:"Ato ordinatório · remessa à CCARPV",sub:"Remessa à Central Estadual de Controle, Automação e Expedição de RPVs (CCARPV)",
+   campos:[RM_MOV,{k:"rmCalc",r:"Mov. do cálculo homologado",t:"in",ph:"ex.: 60",req:1,meia:1},{k:"rmEnte",r:"Ente devedor",t:"in",lista:1,ph:"ex.: Município de ...",req:1,meia:1},{k:"rmCred",r:"Credor",t:"in",lista:1,req:1,meia:1},
+    {k:"rmAlc",r:"Valor de alçada e lei",t:"in",ph:"opcional: como está na decisão"},
+    {k:"rmOk1",r:"Conferi: a decisão manda expressamente expedir RPV",t:"chk",req:1},{k:"rmOk2",r:"Conferi: não há pendência aberta no processo",t:"chk",req:1}],
+   corpo:d=>[rmBase(d,"dos arts. 21 a 25")+"remeto os autos à Central Estadual de Controle, Automação e Expedição de RPVs (CCARPV) para a expedição da Requisição de Pequeno Valor (RPV), conforme os dados abaixo.",
+    {t:"quadro",linhas:[["Credor",rmT(d.rmCred),1],["Ente devedor",rmT(d.rmEnte)],["Cálculo","mov. "+expMov(d.rmCalc)],["Alçada e lei",rmT(d.rmAlc)]]},
+    "A decisão traz ordem expressa de expedição de RPV, e não há pendência aberta nos autos."],
+   desc:d=>rmCorta("Autos à CCARPV para expedir RPV"+(rmT(d.rmEnte)?" contra "+rmT(d.rmEnte):""))})},
+ {k:"cesna",n:"CESNA",p:"cadastro no Sistema Nacional de Adoção e Acolhimento",sin:"sna adoção acolhimento infância criança adolescente guarda destituição",
+  como:"preencha antes a Certidão Padrão SNA, disponível no Projudi, e gere a pendência destinada à Central.",
+  nao:"habilitação de pretendentes, vinculação de criança a pretendente e busca ativa. Faltando dado obrigatório na certidão, a Central devolve.",
+  def:rmDef({id:"rem-cesna",arq:"Ato ordinatorio - Remessa a CESNA",nome:"Ato ordinatório · remessa à CESNA",sub:"Remessa à Central Estadual do Sistema Nacional de Adoção (CESNA)",
+   campos:[{...RM_MOV,r:"Mov. da decisão ou sentença"},{k:"rmCert",r:"Mov. da Certidão Padrão SNA",t:"in",ph:"ex.: 38",req:1,meia:1},{k:"rmSna",r:"Providência",t:"sel",op:["Cadastro","Atualização do cadastro"],meia:1},{...RM_PEND,meia:1}],
+   corpo:d=>[rmBase(d,"dos arts. 41 a 43","determinação")+`remeto os autos à Central Estadual do Sistema Nacional de Adoção (CESNA) para ${/^Atual/.test(d.rmSna||"")?"a atualização do cadastro":"o cadastro"} no Sistema Nacional de Adoção e Acolhimento (SNA), conforme a Certidão Padrão SNA de mov. ${expMov(d.rmCert)}.`,
+    rmPend(d.rmPend)+"O prazo da Central é de 5 (cinco) dias úteis, contados da criação da pendência."],
+   desc:d=>`Autos à CESNA para ${/^Atual/.test(d.rmSna||"")?"atualizar o cadastro":"cadastro"} no SNA`})},
+ {k:"ceseeu",n:"CESEEU",p:"guia de execução penal e cadastro no SEEU",sin:"seeu bnmp execução penal guia de recolhimento pena criminal condenação",
+  como:"o envio é eletrônico, com a guia e os documentos obrigatórios. Depende de adesão da unidade e do acesso da Central ao BNMP, concedido pelo juízo.",
+  def:rmDef({id:"rem-ceseeu",arq:"Ato ordinatorio - Remessa a CESEEU",nome:"Ato ordinatório · remessa à CESEEU",sub:"Remessa à Central Estadual de Cumprimento de Atos do Sistema de Execução Penal Unificado (CESEEU)",
+   campos:[{...RM_MOV,r:"Mov. da sentença ou decisão"},{k:"rmTran",r:"Mov. do trânsito em julgado",t:"in",ph:"opcional",meia:1},{k:"rmPes",r:"Pessoa condenada",t:"in",lista:1,req:1},{k:"rmDocs",r:"Documentos que acompanham",t:"ta",lin:64,ph:"opcional. ex.: denúncia (mov. 1), sentença (mov. 80), acórdão (mov. 95)"}],
+   corpo:d=>[`Em cumprimento à determinação de mov. ${expMov(d.mov)||"[X]"}, e nos termos dos arts. 35 e 36 ${RM_DJ}, remeto os autos à Central Estadual de Cumprimento de Atos do Sistema de Execução Penal Unificado (CESEEU) para a expedição da guia de execução penal no Banco Nacional de Medidas Penais e Prisões (BNMP) e o cadastro no Sistema Eletrônico de Execução Unificado (SEEU).`,
+    {t:"quadro",linhas:[["Pessoa condenada",rmT(d.rmPes),1],["Trânsito em julgado",expMov(d.rmTran)?"mov. "+expMov(d.rmTran):""],["Documentos",rmT(d.rmDocs)?expPonto(rmT(d.rmDocs)):""]]}],
+   desc:()=>"Autos à CESEEU para expedir guia de execução penal e cadastrar no SEEU"})},
+ {k:"cecagil",n:"CECAGIL",p:"audiência de custódia",sin:"custódia ágil prisão em flagrante preso",
+  como:"a remessa do processo basta: esta Central não exige adesão da unidade.",
+  def:rmDef({id:"rem-cecagil",arq:"Ato ordinatorio - Remessa a CECAGIL",nome:"Ato ordinatório · remessa à CECAGIL",sub:"Remessa à Central Estadual de Custódia Ágil (CECAGIL)",
+   campos:[{k:"rmPes",r:"Pessoa presa",t:"in",lista:1,req:1},{k:"rmPris",r:"Data e hora da prisão",t:"in",ph:"ex.: 16/12/2026, às 8h30",req:1,meia:1},{k:"rmLoc",r:"Onde está custodiada",t:"in",ph:"ex.: unidade prisional ou delegacia",req:1,meia:1},{k:"mov",r:"Mov. da comunicação da prisão",t:"in",ph:"ex.: 1",req:1,meia:1}],
+   corpo:d=>[`Nos termos dos arts. 45 e 46 ${RM_DJ}, remeto os autos à Central Estadual de Custódia Ágil (CECAGIL) para a inclusão em pauta e a realização da audiência de custódia.`,
+    {t:"quadro",linhas:[["Pessoa presa",rmT(d.rmPes),1],["Prisão",rmT(d.rmPris)],["Local de custódia",rmT(d.rmLoc)],["Comunicação","mov. "+expMov(d.mov)]]}],
+   desc:()=>"Autos à CECAGIL para realização da audiência de custódia"})}];
+// mesma Observação opcional dos demais documentos
+RM_ITENS.forEach(({def})=>{if(def.campos.some(f=>f.k==="obs"))return;def.campos=def.campos.concat({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o documento precisa dizer. Linha em branco começa outro parágrafo."});def.obsFim=1});
+let RM_D={};
+const rmItem=d=>RM_ITENS.find(x=>x.k===(d||{}).mItem)||null;
+function rmListaHtml(d,q){const e=ofiHesc,n=expNorm(q||""),V=RM_ITENS.filter(x=>!n||expNorm(x.n+" "+x.p+" "+x.sin).includes(n));
+  return V.length?V.map(x=>`<div class="ex-sv"><label><input type="radio" name="ex_mitem" data-mitem="${x.k}"${d.mItem===x.k?" checked":""}><span>${e(x.n)} <span class="ex-src">${e(x.p)}</span></span></label></div>`).join(""):`<p class="small">Nenhuma central com esse nome ou assunto.</p>`}
+const REMESSA={id:"remessa",grupo:"Remessa a Centrais e CEJUSC",nome:"Remessa a Centrais/CEJUSC · escolher na lista",titulo:"Ato ordinatório",quem:"servidor",
+  get campos(){const it=rmItem(RM_D);return[{k:"_mand",t:"mand",r:"Destino"},...(it?it.def.campos:[])]},
+  pre(d){RM_D=d},blocos(){return[]},
+  resolve(d){const it=rmItem(d);if(!it)throw new Error("escolha a central na lista");return it.def},
+  arqf(d){const it=rmItem(d);return it?it.def.arq:"Remessa"},
+  desc(d){const it=rmItem(d);return it?it.def.desc(d):""},
+  faltam(d,c){const it=rmItem(d);return it?(it.def.faltam?it.def.faltam(d,c):[]):["a central (escolha na lista)"]},
+  lista(d,P,q){return rmListaHtml(d,q)},
+  picker(d){const e=ofiHesc,it=rmItem(d),q=d._mBusca||"";
+    if(it&&!d._mLista)return `<label class="fl">Destino</label><div class="ex-serv"><div class="ex-sv"><label><input type="radio" checked disabled><span><strong>${e(it.n)}</strong> <span class="ex-src">${e(it.p)}</span></span></label><button type="button" class="btn ghost" data-mtroca="1" style="margin-left:auto">Trocar</button></div></div>`+
+      (it.como?`<p class="small"><b>No Projudi:</b> ${e(it.como)}</p>`:"")+(it.nao?`<p class="small"><b>${it.naoRot||"Não use para:"}</b> ${e(it.nao)}</p>`:"");
+    return `<label class="fl" for="ex_mbusca">Destino<span class="ex-req">obrigatório</span></label><input class="in ex-aobusca" id="ex_mbusca" placeholder="Buscar: alvará, liminar, precatória, Sisbajud, RPV..." autocomplete="off" value="${e(q).replace(/"/g,"&quot;")}"><div class="ex-serv" id="ex_mlista">${rmListaHtml(d,q)}</div>`}};
+EXP_DOCS.push(REMESSA);
 // atalhos na lista de atos: documentos com formulário próprio, para quem procura por lá
-const AO_ATALHOS=[{id:"cert-cir",n:"Remessa à Central de Intimação Remota (certidão)",sin:"cir intimação remota whatsapp telefone e-mail intimar parte perito"}];
+// "geral" aparece sem busca; com busca, entram as centrais que casam com o que foi digitado
+const AO_ATALHOS=[{id:"remessa",geral:1,n:"Remessa a Centrais/CEJUSC",sin:"remessa remeter encaminhar central centrais"},
+  ...RM_ITENS.map(x=>({id:"remessa",item:x.k,n:"Remessa: "+x.n,sin:x.p+" "+x.sin}))];
 
+// no menu, a remessa vem logo depois dos atos ordinatórios
+{const i=EXP_DOCS.findIndex(x=>x.id==="remessa"),x=EXP_DOCS.splice(i,1)[0],u=EXP_DOCS.findIndex(y=>y.grupo==="Atos ordinatórios");EXP_DOCS.splice(u+1,0,x)}
 // no menu, o ato de escolher na lista vem primeiro; custas e texto livre logo depois
 {const i=EXP_DOCS.findIndex(x=>x.id==="ato-ordinatorio"),j=EXP_DOCS.findIndex(x=>x.grupo==="Atos ordinatórios");if(i>j&&j>=0)EXP_DOCS.splice(j,0,EXP_DOCS.splice(i,1)[0])}
 // todo documento tem um campo de Observação para o que o modelo não traz; quem já o posiciona
 // no meio do texto (editais, adjudicação, certidão de crédito) fica como está
-EXP_DOCS.forEach(x=>{if(x.livre||x.campos.some(f=>f.k==="obs"))return;
+EXP_DOCS.forEach(x=>{if(x.livre||x.resolve||x.campos.some(f=>f.k==="obs"))return;
   x.campos.push({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o documento precisa dizer. Linha em branco começa outro parágrafo."});x.obsFim=1});
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura

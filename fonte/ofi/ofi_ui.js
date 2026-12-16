@@ -369,7 +369,7 @@ function aoItem(a,S){const o=S[a.k]||{},on=!!o.on,fav=AOFAV.includes(a.k);
     return `<label class="ex-aoo"><span>${esc(f.r)}${f.req?' <span class="ex-req">obrigatório</span>':f.d?' <span class="ex-src">'+esc(f.d)+'</span>':""}</span>${ctl}</label>`+(f.calc?`<div class="ex-czl">${czBotao("ao|"+a.k+"|"+f.k)}</div>`:"")}).join("")+(a.i||AO_PREV[a.k]?`<div class="ex-czl">${pvHtml("ao|"+a.k)}</div>`:""):"";
   const est=AOPODE?`<button type="button" class="ex-fav${fav?" on":""}" data-aofav="${a.k}" aria-pressed="${fav}" title="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}" aria-label="${fav?"Tirar dos mais usados":"Pôr nos mais usados"}: ${esc(a.n)}">${fav?"★":"☆"}</button>`:"";
   return `<div class="ex-sv"><label><input type="checkbox" data-ao="${a.k}"${on?" checked":""}><span>${esc(a.n)}${a.i?"":' <span class="ex-src">sem prazo para a parte</span>'}</span></label>${est}${op?`<div class="ex-aop">${op}</div>`:""}</div>`}
-const aoAtalho=q=>AO_ATALHOS.filter(a=>!q||expNorm(a.n+" "+a.sin).includes(q)).map(a=>`<div class="ex-sv ex-atl"><span>${esc(a.n)} <span class="ex-src">documento com formulário próprio</span></span><button type="button" class="btn ghost" data-aoir="${a.id}">Abrir</button></div>`).join("");
+const aoAtalho=q=>AO_ATALHOS.filter(a=>!q?a.geral:a.geral?expNorm(a.n+" "+a.sin).includes(q):!/^remessa/.test(q)&&expNorm(a.n+" "+a.sin).includes(q)).map(a=>`<div class="ex-sv ex-atl"><span>${esc(a.n)} <span class="ex-src">${a.geral?"CACE, CEAGO, CCL, CPA, intimação remota e outras":"formulário próprio"}</span></span><button type="button" class="btn ghost" data-aoir="${a.id}"${a.item?` data-aoitem="${a.item}"`:""}>Abrir</button></div>`).join("");
 function aoLista(){const S=CATD.atos||{},q=expNorm(AOBUSCA);
   const tx=a=>a.n+" "+(a.sin||"")+" "+(a.ds||"")+" "+(typeof a.dsx==="string"?a.dsx:"");
   if(q){const vis=AO.filter(a=>(S[a.k]&&S[a.k].on)||expNorm(tx(a)).includes(q));
@@ -509,7 +509,7 @@ $("ex_catf").addEventListener("change",e=>{const el=e.target,D=el.dataset;if(!D|
   else if(D.ck==="mails"){const S=el.value.split(/[;,\s]+/).filter(Boolean);if(S.length>1&&S.every(m=>!cirMailErro(m))){x.mails.splice(+D.cj,1,...S);cirPinta();return}el.value=x.mails[+D.cj]=cirT(el.value)}
   cirAvisos();catMaisPinta()});
 $("ex_catf").addEventListener("click",e=>{const ir=e.target.closest("[data-aoir]");
-  if(ir){$("ex_tipo").value=ir.dataset.aoir;$("ex_tipo").dispatchEvent(new Event("change"));$("ex_cat").scrollIntoView({block:"start"});return}
+  if(ir){if(ir.dataset.aoir==="remessa"){CATD.mItem=ir.dataset.aoitem||"";CATD._mLista=0;CATD._mBusca=""}$("ex_tipo").value=ir.dataset.aoir;$("ex_tipo").dispatchEvent(new Event("change"));$("ex_cat").scrollIntoView({block:"start"});return}
   const b=e.target.closest("[data-cadd],[data-cx]");if(!b||!CATD.cir)return;const L=CATD.cir;
   if(b.dataset.cadd==="novo"){L.push(cirNovo());cirPinta(`[data-ci="${L.length-1}"][data-ck="pos"]`);return}
   const [i,k,j]=(b.dataset.cadd||b.dataset.cx).split("|"),x=L[+i];
