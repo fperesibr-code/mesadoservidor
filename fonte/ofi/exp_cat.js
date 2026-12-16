@@ -541,20 +541,27 @@ function aoQuemDe(a,v){if(v.parte!==AO_NOME||!a.i)return v.parte||a.p;
   return{intim:`ficam as ${um?pl:"partes"} ${todos} intimadas`,desc:(um?pl.replace(/^p/,"P"):"Partes")+" intimadas"}}
 
 /* Retorno de AR: um ou mais, cada um com mov., destinatário e motivo; os de mesmo motivo saem juntos.
-   e: problema de endereço (art. 130, VI, do CNPFJ); os demais, pelo art. 203, § 4º, do CPC. */
+   Motivos na ordem e com o número do formulário dos Correios. O que fazer depende do motivo (b):
+   5: art. 130, V, do CNPFJ: a escrivania expede o mandado sem despacho, se há saldo de locomoção ou gratuidade (v.loc); sem saldo, intima para recolher;
+   6: art. 130, VI: intima para se manifestar em 5 dias; e: pede também o novo endereço;
+   sem b: a carta foi entregue, mas a assinatura não é do destinatário: intima pelo art. 203, § 4º, do CPC. */
 const AR_MOT=[
+ {k:"mudou",n:"1 · Mudou-se",b:6,e:1,i:"mudou-se"},
+ {k:"insuficiente",n:"2 · Endereço insuficiente",b:6,e:1,i:"endereço insuficiente"},
+ {k:"numero",n:"3 · Não existe o número",b:6,e:1,i:"não existe o número"},
+ {k:"desconhecido",n:"4 · Desconhecido",b:6,e:1,i:"desconhecido"},
+ {k:"recusado",n:"5 · Recusado",b:5,i:"recusado"},
+ {k:"nproc",n:"6 · Não procurado",b:5,i:"não procurado"},
+ {k:"ausente",n:"7 · Ausente",b:5,i:"ausente"},
+ {k:"falecido",n:"8 · Falecido",b:6,i:"falecido"},
+ {k:"natend",n:"9 · Outros: não atendido",b:5,i:"não atendido"},
+ {k:"outro",n:"9 · Outros: escrever o motivo",b:6},
  {k:"terceiro",n:"Assinado por terceiro",t:["assinado por terceiro","assinados por terceiros"],
   dica:"Confira antes: a entrega vale se o destinatário for pessoa jurídica e quem assinou administra ou recebe a correspondência, ou se for condomínio com controle de acesso e quem assinou foi a portaria (art. 248, §§ 2º e 4º, do CPC)."},
- {k:"semid",n:"Sem identificar quem recebeu",t:["sem a identificação de quem recebeu","sem a identificação de quem recebeu"]},
- {k:"mudou",n:"Mudou-se",e:1,i:"mudou-se"},
- {k:"desconhecido",n:"Desconhecido",e:1,i:"desconhecido"},
- {k:"insuficiente",n:"Endereço insuficiente",e:1,i:"endereço insuficiente"},
- {k:"numero",n:"Não existe o número",e:1,i:"não existe o número"},
- {k:"ausente",n:"Ausente",i:"ausente"},
- {k:"nproc",n:"Não procurado",i:"não procurado"},
- {k:"recusado",n:"Recusado",i:"recusado"},
- {k:"falecido",n:"Falecido",i:"falecido"},
- {k:"outro",n:"Outro motivo"}];
+ {k:"semid",n:"Sem identificar quem recebeu",t:["sem a identificação de quem recebeu","sem a identificação de quem recebeu"]}];
+const AR_LOC=[["saldo","Sim, há saldo de locomoção","a existência de saldo de locomoção suficiente"],["grat","Sim, há gratuidade da justiça","a gratuidade da justiça concedida à parte"],
+ ["jec","Sim, é do Juizado (sem despesas)","a isenção de despesas em primeiro grau no Juizado Especial (art. 54 da Lei n. 9.099/1995)"],["sem","Não: intimar para recolher"]];
+const AR_DICA5="Ausente, recusado, não procurado e não atendido: digitalize o envelope, junte aos autos e expeça o mandado, sem despacho (art. 130, V, do CNPFJ).";
 const AR_DICAE="Se a carta era de intimação e foi para o endereço que está nos autos, a intimação presume-se válida quando a mudança não foi comunicada ao juízo (art. 274, parágrafo único, do CPC).";
 const arMot=x=>AR_MOT.find(m=>m.k===x.mot);
 const arMovs=x=>expMov(x.mov).split(/\s*(?:[,;\/]|\be\b)\s*/i).map(y=>expMov(y)).filter(Boolean);
@@ -562,18 +569,26 @@ const arDest=x=>aoT(x.dest==="*"?x.destOut:x.dest);
 function arLista(v){return (v.ars&&v.ars.length?v.ars:[{}])}
 function arGrupos(v){const G=[];arLista(v).filter(x=>arMovs(x).length&&arMot(x)).forEach(x=>{const m=arMot(x),ot=m.k==="outro"?aoT(x.motOut).replace(/^["“]+|["”.]+$/g,""):"";
   let g=G.find(y=>y.m===m&&y.ot===ot);if(!g)G.push(g={m,ot,L:[]});g.L.push({movs:arMovs(x),d:arDest(x)})});return G}
+const arTem5=v=>arLista(v).some(x=>(arMot(x)||{}).b===5);
+const arLoc=v=>AR_LOC.find(x=>x[0]===v.loc)||null;
+// M: ARs que vão direto a mandado; L: os que dependem do recolhimento; I: os que pedem manifestação da parte
+function arDiv(v){const G=arGrupos(v),c=G.filter(g=>g.m.b===5),sem=v.loc==="sem";return{M:sem?[]:c,L:sem?c:[],I:G.filter(g=>g.m.b!==5)}}
+// só mandado: não há parte a intimar nem prazo
+const arSoMandado=v=>{const L=arLista(v).map(arMot).filter(Boolean);return L.length>0&&v.loc!=="sem"&&L.every(m=>m.b===5)};
 const arMv=L=>(L.length>1?"movs. ":"mov. ")+aoE(L);
 function arMotTx(g,pl){const m=g.m;return m.t?m.t[pl?1:0]:`com a indicação "${m.i||g.ot||"[motivo]"}"`}
-function arFrase(v){const G=arGrupos(v);if(!G.length)return"do aviso de recebimento (AR) de mov. [X]";let ja=0;
+// curta: "..., com a indicação X" em vez de "..., o qual retornou com a indicação X"; ja: o nome por extenso já saiu antes
+function arFrase(G,curta,ja){if(!G.length)return"do aviso de recebimento (AR) de mov. [X]";
   const P=G.map(g=>{const movs=g.L.flatMap(x=>x.movs),pl=movs.length>1,ds=[...new Set(g.L.map(x=>x.d))];
     const nome=ja?(pl?"dos ARs":"do AR"):(pl?"dos avisos de recebimento (ARs)":"do aviso de recebimento (AR)");ja=1;
     const quais=ds.length===1?arMv(movs)+(ds[0]?`, ${pl?"destinados":"destinado"} a ${ds[0]}`:""):aoE(g.L.map(x=>arMv(x.movs)+(x.d?` (${x.d})`:"")));
-    return `${nome} de ${quais}, ${pl?"os quais retornaram":"o qual retornou"} ${arMotTx(g,pl)}`});
+    return `${nome} de ${quais}, ${curta?"":pl?"os quais retornaram ":"o qual retornou "}${arMotTx(g,pl)}`});
   return P.length<2?P[0]:P.slice(0,-1).join("; ")+"; e "+P[P.length-1]}
 function arFaltam(v){const f=[];arLista(v).forEach((x,i,T)=>{const q=T.length>1?" do AR "+(i+1):" do AR";
   if(!arMovs(x).length)f.push("mov."+q);if(!arMot(x))f.push("como retornou"+(T.length>1?" o AR "+(i+1):" o AR"));
   else if(x.mot==="outro"&&!aoT(x.motOut))f.push("o motivo"+q);
-  if(x.dest==="*"&&!aoT(x.destOut))f.push("o nome do destinatário"+q)});return f}
+  if(x.dest==="*"&&!aoT(x.destOut))f.push("o nome do destinatário"+q)});
+  if(arTem5(v)&&!arLoc(v))f.push("se há saldo de locomoção ou gratuidade");return f}
 
 // i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
 const AO=[
@@ -587,14 +602,30 @@ const AO=[
   s:"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão.",ds:"a requerer: sem embargos ou impugnação"},
  // a chave continua "carta-endereco" (favoritos da equipe); até 16/12/2026 era só "Carta com endereço incorreto"
  {k:"carta-endereco",n:"Retorno de AR (carta)",i:1,p:"parte autora",auto:()=>aoRot("ativo"),pz:5,
-  t:(d,P)=>{const G=arGrupos(d),en=G.filter(g=>g.m.e).length,base=[];
-    if(!G.length||en<G.length)base.push("do art. 203, § 4º, do Código de Processo Civil (CPC)");if(en)base.push("do art. 130, VI, "+CNPFJ);
-    return `Nos termos ${base.join(" e ")}, ${aoIntim(P)} para, em ${aoPz(d,5)}, ${en?"informar novo endereço"+(en<G.length?", se for o caso,":"")+" e ":""}manifestar-se acerca do retorno ${arFrase(d)}.`},
-  s:"Informado novo endereço ou requerida a diligência por oficial de justiça, será expedida nova carta ou mandado. Nos demais casos, os autos irão à conclusão.",
+  semInt:arSoMandado,
+  // um parágrafo para cada providência: mandado (inciso V), manifestação (inciso VI ou CPC) e recolhimento da locomoção
+  ts:(d,P)=>{const {M,L,I}=arDiv(d),R=[],pz=aoPz(d,5),loc=arLoc(d);
+    if(M.length)R.push(`Nos termos do art. 130, V, ${CNPFJ}, considerando o retorno ${arFrase(M,1)}, e ${loc?loc[2]:"[saldo de locomoção ou gratuidade]"}, providencio a expedição de mandado para a realização do ato, independentemente de despacho.`);
+    if(I.length||(!M.length&&!L.length)){const en=I.filter(g=>g.m.e).length,base=[];
+      if(!I.length||I.some(g=>!g.m.b))base.push("do art. 203, § 4º, do Código de Processo Civil (CPC)");if(I.some(g=>g.m.b))base.push("do art. 130, VI, "+(M.length?"do CNPFJ":CNPFJ));
+      R.push(`Nos termos ${base.join(" e ")}, ${aoIntim(P)} para, em ${pz}, ${en?"informar novo endereço"+(en<I.length?", se for o caso,":"")+" e ":""}manifestar-se acerca do retorno ${arFrase(I,0,M.length)}.`)}
+    if(L.length)R.push(I.length?`No mesmo prazo, a parte intimada deve comprovar o recolhimento da locomoção do oficial de justiça, necessária à expedição do mandado (art. 130, V, do CNPFJ), em razão do retorno ${arFrase(L,1,1)}, e da falta de saldo suficiente.`
+      :`Nos termos do art. 130, V, ${CNPFJ}, considerando o retorno ${arFrase(L,1)}, e a falta de saldo de locomoção suficiente, ${aoIntim(P)} para, em ${pz}, comprovar o recolhimento da locomoção do oficial de justiça, necessária à expedição do mandado.`);
+    return R},
+  s:d=>{const {M,L,I}=arDiv(d);if(M.length&&!I.length)return"Devolvido o mandado, o processo seguirá conforme o resultado da diligência.";
+    const R=[];if(I.some(g=>g.m.e))R.push("Informado novo endereço, será expedido novo mandado ou carta precatória, conforme o caso.");
+    if(L.length)R.push("Comprovado o recolhimento, será expedido o mandado.");
+    if(I.some(g=>!g.m.b))R.push("Requerida a diligência por oficial de justiça, será expedido o mandado.");
+    return R.length?R.join(" ")+" Nos demais casos, os autos irão à conclusão.":"Decorrido o prazo, com ou sem manifestação, os autos irão à conclusão."},
   c:[{k:"ars",r:"ARs que retornaram",t:"ars"}],faltam:arFaltam,
-  ds:v=>{const G=arGrupos(v),M=G.flatMap(g=>g.L.flatMap(x=>x.movs)),pl=M.length>1;
-    return "sobre "+(pl?"ARs":"AR")+(M.length?" de "+arMv(M):"")+(G.length===1?": "+(G[0].m.t?arMotTx(G[0],pl):(G[0].m.i||G[0].ot)):"")},
-  sin:"aviso de recebimento, carta devolvida, correspondência, correios, assinado por terceiro, mudou-se, desconhecido, endereço incorreto insuficiente, não existe o número, ausente, não procurado, recusado, falecido, citação postal, novo endereço"},
+  dsx:v=>{const {M,L,I}=arDiv(v),mv=G=>{const X=G.flatMap(g=>g.L.flatMap(x=>x.movs));return(X.length>1?"ARs":"AR")+(X.length?" de "+arMv(X):"")},
+      mot=(G,pl)=>G.length===1?(G[0].m.t?arMotTx(G[0],pl):(G[0].m.i||G[0].ot)):"",pl=G=>G.flatMap(g=>g.L.flatMap(x=>x.movs)).length>1,f=(G,a,z)=>{const m=mot(G,pl(G));return m?a+m+z:""};
+    if(M.length&&!I.length)return expDesc80("Expedição de mandado: "+mv(M)+f(M," (",")"),1);
+    const q=ds=>aoDs({...AO_AR(),ds},v);
+    if(M.length)return expDesc80("Mandado para "+mv(M)+"; "+q("sobre "+mv(I)),1);
+    if(L.length&&!I.length)return q("a recolher locomoção: "+mv(L)+f(L," (",")"));
+    return q("sobre "+mv(I.concat(L))+(L.length?" e a recolher locomoção":f(I,": ","")))},
+  sin:"aviso de recebimento, carta devolvida, correspondência, correios, assinado por terceiro, mudou-se, desconhecido, endereço incorreto insuficiente, não existe o número, ausente, não procurado, não atendido, recusado, falecido, mandado, locomoção, citação postal, novo endereço"},
  {k:"oficial-negativa",n:"Certidão negativa do oficial de justiça",i:1,p:"parte interessada",pz:5,
   t:(d,P)=>`Nos termos do art. 130, VII, ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, manifestar-se sobre a certidão negativa do oficial de justiça${d.mov?" de mov. "+expMov(d.mov):""} e informar novo endereço, se for o caso.`,
   s:"Informado novo endereço, será reemitido o mandado ou expedida nova carta precatória, conforme o caso. Sem manifestação, os autos irão à conclusão.",
@@ -704,6 +735,7 @@ const AO=[
   t:()=>`Nos termos do art. 130, XI, ${CNPFJ}, entregue o laudo pericial, providencio a expedição de alvará para levantamento dos honorários periciais, que será submetido à assinatura do juiz.`,
   s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"}
 ];
+const AO_AR=()=>AO.find(a=>a.k==="carta-endereco");
 AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR"));
 // opções de cada ato marcado: quem é intimado, prazo e campos próprios (mov. etc.)
 function aoOpcoes(a){const L=[];
@@ -712,12 +744,12 @@ function aoOpcoes(a){const L=[];
   (a.c||[]).forEach(f=>L.push(f));return L}
 function aoMarcados(d){const S=d.atos||{};return AO.filter(a=>S[a.k]&&S[a.k].on).map(a=>({a,v:Object.assign({parte:a.p,prazo:a.pz!=null?String(a.pz):""},S[a.k])}))}
 function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));
-  aoMarcados(d).forEach(({a,v})=>{if(a.i&&v.parte===AO_NOME&&!aoNomes(v).length&&!aoOutros(v).length)f.push("quem é intimado ("+a.n+")");if(a.faltam)a.faltam(v).forEach(x=>f.push(x))});return f}
+  aoMarcados(d).forEach(({a,v})=>{if(a.i&&!(a.semInt&&a.semInt(v))&&v.parte===AO_NOME&&!aoNomes(v).length&&!aoOutros(v).length)f.push("quem é intimado ("+a.n+")");if(a.faltam)a.faltam(v).forEach(x=>f.push(x))});return f}
 function aoBlocos(a,v,varios){const B=[];
   if(varios)B.push({t:"secao",texto:a.n});
-  B.push({t:"par",texto:a.t(v,aoQuemDe(a,v))});
+  (a.ts?a.ts(v,aoQuemDe(a,v)):[a.t(v,aoQuemDe(a,v))]).forEach(texto=>B.push({t:"par",texto}));
   (a.c||[]).forEach(f=>{if(f.calc&&v[f.k]&&v[f.k+"Ct"])B.push({t:"par",texto:v[f.k+"Ct"]})}); // contagem do prazo, se pedida
-  if(a.i)B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
+  if(a.i&&!(a.semInt&&a.semInt(v)))B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
   if(a.s)B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
 // descrição da movimentação: "Autora intimada sobre..." ou, pelo nome, "Intimação de Fulano para..."
 function aoDs(a,v){const q=aoQuemDe(a,v),ds=typeof a.ds==="function"?a.ds(v):a.ds;
