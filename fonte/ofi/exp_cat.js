@@ -1319,7 +1319,7 @@ function edEnvio(x,d,P,c){const i=cuI(d),v=s=>String(s||"").trim(),m=expMov(d.mo
   if(sem)tx.push(sem);
   tx.push("Anexos:\n"+an.map((a,n)=>`${n+1}. ${a}`+(n===an.length-1?".":";")).join("\n"));
   tx.push("Solicitamos a confirmação do recebimento e a informação da edição e da data de disponibilização, para certidão nos autos.");
-  return{para:ED_MAIL,assunto:["PUBLICAÇÃO DE EDITAL",v(P.autos),v(P.serventia),com&&"Comarca de "+com].filter(Boolean).join(" | "),texto:tx.join("\n\n"),anexos:an}}
+  return{para:ED_MAIL,assunto:["PUBLICAÇÃO DE EDITAL",ofiAutosCurto(v(P.autos)),v(P.serventia),com&&"Comarca de "+com].filter(Boolean).join(" | "),texto:tx.join("\n\n"),anexos:an}}
 EXP_DOCS.filter(x=>x.grupo==="Editais").forEach(x=>{const b=Object.assign({},x),cu=edCu(x),campos=x.campos,I=d=>cuIntima(d)?cuIntimaDef(cu):b;
   Object.defineProperty(x,"campos",{get:()=>edCampos(campos)});
   Object.assign(x,{quemD:d=>cuIntima(d)?"servidor":"juiz",resolve:I,arqf:d=>I(d).arq,redesenha:k=>k==="cuCus"||k==="cuPed",
