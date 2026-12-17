@@ -573,18 +573,19 @@ const aoPartesMudou=()=>setTimeout(()=>{if(CAT&&CAT.id==="ato-ordinatorio"&&$("e
 ["ex_p_ativo","ex_p_passivo"].forEach(i=>$(i).addEventListener("click",e=>{if(e.target.closest("[data-pkx]"))aoPartesMudou()}));
 // apelação e recurso inominado: uma pergunta por vez; a respondida encolhe para uma linha e o ato sai no fim
 function rtHtml(k,o){const r=rtRito(o);
-  if(o._r&&o._r!==r)rtLimpa(k,o,0);o._r=r; // mudou o rito (classe corrigida ou troca à mão): as perguntas são outras
+  if(o._r&&o._r!==r)rtLimpa(k,o,1);o._r=r; // mudou o rito (classe corrigida ou troca à mão): as perguntas são outras
   const L=rtPassos(o),u=L[L.length-1],f=rtFim(o),auto=!o.rito;
-  const rito=`<label class="ex-aoo ex-rtr"><span>Rito <span class="ex-src">${auto?"pela classe do processo":"escolhido à mão"}</span></span><select class="in" data-rtrito="${k}">${RT_RITOS.map(([c,n])=>`<option value="${c}"${c===r?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
+  const rito=rtEmb(o)?"":`<label class="ex-aoo ex-rtr"><span>Rito <span class="ex-src">${auto?"pela classe do processo":"escolhido à mão"}</span></span><select class="in" data-rtrito="${k}">${RT_RITOS.map(([c,n])=>`<option value="${c}"${c===r?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
   const feitas=L.filter(p=>p.r).map(p=>`<div class="ex-feito"><p>${esc(p.q)} <b>${esc(p.r[1])}</b></p><button type="button" class="btn ghost" data-rtm="${k}|${p.k}" aria-label="Mudar a resposta: ${esc(p.q)}">Mudar</button></div>`).join("");
   let fim="";
   if(!u.r)fim=`<div class="ex-rtq"><p class="ex-perg">${esc(u.q)}</p><div class="ex-tiles${u.op.length%3?" d2":""}">${u.op.map(([v,n,s])=>tile(`data-rt="${k}|${u.k}|${v}"`,n,s)).join("")}</div>${u.nota?`<p class="small">${esc(u.nota)}</p>`:""}</div>`;
   else if(f==="para")fim=`<div class="ex-arq ex-rtp" tabindex="-1"><p class="fl">Não gere a remessa</p><p class="small">${esc(rtPara(o))}</p></div>`;
-  else{const J=r==="J",x={rem:`Baixe o PDF, insira no processo e remeta os autos ${J?"à Turma Recursal":"ao Tribunal"}.`,int:"Baixe o PDF, insira no processo e expeça a intimação. Terminado o prazo, volte aqui e gere a remessa.",
+  else if(f==="dir")fim=`<div class="ex-arq ex-rtp ex-rtd" tabindex="-1"><p class="fl">Não precisa de certidão: faça a conclusão</p><p class="small">${esc(rtDir(o).replace("Não precisa de certidão: faça","Faça"))}</p></div>`;
+  else{const J=r==="J",x={rem:`Baixe o PDF, insira no processo e remeta os autos ${J?"à Turma Recursal":"ao Tribunal"}.`,int:"Baixe o PDF, insira no processo e expeça a intimação. Terminado o prazo, "+(rtEmb(o)?"faça os autos conclusos, sem outra certidão.":"volte aqui e gere a remessa."),
       conc:"Baixe o PDF, insira no processo e faça os autos conclusos para decisão.",cit:"O mandado é gerado em outra tela. Este ato, opcional, só registra nos autos a expedição."}[f];
     fim=`<div class="ex-arq ex-rtf" tabindex="-1"><p class="fl">Sai: ${esc(rtNome(o))}</p><p class="small">${esc(x)}</p>${f==="cit"?`<button type="button" class="btn ex-armand" data-rtmand="${k}">Gerar o mandado de citação</button>`:""}</div>`}
   return `<div class="ex-rt">${rito}${feitas}${fim}</div>`}
-const RT_ORD=["mer","ret","adm","ctr"];
+const RT_ORD=["rec","mer","ret","adm","ctr"];
 // apaga as respostas a partir da de número i e o que dependia delas
 function rtLimpa(k,o,i){RT_ORD.slice(i).forEach(q=>delete o[q]);["parte","prazo","nom","outros","fim","fimCt"].forEach(q=>delete o[q]);if(CATD._cz){delete CATD._cz["ao|"+k+"|fim"];delete CATD._cz["pv|ao|"+k]}}
 function rtVai(){aoRedesenha();const q=$("ex_catf").querySelector(".ex-rtq .ex-tile,.ex-rtf,.ex-rtp");if(!q)return;q.focus({preventScroll:true});(q.closest(".ex-rtq")||q).scrollIntoView({behavior:"smooth",block:"nearest"})}
