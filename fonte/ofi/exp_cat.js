@@ -567,18 +567,21 @@ function arFaltam(v){const f=[];arLista(v).forEach((x,i,T)=>{const q=T.length>1?
   if(arTem5(v)&&!arLoc(v))f.push("se há saldo de locomoção ou gratuidade");return f}
 
 /* Apelação, recurso inominado e embargos de declaração: o servidor responde a uma pergunta por vez e o ato sai conforme as respostas (17/12/2026).
-   Rito (v.rito, ou o da classe): C, vara comum (CPC); J, Juizado (Lei 9.099/1995); I, Infância e Juventude (ECA).
+   Rito: sai do que foi apresentado (v.rec: ape, apelação; ino, recurso inominado; emb, embargos), sem lista a escolher (pedido do Franco):
+   C, vara comum (CPC); J, Juizado (Lei 9.099/1995); I, Infância e Juventude (ECA), pela classe ou pela caixa v.inf.
    Fim do caminho (rtFim): rem, remessa; int, intimação para contrarrazões; conc, conclusão (retratação ou admissibilidade);
    dir, conclusão direta, sem ato nenhum (embargos de declaração: o Franco quer evitar certidão desnecessária);
    cit, citação da parte ré que ainda não integra o processo (arts. 331, § 1º, e 332, § 4º, do CPC); para, não há remessa a fazer. */
-const RT_RITOS=[["C","Vara comum (apelação)"],["J","Juizado Especial (recurso inominado)"],["I","Infância e Juventude (apelação)"]];
 function rtAuto(){const c=String(AO_P.classe||""),s=String(AO_P.serventia||""),so=!/\bvara\b.*(c[íi]vel|fam[íi]lia)/i.test(s);
   if(/juizado especial|9\.?099/i.test(c)||(so&&/juizado/i.test(s)))return"J";
   return sfAreaClasse(c)==="I"||(so&&/inf[âa]ncia/i.test(s))?"I":"C"}
-const rtRito=v=>v.rito||rtAuto();
+const rtRito=v=>v.rec==="ino"?"J":v.rec==="ape"?((v.inf!=null?v.inf==="1":rtAuto()==="I")?"I":"C"):rtAuto();
+// o que foi marcado não combina com a classe do processo: avisa, sem travar
+const rtAviso=v=>v.rec==="ape"&&rtAuto()==="J"?"Pela classe, este processo é do Juizado, onde o recurso contra a sentença é o inominado. Confira a resposta.":v.rec==="ino"&&rtAuto()!=="J"?"Pela classe, este processo não é do Juizado, e o recurso contra a sentença é a apelação. Confira a resposta.":"";
 const rtEmb=v=>v.rec==="emb",rtPz=v=>rtEmb(v)?5:rtRito(v)==="C"?15:10;
 const RT_P={
- rec:v=>({q:"O que a parte apresentou?",op:[["rec",rtRito(v)==="J"?"Recurso inominado":"Apelação",rtRito(v)==="J"?"Vai à Turma Recursal.":"Vai ao Tribunal de Justiça."],["emb","Embargos de declaração","Quem julga é o próprio juiz."]]}),
+ rec:()=>{const A=["ape","Apelação","Vara Cível, Família, Infância e outras."],N=["ino","Recurso inominado","Só no Juizado Especial."];
+  return{q:"O que a parte apresentou?",op:[...(rtAuto()==="J"?[N,A]:[A,N]),["emb","Embargos de declaração","Em qualquer processo, inclusive do Juizado."]]}},
  mer:()=>({q:"Como foi a sentença?",op:[["com","Com resolução de mérito","Art. 487 do CPC: procedência, improcedência, acordo homologado, prescrição."],["sem","Sem resolução de mérito","Art. 485 do CPC: inépcia, abandono, desistência, ilegitimidade, falta de interesse."],["lim","Improcedência liminar","Art. 332 do CPC: pedido negado antes de citar a parte ré."]]}),
  ret:()=>({q:"Já houve decisão de retratação, depois da apelação?",op:[["sim","Sim, e manteve a sentença","O recurso segue."],["nao","Ainda não","Os autos vão conclusos para decisão."],["ref","Sim, e mudou a sentença","O juiz se retratou."]]}),
  adm:()=>({q:"O juiz já decidiu se recebe o recurso?",op:[["sim","Sim, e recebeu","O recurso segue."],["nao","Ainda não","Os autos vão conclusos para o juízo de admissibilidade."],["neg","Sim, e não recebeu","Deserto, fora do prazo ou incabível."]]}),

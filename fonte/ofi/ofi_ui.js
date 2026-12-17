@@ -568,15 +568,16 @@ $("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-aradd]
   else if(D.nmadd){const o=aoSt(D.nmadd);(o.outros=o.outros||[]).push({nome:"",qual:""});aoVai(`[data-nmo="${D.nmadd}|${o.outros.length-1}|nome"]`)}
   else{const [k,i]=D.nmx.split("|");aoSt(k).outros.splice(+i,1);aoVai(`[data-nmadd="${k}"]`)}});
 // mudaram as partes ou a classe: as listas de nomes acompanham (a espera evita redesenhar no meio de um clique)
-const aoPartesMudou=()=>setTimeout(()=>{if(CAT&&CAT.id==="ato-ordinatorio"&&$("ex_catf").querySelector("[data-ar],[data-nmadd],[data-rtrito]")&&!$("ex_catf").contains(document.activeElement))aoRedesenha()},250);
+const aoPartesMudou=()=>setTimeout(()=>{if(CAT&&CAT.id==="ato-ordinatorio"&&$("ex_catf").querySelector("[data-ar],[data-nmadd],.ex-rt")&&!$("ex_catf").contains(document.activeElement))aoRedesenha()},250);
 ["ex_p_ativo","ex_p_passivo","ex_p_classe"].forEach(i=>$(i).addEventListener("change",aoPartesMudou));
 ["ex_p_ativo","ex_p_passivo"].forEach(i=>$(i).addEventListener("click",e=>{if(e.target.closest("[data-pkx]"))aoPartesMudou()}));
 // apelação e recurso inominado: uma pergunta por vez; a respondida encolhe para uma linha e o ato sai no fim
 function rtHtml(k,o){const r=rtRito(o);
-  if(o._r&&o._r!==r)rtLimpa(k,o,1);o._r=r; // mudou o rito (classe corrigida ou troca à mão): as perguntas são outras
-  const L=rtPassos(o),u=L[L.length-1],f=rtFim(o),auto=!o.rito;
-  const rito=rtEmb(o)?"":`<label class="ex-aoo ex-rtr"><span>Rito <span class="ex-src">${auto?"pela classe do processo":"escolhido à mão"}</span></span><select class="in" data-rtrito="${k}">${RT_RITOS.map(([c,n])=>`<option value="${c}"${c===r?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
-  const feitas=L.filter(p=>p.r).map(p=>`<div class="ex-feito"><p>${esc(p.q)} <b>${esc(p.r[1])}</b></p><button type="button" class="btn ghost" data-rtm="${k}|${p.k}" aria-label="Mudar a resposta: ${esc(p.q)}">Mudar</button></div>`).join("");
+  if(o._r&&o._r!==r)rtLimpa(k,o,1);o._r=r; // mudou o rito (classe corrigida ou caixa da Infância): as perguntas são outras
+  const L=rtPassos(o),u=L[L.length-1],f=rtFim(o),av=rtAviso(o);
+  // só na apelação: o ECA muda o prazo e a retratação; vem marcada pela classe
+  const inf=o.rec==="ape"?`<label class="ex-aoc ex-rti"><input type="checkbox" data-rtinf="${k}"${r==="I"?" checked":""}><span>É processo da Infância e Juventude (ECA)</span></label>`:"";
+  const feitas=L.filter(p=>p.r).map(p=>`<div class="ex-feito"><p>${esc(p.q)} <b>${esc(p.r[1])}</b></p><button type="button" class="btn ghost" data-rtm="${k}|${p.k}" aria-label="Mudar a resposta: ${esc(p.q)}">Mudar</button></div>${p.k==="rec"?(av?`<p class="ex-endav">${esc(av)}</p>`:"")+inf:""}`).join("");
   let fim="";
   if(!u.r)fim=`<div class="ex-rtq"><p class="ex-perg">${esc(u.q)}</p><div class="ex-tiles${u.op.length%3?" d2":""}">${u.op.map(([v,n,s])=>tile(`data-rt="${k}|${u.k}|${v}"`,n,s)).join("")}</div>${u.nota?`<p class="small">${esc(u.nota)}</p>`:""}</div>`;
   else if(f==="para")fim=`<div class="ex-arq ex-rtp" tabindex="-1"><p class="fl">Não gere a remessa</p><p class="small">${esc(rtPara(o))}</p></div>`;
@@ -584,15 +585,15 @@ function rtHtml(k,o){const r=rtRito(o);
   else{const J=r==="J",x={rem:`Baixe o PDF, insira no processo e remeta os autos ${J?"à Turma Recursal":"ao Tribunal"}.`,int:"Baixe o PDF, insira no processo e expeça a intimação. Terminado o prazo, "+(rtEmb(o)?"faça os autos conclusos, sem outra certidão.":"volte aqui e gere a remessa."),
       conc:"Baixe o PDF, insira no processo e faça os autos conclusos para decisão.",cit:"O mandado é gerado em outra tela. Este ato, opcional, só registra nos autos a expedição."}[f];
     fim=`<div class="ex-arq ex-rtf" tabindex="-1"><p class="fl">Sai: ${esc(rtNome(o))}</p><p class="small">${esc(x)}</p>${f==="cit"?`<button type="button" class="btn ex-armand" data-rtmand="${k}">Gerar o mandado de citação</button>`:""}</div>`}
-  return `<div class="ex-rt">${rito}${feitas}${fim}</div>`}
+  return `<div class="ex-rt">${feitas}${fim}</div>`}
 const RT_ORD=["rec","mer","ret","adm","ctr"];
 // apaga as respostas a partir da de número i e o que dependia delas
-function rtLimpa(k,o,i){RT_ORD.slice(i).forEach(q=>delete o[q]);["parte","prazo","nom","outros","fim","fimCt"].forEach(q=>delete o[q]);if(CATD._cz){delete CATD._cz["ao|"+k+"|fim"];delete CATD._cz["pv|ao|"+k]}}
+function rtLimpa(k,o,i){RT_ORD.slice(i).forEach(q=>delete o[q]);if(!i)delete o.inf;["parte","prazo","nom","outros","fim","fimCt"].forEach(q=>delete o[q]);if(CATD._cz){delete CATD._cz["ao|"+k+"|fim"];delete CATD._cz["pv|ao|"+k]}}
 function rtVai(){aoRedesenha();const q=$("ex_catf").querySelector(".ex-rtq .ex-tile,.ex-rtf,.ex-rtp");if(!q)return;q.focus({preventScroll:true});(q.closest(".ex-rtq")||q).scrollIntoView({behavior:"smooth",block:"nearest"})}
 $("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-rt],[data-rtm],[data-rtmand]");if(!b)return;const D=b.dataset;
   if(D.rtmand){rtMandado(D.rtmand);return}
   const [k,q,v]=(D.rt||D.rtm).split("|"),o=aoSt(k);rtLimpa(k,o,RT_ORD.indexOf(q));if(D.rt)o[q]=v;rtVai()});
-$("ex_catf").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.rtrito;if(!k)return;const o=aoSt(k);o.rito=e.target.value;aoVai(`[data-rtrito="${k}"]`)});
+$("ex_catf").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.rtinf;if(!k)return;aoSt(k).inf=e.target.checked?"1":"";aoVai(`[data-rtinf="${k}"]`)});
 // parte ré ainda não citada: mandado de citação para responder à apelação, com o destinatário e o endereço lidos da decisão
 function rtMandado(k){const o=aoSt(k),N=aoPessoas().filter(x=>x.k==="passivo").map(x=>x.n),E=n=>((P&&P.ends)||{})[n]||{},d={mItem:"citacao",mTipo:"Resposta à apelação (arts. 331 e 332 do CPC)"};
   if(sfAreaClasse(P&&P.classe)==="J"){d.mArea="C";d._areaManual=1}if(o.movRet)d.mov=expMov(o.movRet);
