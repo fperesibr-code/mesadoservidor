@@ -13,6 +13,8 @@ function expRef(mov,arq){const m=expMov(mov),a=String(arq||"").trim();
   return m?"mov. "+m+(a?", arq. "+a:""):""}
 // campo com mais de um valor (f.mais): o primeiro em d[k], os outros em d[k+"Mais"]
 function expTodos(d,k){return [d[k],...(d[k+"Mais"]||[])].map(x=>String(x||"").trim()).filter(Boolean)}
+// o último parágrafo não se separa da data e da assinatura: ninguém assina numa página em branco
+function expFecho(B){const u=B[B.length-1];if(u&&u.t==="par")B.splice(B.length-1,0,{t:"junto",mm:Math.ceil(String(u.texto).length/95)*5+21,mk:14});return B}
 function expPonto(s){return String(s||"").trim().replace(/\s*\.?$/,".")}
 function expData(c,d){return [c.cidade,ofiDataExtenso(d)].filter(Boolean).join(", ")+"."}
 function expQuadro(P,cpf){
@@ -223,10 +225,9 @@ const EXP_DOCS=[
  faltam(d){const n=x=>String(x||"").replace(/\D/g,"");return n(d.rsAutos)&&n(d.rsAutos)===n(d._autos)?["o número do outro processo (o informado é o deste mesmo processo)"]:[]},
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}],v=k=>String(d[k]||"").trim();
   B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, nos termos dos arts. 838 e 860 do Código de Processo Civil (CPC). Assim, fica penhorado, para garantia da execução e até o limite indicado, o direito que a parte executada discute no processo descrito abaixo.`});
-  B.push({t:"secao",texto:"Processo em que a penhora será averbada"});
-  B.push({t:"quadro",linhas:[["Juízo destinatário",v("rsJuizo"),1],["Autos n.",v("rsAutos"),1],["Partes",v("rsPartes")]].filter(x=>x[1])});
   B.push({t:"secao",texto:"Penhora"});
-  B.push({t:"quadro",linhas:[["Executado",[v("rsExec"),v("rsExecCpf")?"CPF/CNPJ n. "+v("rsExecCpf"):""].filter(Boolean).join(", "),1],
+  B.push({t:"quadro",linhas:[["Juízo destinatário",v("rsJuizo"),1],["Autos de destino",v("rsAutos"),1],["Partes",v("rsPartes")],
+   ["Executado",[v("rsExec"),v("rsExecCpf")?"CPF/CNPJ n. "+v("rsExecCpf"):""].filter(Boolean).join(", "),1],
    ["Exequente",[v("rsExeq"),v("rsExeqCpf")?"CPF/CNPJ n. "+v("rsExeqCpf"):""].filter(Boolean).join(", ")],
    ["Direito penhorado",v("rsDir").replace(/\s*\n\s*/g," ")||"Créditos, bens e direitos que forem adjudicados ou que couberem ao executado nesse processo"],
    ["Limite",v("rsValor"),1],["Cálculo",v("rsCalc")]].filter(x=>x[1])});
@@ -234,7 +235,7 @@ const EXP_DOCS=[
   B.push({t:"secao",texto:"Ao juízo destinatário"});
   B.push({t:"par",texto:`Este juízo solicita a averbação da penhora, com destaque, nos autos indicados acima, para que ela se efetive nos bens que forem adjudicados ou que vierem a caber ao executado, até o limite da penhora (art. 860 do CPC). A confirmação da averbação e a notícia de crédito ou bem disponível devem ser enviadas${c.email?" pelo e-mail "+c.email+" ou":""} por Malote Digital, com o número destes autos.`});
   if(v("obs")){B.push({t:"secao",texto:"Observação"});expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
-  return B},
+  return expFecho(B)},
  desc(d){const a=ofiAutosCurto(String(d.rsAutos||"").trim());return expDesc80("Termo de penhora no rosto dos autos"+(a?" "+a:"")+(expMov(d.mov)?` (decisão de mov. ${expMov(d.mov)})`:""),1)}},
 
 {id:"adjudicacao",arq:"Auto de adjudicacao",grupo:"Expropriação",nome:"Auto de adjudicação",
@@ -1334,7 +1335,7 @@ function mcBlocos(x,d,c,P){
   B.push({t:"par",texto:/^Sim/.test(g)?`A parte tem a gratuidade da justiça, que alcança os emolumentos deste ato (art. 98, § 1º, IX, do ${cpc}.`:"Os emolumentos são pagos pela parte interessada, diretamente ao cartório."});
   if(x.fim)B.push({t:"par",texto:x.fim});
   B.push({t:"par",texto:`${x.fim?"A comunicação":"Cumprido o mandado, o comprovante"} deve ser ${x.fim?"enviada":"enviado"} a este juízo${c.email?" pelo e-mail "+c.email+" ou":""} por Malote Digital, com o número dos autos.`});
-  return B}
+  return expFecho(B)}
 const MC_DEF=x=>x._def||(x._def={id:"mandado-cartorio",arq:x.arq,grupo:"Mandados",nome:"Mandado · "+x.n,titulo:x.tit,sub:x.sub,quem:"juiz",d100:1,campos:[],blocos:(d,c,P)=>mcBlocos(x,d,c,P)});
 const MANDCART={id:"mandado-cartorio",grupo:"Mandados",nome:"Mandado ao cartório · escolher na lista",titulo:"Mandado",quem:"juiz",
   get campos(){return mcCampos(MC_CUR)},
