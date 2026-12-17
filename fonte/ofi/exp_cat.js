@@ -33,6 +33,9 @@ function expPorOrdem(P){return P.magNome?"Por ordem de "+P.magNome+", "+(P.magCa
 const EXP_SOC=["Sociedade limitada","Sociedade simples","Sociedade anônima de capital fechado","Sociedade anônima de capital aberto"];
 function expSocAcoes(d){return /anônima/.test(d.socTipo||"")}
 
+let CT_CUR={d:{},P:{}}; // certidão aberta: o que foi preenchido e o processo
+const TR_COMO=["O prazo terminou sem recurso","As partes abriram mão do prazo","O processo voltou do Tribunal ou da Turma Recursal"],TR_REN=["Renunciaram ao prazo recursal","Aceitaram a dispensa do prazo (art. 1.000 do CPC)"];
+const trComo=d=>({[TR_COMO[1]]:"ren",[TR_COMO[2]]:"trib"}[d.trComo]||"prazo");
 // UHD é palavra feminina: uma, duas, vinte e uma
 function uhdExt(n){return ofiExtenso(n).replace(/\bum$/,"uma").replace(/\bdois$/,"duas").replace(/centos\b/g,"centas")}
 // lê, da decisão colada, o parágrafo que fixou os UHD: quantidade, nome, OAB e o próprio trecho.
@@ -389,6 +392,29 @@ const EXP_DOCS=[
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},...expParas(d.texto).map(s=>({t:"par",texto:expPonto(s)}))];
   const pz=parseInt(d.prazo,10);
   if(pz>0)B.push({t:"prazo",rotulo:String(d.prazoRot||"Prazo").toUpperCase(),texto:`${pz} (${ofiExtenso(pz)}) dias`});
+  return B}},
+
+// trânsito em julgado: a contagem é a da calculadora de prazos (calc auto: a data e a lista dos intimados vêm do cálculo)
+// d.trL: [{n,mov,p,m}] intimados; d.trD: a data que o cálculo deu; d.trPul: dias sem prazo; só valem se a data não foi mudada à mão
+{id:"cert-transito",arq:"Certidao de transito em julgado",grupo:"Certidões",nome:"Certidão de trânsito em julgado",
+ titulo:"Certidão de trânsito em julgado",sub:"",quem:"servidor",obsFim:1,
+ get campos(){const c=trComo(CT_CUR.d||{}),L=[
+   {k:"mov",r:"Mov. da sentença ou da decisão",t:"in",ph:"ex.: 60",req:1,meia:1},{k:"trAto",r:"O que transitou",t:"sel",op:["Sentença","Decisão","Acórdão"],meia:1},
+   {k:"trComo",r:"Por que transitou",t:"sel",op:TR_COMO}];
+  if(c==="ren")L.push({k:"trRen",r:"O que as partes fizeram",t:"sel",op:TR_REN},{k:"movRen",r:"Mov. em que consta",t:"in",ph:"ex.: 63 e 64",req:1,meia:1});
+  if(c==="trib")L.push({k:"movRen",r:"Mov. da certidão do Tribunal",t:"in",ph:"ex.: 88",req:1,meia:1});
+  L.push(c==="prazo"?{k:"dtTrans",r:"Data do trânsito em julgado",t:"data",d:"sai do cálculo abaixo",req:1,calc:{m:"transito",auto:1}}:{k:"dtTrans",r:"Data do trânsito em julgado",t:"data",req:1,meia:1});
+  if(c==="prazo")L.push({k:"semRec",r:"Conferi nos autos: não houve recurso, embargos de declaração nem pedido pendente",t:"chk"});
+  return L.concat({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"})},
+ faltam(d){const h=new Date(),z=n=>String(n).padStart(2,"0"),hj=h.getFullYear()+"-"+z(h.getMonth()+1)+"-"+z(h.getDate());
+  return[...(d.trCorre&&!d.dtTrans?["outra data, porque ainda há prazo correndo"]:[]),...(d.dtTrans&&d.dtTrans>hj?["uma data que já tenha chegado"]:[]),...(trComo(d)==="prazo"&&!d.semRec?["a conferência de que não houve recurso (marque a caixa)"]:[])]},
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}],k=trComo(d),at=d.trAto||"Sentença",dt=MC_DT(d.dtTrans)||"[data]",L=k==="prazo"&&d.trL&&d.trD===d.dtTrans?d.trL:null;
+  const o=(at==="Acórdão"?"o acórdão":"a "+at.toLowerCase())+" de "+expRef(d.mov),r=expRef(d.movRen);
+  B.push({t:"par",texto:`Certifico que ${o} transitou em julgado em ${dt}, `+(k==="ren"?(/^Renun/.test(d.trRen||TR_REN[0])?`diante da renúncia das partes ao prazo recursal (${r}).`:`diante da aceitação das partes, sem reserva (${r}; art. 1.000 do Código de Processo Civil).`)
+    :k==="trib"?`conforme certidão juntada em ${r}, depois do julgamento do recurso.`:`${L?"dia seguinte ao fim do último prazo, ":""}sem interposição de recurso.`)});
+  if(L){B.push({t:"secao",texto:"Prazos considerados"});
+   B.push({t:"quadro",linhas:[...L.map(x=>[x.n,[x.p,x.m+(expMov(x.mov)?" (mov. "+expMov(x.mov)+")":"")]]),["Trânsito em julgado",dt,1]]});
+   B.push({t:"par",texto:`Os prazos foram contados em ${d.trReg==="eca"?"dias corridos (art. 152, § 2º, do Estatuto da Criança e do Adolescente)":"dias úteis (art. 219 do Código de Processo Civil)"}, com o calendário de feriados da Comarca de ${d.trCom||c.cidade}.${d.trPul?" Não foram computados"+(d.trReg==="eca"?"":", além de sábados e domingos")+": "+d.trPul+".":""}`})}
   return B}},
 
 // honorários de advogado dativo, pagos pelo Estado em UHD (Lei estadual n. 9.785/1985, arts. 4º e 10): o requerimento
@@ -1201,6 +1227,9 @@ EXP_DOCS.forEach(x=>{if(x.livre||x.resolve||x.campos.some(f=>f.k==="obs"))return
    fs: fases em que a certidão aparece; p: para que serve; nao: com o que não confundir (só na tela); desc: descrição da movimentação. */
 const CT_FASES=[["C","Conhecimento"],["S","Cumprimento de sentença"],["E","Execução"],["T","Todas"]];
 const CT_ITENS=[
+ {k:"cert-transito",fs:"CSE",n:"Trânsito em julgado",p:"certificar a data em que não cabe mais recurso, com o prazo contado aqui mesmo",
+  nao:"processo com recurso, embargos ou prazo ainda correndo. Se houve embargos de declaração, conte da intimação da decisão que os julgou.",
+  desc:d=>"Trânsito em julgado"+(MC_DT(d.dtTrans)?" em "+MC_DT(d.dtTrans):"")+(expMov(d.mov)?", "+(d.trAto==="Acórdão"?"do acórdão":"da "+(d.trAto||"Sentença").toLowerCase())+" de mov. "+expMov(d.mov):"")},
  {k:"cert-517",fs:"S",n:"Teor da decisão, para protesto",p:"levar a protesto a decisão transitada em julgado que não foi paga (art. 517 do CPC)",
   nao:"averbação em imóvel ou veículo. Para isso, use a de admissão da execução.",
   desc:d=>"Certidão do teor da decisão"+(expMov(d.mov)?" de mov. "+expMov(d.mov):"")+", para protesto (art. 517 do CPC)"},
@@ -1219,7 +1248,6 @@ const CT_ITENS=[
   desc:d=>"Certidão"+(String(d.sub||"").trim()?": "+String(d.sub).trim():"")}];
 CT_ITENS.forEach(x=>{const i=EXP_DOCS.findIndex(y=>y.id===x.k);x.def=EXP_DOCS.splice(i,1)[0];
   if(x.k==="cert-517")x.def.campos.forEach(f=>{if(f.k==="exeqNome"||f.k==="execNome")f.lista=1})}); // sugere as partes do processo
-let CT_CUR={d:{},P:{}};
 // "Embargos à Execução" e afins são ação de conhecimento; sem classe, mostra todas
 function ctFaseClasse(classe){const c=expNorm(classe);if(!c)return"T";if(/^embargos/.test(c))return"C";
   return/^cumprimento|execucao de titulo judicial/.test(c)?"S":/execu/.test(c)?"E":"C"}
@@ -1234,7 +1262,7 @@ const CERTIDAO={id:"certidao",grupo:"Certidões",nome:"Certidão · escolher na 
   arqf(d){const it=ctAtual(d);if(!it)return"Certidao";const a=String(d.sub||"").trim();
     return it.def.arq+(it.def.livre&&a?" - "+ofiSemAcento(a).replace(/[\\\/:*?"<>|]/g,"-").slice(0,60):"")},
   desc(d){const it=ctAtual(d);return it?expDesc80(it.desc(d).replace(/\s*\n\s*/g," "),1).replace(/(\s(d[aeo]s?|[aeo]s?|em|n[ao]s?|para|com|por|mov\.|arq\.))+$/i,""):""},
-  redesenha(k){return k==="atu"},
+  redesenha(k){return k==="atu"||k==="trComo"},
   faltam(d){const it=ctAtual(d);return it?(it.def.faltam?it.def.faltam(d):[]):["a certidão (escolha na lista)"]},
   picker(d,P){const e=ofiHesc,f=ctFase(d,P),it=ctItem(d,P);
     const fase=`<p class="fl">Fase do processo <span class="ex-src">${d._faseManual?"escolhida à mão":String(P.classe||"").trim()?"pela classe; troque se for outra":"escolha para filtrar a lista"}</span></p>`+

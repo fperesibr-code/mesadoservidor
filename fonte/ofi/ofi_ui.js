@@ -56,7 +56,9 @@ if(ASS.length){const inp=$("ex_c_nome"),sel=document.createElement("select");sel
     salvaCfg();travaCargo();CARDS.forEach(atualiza)});
   travaCargo()}
 pintaCargo();resumoCfg();if(!cfg.comarca||!cfg.vara)cfgAbre();
-setTimeout(()=>{tela();const i=EXT&&EXT.abre?TIPOS.findIndex(t=>t.n===EXT.abre):-1;if(i>=0){const b=$("ex_tiles").querySelector(`[data-tp="${i}"]`);if(b)b.click()}});
+setTimeout(()=>{tela();const i=EXT&&EXT.abre?TIPOS.findIndex(t=>t.n===EXT.abre):-1;if(i>=0){const b=$("ex_tiles").querySelector(`[data-tp="${i}"]`);if(b)b.click();
+  // quem embute pode mandar a certidão de trânsito já com os intimados da calculadora: EXT.transito={com,reg,L}
+  const t=EXT.transito;if(t&&Array.isArray(t.L)&&CAT&&CAT.id==="certidao"){CATD.mItem="cert-transito";CATD._cz={"k|dtTrans":{ab:1,ct:0,com:t.com||cfg.cidade||"",reg:t.reg==="eca"?"eca":"uteis",L:t.L.map(x=>czLinha({...x,dias:String(x.dias||"15")}))}};if(P)catDesenha()}}});
 
 /* ----- processo ----- */
 function pintaProc(src){
@@ -311,7 +313,7 @@ const TIPOS=[
    ["mandado-cartorio","Cartório","Averbar ou registrar o que foi decidido: divórcio, interdição, paternidade, usucapião."]]},
  {n:"Ato ordinatório",s:"Intimar, dar vista, cobrar custas, arquivar",i:"ato",p:"O que você vai fazer?",o:[
    ["ato-ordinatorio","Escolher na lista","Réplica, laudo, AR devolvido, arquivamento e outros."],["ato-custas","Cobrar custas de serviço","Locomoção, postagem, pesquisa em sistemas."],["ato-generico","Escrever o meu texto","Para o que não está na lista."]]},
- {n:"Certidão",s:"UHD, narrativa, crédito, protesto e outras",i:"cert",o:[["certidao"]]},
+ {n:"Certidão",s:"Trânsito em julgado, UHD, narrativa e outras",i:"cert",o:[["certidao"]]},
  {n:"Remessa",s:"Enviar a uma Central ou ao CEJUSC",i:"rem",o:[["remessa"]]},
  {n:"Alvará",s:"Liberar valor ou autorizar um ato",i:"alv",p:"O valor está em conta judicial?",o:[
    ["alvara-hibrido","Sim, está em conta judicial","Alvará híbrido, para a transferência bancária."],["alvara-autorizacao","Não, está em outro lugar","INSS, FGTS, banco, restituição de imposto ou outra autorização."]]},
@@ -435,7 +437,7 @@ function czSpec(key){const [t,a,f]=key.split("|");
   if(t==="k")return((CAT&&CAT.campos.find(x=>x.k===a))||{}).calc;
   if(t==="in")return{m:"fim",dias:15,ins:1};return{m:"fim",pv:1}}
 function czLinha(o){return Object.assign({nome:"",meio:"projudi",data:"",dias:"15",dobra:"nao",edDias:"30",edReg:"corridos"},o)}
-function czEst(key){const T=CATD._cz=CATD._cz||{};if(T[key])return T[key];const s=czSpec(key)||{},e={ab:0,ct:0,com:cfg.cidade||"",reg:s.reg||czReg()};
+function czEst(key){const T=CATD._cz=CATD._cz||{};if(T[key])return T[key];const s=czSpec(key)||{},e={ab:s.auto?1:0,ct:0,com:cfg.cidade||"",reg:s.reg||czReg()};
   if(s.m==="transito"){const d=czRec()[0];e.L=[czLinha({nome:"Parte autora",dias:d}),czLinha({nome:"Parte ré",dias:d})]}
   else if(s.m==="susp"){e.ini=czHoje();e.n=String(s.n);e.un=s.un}
   else e.L=[czLinha({nome:s.quem||"",meio:s.meio||"projudi",dias:String(s.dias||15)})];
@@ -464,12 +466,12 @@ function czSaida(key){const s=czSpec(key),e=czEst(key);if(PZERRO)return `<p clas
     (Z.corre?`<p class="ex-endav">${s.m==="transito"?"Ainda não transitou: há prazo correndo.":"Este prazo ainda está correndo."}</p>`:"")+av.map(a=>`<p class="ex-endav">${esc(a)}</p>`).join("")+
     `<details class="ex-czp"${e.pas?" open":""} data-czpas="${key}"><summary>Como foi contado</summary>${Z.X.map(x=>`${varias?`<p class="small"><b>${esc(x.r.nome||"Intimado")}</b></p>`:""}<ol class="small">${x.R.passos.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`).join("")}</details>`+
     (s.m==="transito"?`<p class="small">Confira se houve recurso, embargos ou renúncia ao prazo antes de usar a data.</p>`:"")+
-    (s.pv?"":`${s.ins?"":`<label class="ex-ck"><input type="checkbox" data-czct="${key}"${e.ct?" checked":""}><span>Incluir a contagem no documento</span></label>`}<div class="row"><button type="button" class="btn" data-czusa="${key}"${Z.corre&&!s.ins?" disabled":""}>${s.ins?"Inserir no texto":"Usar "+PZ_.br(Z.d)}</button></div>`)}
+    (s.pv?"":`${s.ins?"":`<label class="ex-ck"><input type="checkbox" data-czct="${key}"${e.ct?" checked":""}><span>${s.auto?"Listar na certidão os feriados e os dias sem prazo":"Incluir a contagem no documento"}</span></label>`}${s.auto?"":`<div class="row"><button type="button" class="btn" data-czusa="${key}"${Z.corre&&!s.ins?" disabled":""}>${s.ins?"Inserir no texto":"Usar "+PZ_.br(Z.d)}</button></div>`}`)}
 function czHtml(key,txt){const s=czSpec(key),e=czEst(key);if(!s)return"";const pv=s.pv;
   const bt=pv?"":`<button type="button" class="btn ghost ex-padd" data-czab="${key}" data-tx="${esc(txt||"")}" aria-expanded="${!!e.ab}">${e.ab?"Fechar o cálculo":txt||(s.m==="transito"?"Calcular o trânsito":"Calcular a data")}</button>`;
   if(!e.ab)return bt;const d=(i,c)=>`data-czi="${i}" data-czc="${c}" data-czk="${key}"`,sel=(L,v)=>L.map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${esc(n)}</option>`).join("");
   let h;if(s.m==="susp")h=`<div class="ex-g3"><label class="ex-aoo"><span>Começo da suspensão</span><input class="in" type="date" ${d(-1,"ini")} value="${esc(e.ini)}"></label><label class="ex-aoo"><span>Duração</span><input class="in" inputmode="numeric" ${d(-1,"n")} value="${esc(e.n)}"></label><label class="ex-aoo"><span>Unidade</span><select class="in" ${d(-1,"un")}>${sel([["dias","dias"],["meses","meses"]],e.un)}</select></label></div>`;
-  else{const M=PZ_?PZ_.MEIOS:null;if(!M)h="";else h=(s.m==="transito"?`<p class="small">${esc(czRec()[1])}</p>`:s.nota?`<p class="small">${esc(s.nota)}</p>`:"")+e.L.map((r,i)=>`<div class="ex-czi">${s.m==="transito"?`<div class="ex-dmh"><input class="in" ${d(i,"nome")} value="${esc(r.nome)}" placeholder="Quem foi intimado" aria-label="Intimado ${i+1}">${e.L.length>1?`<button type="button" class="ex-x" data-czrm="${key}|${i}" aria-label="Remover o intimado ${i+1}">Remover</button>`:""}</div>`:""}
+  else{const M=PZ_?PZ_.MEIOS:null;if(!M)h="";else h=(s.m==="transito"?`<p class="small">${esc(czRec()[1])}</p>`:s.nota?`<p class="small">${esc(s.nota)}</p>`:"")+e.L.map((r,i)=>`<div class="ex-czi">${s.m==="transito"?`<div class="ex-dmh"><input class="in" ${d(i,"nome")} value="${esc(r.nome)}" placeholder="Quem foi intimado" aria-label="Intimado ${i+1}">${s.auto?`<input class="in" style="flex:0 0 96px;width:96px;margin-left:8px" ${d(i,"mov")} value="${esc(r.mov||"")}" placeholder="mov." aria-label="Mov. da intimação ${i+1}">`:""}${e.L.length>1?`<button type="button" class="ex-x" data-czrm="${key}|${i}" aria-label="Remover o intimado ${i+1}">Remover</button>`:""}</div>`:""}
       <label class="ex-aoo ex-czm"><span>Meio da intimação ou citação</span><select class="in" ${d(i,"meio")}>${sel(Object.keys(M).map(k=>[k,M[k].l]),r.meio)}</select></label>
       <div class="ex-g3"><label class="ex-aoo"><span>${esc(M[r.meio].d)}</span><input class="in" type="date" ${d(i,"data")} value="${esc(r.data)}"></label><label class="ex-aoo"><span>${r.meio==="edital"?"Prazo da resposta (dias)":"Prazo (dias)"}</span><input class="in" inputmode="numeric" ${d(i,"dias")} value="${esc(r.dias)}"></label><label class="ex-aoo"><span>Prazo em dobro</span><select class="in" ${d(i,"dobra")}>${sel(CZ_DOB,r.dobra)}</select></label></div>
       ${r.meio==="edital"?`<div class="ex-g3"><label class="ex-aoo"><span>Prazo do edital (dias)</span><input class="in" inputmode="numeric" ${d(i,"edDias")} value="${esc(r.edDias)}"></label><label class="ex-aoo"><span>Contagem do edital</span><select class="in" ${d(i,"edReg")}>${sel([["corridos","dias corridos"],["uteis","dias úteis"]],r.edReg)}</select></label></div>`:""}
@@ -477,8 +479,16 @@ function czHtml(key,txt){const s=czSpec(key),e=czEst(key);if(!s)return"";const p
       `<div class="ex-g3"><label class="ex-aoo"><span>Comarca</span><input class="in" ${d(-1,"com")} value="${esc(e.com)}"></label><label class="ex-aoo"><span>Contagem</span><select class="in" ${d(-1,"reg")}>${sel([["uteis","dias úteis (CPC)"],["eca","dias corridos (ECA)"]],e.reg)}</select></label></div>`}
   return bt+`<div class="ex-czb">${h}<div data-czs="${key}" aria-live="polite">${czSaida(key)}</div></div>`}
 const czCaixa=k=>[...$("ex_catf").querySelectorAll("[data-cz]")].find(b=>b.dataset.cz===k);
-function czPinta(key){const b=czCaixa(key);if(!b)return;const bt=b.querySelector("[data-czab]");b.innerHTML=czHtml(key,bt&&bt.dataset.tx||"")}
-function czSo(key){const b=[...$("ex_catf").querySelectorAll("[data-czs]")].find(x=>x.dataset.czs===key);if(b)b.innerHTML=czSaida(key)}
+// certidão de trânsito: a data e a lista dos intimados acompanham o cálculo, sem botão de usar
+function czAuto(key){const s=czSpec(key);if(!s||!s.auto||!PZ_)return;const a=key.split("|")[1],e=czEst(key),Z=czRes(key),br=PZ_.br;CATD.trCorre=Z&&Z.corre?1:0;
+  if(Z){const M=new Map();Z.X.forEach(x=>x.R.pulados.filter(l=>l.x.s>=x.R.ini||l.pr).forEach(l=>l.x.r.filter(r=>!/^(Sábado|Domingo)$/.test(r.t)).forEach(r=>{const q=M.get(r.t)||[l.x.s,l.x.s];M.set(r.t,[l.x.s<q[0]?l.x.s:q[0],l.x.s>q[1]?l.x.s:q[1]])})));
+    CATD.trL=Z.X.map(({r,R})=>({n:String(r.nome||"").trim()||"Intimado",mov:r.mov||"",p:`${R.n} ${czUn(e,R.n)}${R.n!==R.n0?" (em dobro)":""}, de ${br(R.ini)} a ${br(R.venc)}`,m:`${CZ_MARCO[r.meio]} ${br(r.data)}${r.meio==="edital"?`, com prazo de ${r.edDias} dias do edital`:""}`}));
+    CATD.trD=Z.d;CATD.trReg=e.reg;CATD.trCom=e.com;CATD.trPul=e.ct?[...M].map(([t,[i,f]])=>(i===f?br(i):`de ${br(i)} a ${br(f)}`)+` (${t})`).join("; "):""}
+  else CATD.trL=null;
+  if(Z||CATD.trAuto){const v=Z&&!Z.corre?Z.d:"";CATD[a]=v;CATD.trAuto=v?1:0;const el=$("ex_k_"+a);if(el)el.value=v}
+  catDescPinta();catMarca()}
+function czPinta(key){const b=czCaixa(key);if(!b)return;czAuto(key);const bt=b.querySelector("[data-czab]");b.innerHTML=czHtml(key,bt&&bt.dataset.tx||"")}
+function czSo(key){const b=[...$("ex_catf").querySelectorAll("[data-czs]")].find(x=>x.dataset.czs===key);if(b)b.innerHTML=czSaida(key);czAuto(key)}
 function czUsa(key){const s=czSpec(key),e=czEst(key),Z=czRes(key);if(!Z)return;const [t,a,f]=key.split("|"),ct=e.ct&&Z.X?czFrase(key):"";
   if(t==="in"){const el=$("ex_k_"+a),v=String(CATD[a]||"").replace(/\s+$/,"");CATD[a]=(v?v+" ":"")+czFrase(key);el.value=CATD[a]}
   else if(t==="k"){CATD[a]=s.br?PZ_.br(Z.d):Z.d;if(ct)CATD[a+"Ct"]=ct;else delete CATD[a+"Ct"];$("ex_k_"+a).value=CATD[a]}
@@ -490,7 +500,7 @@ $("ex_catf").addEventListener("click",ev=>{const b=ev.target.closest("[data-czab
   if(D.pvab){const key="pv|"+D.pvab,e=czEst(key),q=pvDados(D.pvab);e.ab=e.ab?0:1;if(e.ab&&q){Object.assign(e.L[0],q.r);e.reg=q.reg}pvTudo();czPinta(key);return}
   const m=(D.czad||D.czrm).match(/^(.*)\|([^|]+)$/),e=czEst(m[1]);
   if(D.czrm)e.L.splice(+m[2],1);else e.L.push(m[2]==="mp"?czLinha({nome:"Ministério Público",meio:"lida",dias:czRec()[0],dobra:e.reg==="eca"?"nao":"mp"}):czLinha({dias:czRec()[0]}));czPinta(m[1])});
-function czMuda(ev){const el=ev.target,D=el.dataset;if(!D)return;if(D.czct){czEst(D.czct).ct=el.checked?1:0;return}if(!D.czk)return;const e=czEst(D.czk),i=+D.czi,o=i<0?e:e.L[i];if(o[D.czc]===el.value&&ev.type==="change")return;o[D.czc]=el.value;
+function czMuda(ev){const el=ev.target,D=el.dataset;if(!D)return;if(D.czct){czEst(D.czct).ct=el.checked?1:0;czAuto(D.czct);return}if(!D.czk)return;const e=czEst(D.czk),i=+D.czi,o=i<0?e:e.L[i];if(o[D.czc]===el.value&&ev.type==="change")return;o[D.czc]=el.value;
   if(D.czc==="meio"){czPinta(D.czk);const b=czCaixa(D.czk),x=b&&b.querySelector(`[data-czi="${i}"][data-czc="data"]`);if(x)x.focus({preventScroll:true})}else czSo(D.czk)}
 $("ex_catf").addEventListener("input",czMuda);$("ex_catf").addEventListener("change",czMuda);
 $("ex_catf").addEventListener("toggle",ev=>{const k=ev.target.dataset&&ev.target.dataset.czpas;if(k)czEst(k).pas=ev.target.open?1:0},true);
@@ -652,6 +662,7 @@ function catDesenha(){
   H.push(`<datalist id="ex_partes">${partes.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`);
   $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome.replace(/ · escolher na lista$/,""))}</p>`+(CAT.aviso?`<p class="small ex-aviso">${esc(CAT.aviso)}</p>`:"")+`<div class="box">${H.join("")}</div>`+
     (CAT.desc?`<div class="box ex-desc"><label class="fl" for="ex_catdesc">Copie e cole no Projudi, no campo "Descrição da Movimentação" <span class="ex-src">até 80 caracteres</span></label><div class="ex-dl"><input class="in" id="ex_catdesc" readonly><button type="button" class="btn ghost" id="ex_catdesccp">Copiar</button></div></div>`:"");
+  if(CAT.campos.some(f=>f.calc&&f.calc.auto)){if(PZ_)$("ex_catf").querySelectorAll("[data-cz]").forEach(b=>czAuto(b.dataset.cz));else czArma()}
   catDescPinta();
   if(!$("ex_catarq").value||$("ex_catarq").dataset.auto!=="0")
     {$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD);$("ex_catarq").dataset.auto="1"}
