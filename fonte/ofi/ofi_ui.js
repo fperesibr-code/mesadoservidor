@@ -355,7 +355,7 @@ function passo3(){COLAR=false;PAB=procFalta();tela();foco1(1);vai($("ex_out"))}
 function foco1(quieto){const el=[...$("ex_out").querySelectorAll(".ex-need")].find(x=>x.offsetParent);if(el){el.focus({preventScroll:true});if(!quieto)el.scrollIntoView({behavior:"smooth",block:"center"})}return !!el}
 // faltou algo na hora de gerar: abre o que estiver fechado e leva até lá
 function levaFalta(f){if(f.some(x=>/Dados da serventia/.test(x))){cfgAbre();vai($("ex_cfgbox"));return}
-  if(f.some(x=>/autos|classe|magistrado/.test(x))&&!PAB){PAB=true;procResumo()}foco1()}
+  if(f.some(x=>/autos|classe|magistrado/.test(x))&&!PAB){PAB=true;procResumo()}if(!foco1()){const q=$("ex_catf").querySelector(".ex-rtq");if(q&&q.offsetParent){q.querySelector("button").focus({preventScroll:true});q.scrollIntoView({behavior:"smooth",block:"center"})}}}
 function tpEscolhe(i,j){const o=TIPOS[i].o[j];TIPO=i;msg("");
   if(o[3]){ // o mov. já digitado acompanha a troca entre o ofício e o da Junta Médica
     if(P){if(OFQ==="junta"&&!String(P.mov||"").trim()&&CATD.mov){P.mov=CATD.mov;$("ex_p_mov").value=P.mov;marcaMov()}if(o[3]==="junta"&&!CATD.mov&&P.mov)CATD.mov=P.mov}
@@ -429,11 +429,11 @@ const czReg=()=>czArea()==="I"?"eca":"uteis";
 // prazo recursal de partida: muda com a área da classe; a pessoa confere
 const czRec=()=>({J:["10","10 dias úteis é o prazo do recurso inominado (arts. 12-A e 42 da Lei nº 9.099/1995)."],I:["10","10 dias corridos é o prazo dos recursos nos procedimentos do ECA (arts. 152, § 2º, e 198, II). Se a ação segue só o CPC, troque a contagem e o prazo."]}[czArea()]||["15","15 dias úteis é o prazo da apelação (art. 1.003, § 5º, do CPC)."]);
 function czSpec(key){const [t,a,f]=key.split("|");
-  if(t==="ao")return(((AO.find(x=>x.k===a)||{}).c||[]).find(x=>x.k===f)||{}).calc;
+  if(t==="ao"){const c=(((AO.find(x=>x.k===a)||{}).c||[]).find(x=>x.k===f)||{}).calc;return typeof c==="function"?c((CATD.atos||{})[a]||{}):c}
   if(t==="k")return((CAT&&CAT.campos.find(x=>x.k===a))||{}).calc;
   if(t==="in")return{m:"fim",dias:15,ins:1};return{m:"fim",pv:1}}
 function czLinha(o){return Object.assign({nome:"",meio:"projudi",data:"",dias:"15",dobra:"nao",edDias:"30",edReg:"corridos"},o)}
-function czEst(key){const T=CATD._cz=CATD._cz||{};if(T[key])return T[key];const s=czSpec(key)||{},e={ab:0,ct:0,com:cfg.cidade||"",reg:czReg()};
+function czEst(key){const T=CATD._cz=CATD._cz||{};if(T[key])return T[key];const s=czSpec(key)||{},e={ab:0,ct:0,com:cfg.cidade||"",reg:s.reg||czReg()};
   if(s.m==="transito"){const d=czRec()[0];e.L=[czLinha({nome:"Parte autora",dias:d}),czLinha({nome:"Parte ré",dias:d})]}
   else if(s.m==="susp"){e.ini=czHoje();e.n=String(s.n);e.un=s.un}
   else e.L=[czLinha({nome:s.quem||"",meio:s.meio||"projudi",dias:String(s.dias||15)})];
@@ -496,7 +496,7 @@ $("ex_catf").addEventListener("toggle",ev=>{const k=ev.target.dataset&&ev.target
 function pvHtml(q){return CZ?`<p class="ex-pv" data-pv="${q}" hidden></p><div class="ex-cz" data-cz="pv|${q}">${czEst("pv|"+q).ab?czHtml("pv|"+q):""}</div>`:""}
 function pvDados(q){const [t,a]=q.split("|"),h=czHoje();
   if(q==="per"){const p=CATD.cirPer||{},n=parseInt(p.prazo,10);return n>0&&p.un==="dias úteis"?{reg:"uteis",r:{meio:"parte",data:h,dias:String(n)},tx:"Se o perito receber a intimação hoje, o prazo termina em"}:null}
-  if(t==="ao"){const A=AO.find(x=>x.k===a);if(!A)return null;const o=(CATD.atos||{})[a]||{},n=parseInt(o.prazo,10)||A.pz||AO_PREV[a];return n>0?{reg:czReg(),r:{meio:"projudi",data:h,dias:String(n)},tx:"Se a intimação for expedida hoje no Projudi, o prazo termina em"}:null}
+  if(t==="ao"){const A=AO.find(x=>x.k===a);if(!A)return null;const o=(CATD.atos||{})[a]||{},n=parseInt(o.prazo,10)||aoVal(A.pz,o)||AO_PREV[a];return n>0?{reg:A.reg?A.reg(o):czReg(),r:{meio:"projudi",data:h,dias:String(n)},tx:"Se a intimação for expedida hoje no Projudi, o prazo termina em"}:null}
   const f=CAT&&CAT.campos.find(x=>x.k===a),n=parseInt(CATD[a],10);if(!f||!(n>0))return null;
   return f.prev==="edital"?{reg:"uteis",ed:1,r:{meio:"edital",data:h,dias:"15",edDias:String(n)},tx:"Se o edital for disponibilizado no diário hoje, o prazo para contestar termina em"}:{reg:czReg(),r:{meio:"projudi",data:h,dias:String(n)},tx:"Se a intimação for expedida hoje no Projudi, o prazo termina em"}}
 function pvTudo(){if(!CZ)return;const V=[...$("ex_catf").querySelectorAll("[data-pv]")];if(!V.length)return;if(!PZ_){if(!PZERRO)czArma();return}
@@ -568,11 +568,37 @@ $("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-aradd]
   else if(D.nmadd){const o=aoSt(D.nmadd);(o.outros=o.outros||[]).push({nome:"",qual:""});aoVai(`[data-nmo="${D.nmadd}|${o.outros.length-1}|nome"]`)}
   else{const [k,i]=D.nmx.split("|");aoSt(k).outros.splice(+i,1);aoVai(`[data-nmadd="${k}"]`)}});
 // mudaram as partes ou a classe: as listas de nomes acompanham (a espera evita redesenhar no meio de um clique)
-const aoPartesMudou=()=>setTimeout(()=>{if(CAT&&CAT.id==="ato-ordinatorio"&&$("ex_catf").querySelector("[data-ar],[data-nmadd]")&&!$("ex_catf").contains(document.activeElement))aoRedesenha()},250);
+const aoPartesMudou=()=>setTimeout(()=>{if(CAT&&CAT.id==="ato-ordinatorio"&&$("ex_catf").querySelector("[data-ar],[data-nmadd],[data-rtrito]")&&!$("ex_catf").contains(document.activeElement))aoRedesenha()},250);
 ["ex_p_ativo","ex_p_passivo","ex_p_classe"].forEach(i=>$(i).addEventListener("change",aoPartesMudou));
 ["ex_p_ativo","ex_p_passivo"].forEach(i=>$(i).addEventListener("click",e=>{if(e.target.closest("[data-pkx]"))aoPartesMudou()}));
+// apelação e recurso inominado: uma pergunta por vez; a respondida encolhe para uma linha e o ato sai no fim
+function rtHtml(k,o){const r=rtRito(o);
+  if(o._r&&o._r!==r)rtLimpa(k,o,0);o._r=r; // mudou o rito (classe corrigida ou troca à mão): as perguntas são outras
+  const L=rtPassos(o),u=L[L.length-1],f=rtFim(o),auto=!o.rito;
+  const rito=`<label class="ex-aoo ex-rtr"><span>Rito <span class="ex-src">${auto?"pela classe do processo":"escolhido à mão"}</span></span><select class="in" data-rtrito="${k}">${RT_RITOS.map(([c,n])=>`<option value="${c}"${c===r?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
+  const feitas=L.filter(p=>p.r).map(p=>`<div class="ex-feito"><p>${esc(p.q)} <b>${esc(p.r[1])}</b></p><button type="button" class="btn ghost" data-rtm="${k}|${p.k}" aria-label="Mudar a resposta: ${esc(p.q)}">Mudar</button></div>`).join("");
+  let fim="";
+  if(!u.r)fim=`<div class="ex-rtq"><p class="ex-perg">${esc(u.q)}</p><div class="ex-tiles${u.op.length%3?" d2":""}">${u.op.map(([v,n,s])=>tile(`data-rt="${k}|${u.k}|${v}"`,n,s)).join("")}</div>${u.nota?`<p class="small">${esc(u.nota)}</p>`:""}</div>`;
+  else if(f==="para")fim=`<div class="ex-arq ex-rtp" tabindex="-1"><p class="fl">Não gere a remessa</p><p class="small">${esc(rtPara(o))}</p></div>`;
+  else{const J=r==="J",x={rem:`Baixe o PDF, insira no processo e remeta os autos ${J?"à Turma Recursal":"ao Tribunal"}.`,int:"Baixe o PDF, insira no processo e expeça a intimação. Terminado o prazo, volte aqui e gere a remessa.",
+      conc:"Baixe o PDF, insira no processo e faça os autos conclusos para decisão.",cit:"O mandado é gerado em outra tela. Este ato, opcional, só registra nos autos a expedição."}[f];
+    fim=`<div class="ex-arq ex-rtf" tabindex="-1"><p class="fl">Sai: ${esc(rtNome(o))}</p><p class="small">${esc(x)}</p>${f==="cit"?`<button type="button" class="btn ex-armand" data-rtmand="${k}">Gerar o mandado de citação</button>`:""}</div>`}
+  return `<div class="ex-rt">${rito}${feitas}${fim}</div>`}
+const RT_ORD=["mer","ret","adm","ctr"];
+// apaga as respostas a partir da de número i e o que dependia delas
+function rtLimpa(k,o,i){RT_ORD.slice(i).forEach(q=>delete o[q]);["parte","prazo","nom","outros","fim","fimCt"].forEach(q=>delete o[q]);if(CATD._cz){delete CATD._cz["ao|"+k+"|fim"];delete CATD._cz["pv|ao|"+k]}}
+function rtVai(){aoRedesenha();const q=$("ex_catf").querySelector(".ex-rtq .ex-tile,.ex-rtf,.ex-rtp");if(!q)return;q.focus({preventScroll:true});(q.closest(".ex-rtq")||q).scrollIntoView({behavior:"smooth",block:"nearest"})}
+$("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-rt],[data-rtm],[data-rtmand]");if(!b)return;const D=b.dataset;
+  if(D.rtmand){rtMandado(D.rtmand);return}
+  const [k,q,v]=(D.rt||D.rtm).split("|"),o=aoSt(k);rtLimpa(k,o,RT_ORD.indexOf(q));if(D.rt)o[q]=v;rtVai()});
+$("ex_catf").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.rtrito;if(!k)return;const o=aoSt(k);o.rito=e.target.value;aoVai(`[data-rtrito="${k}"]`)});
+// parte ré ainda não citada: mandado de citação para responder à apelação, com o destinatário e o endereço lidos da decisão
+function rtMandado(k){const o=aoSt(k),N=aoPessoas().filter(x=>x.k==="passivo").map(x=>x.n),E=n=>((P&&P.ends)||{})[n]||{},d={mItem:"citacao",mTipo:"Resposta à apelação (arts. 331 e 332 do CPC)"};
+  if(sfAreaClasse(P&&P.classe)==="J"){d.mArea="C";d._areaManual=1}if(o.movRet)d.mov=expMov(o.movRet);
+  if(N[0]){d.destNome=N[0];d.destEnd=E(N[0]).end||"";d.destCpf=E(N[0]).cpf||""}
+  if(N.length>1)d.destMais=N.slice(1).map(n=>({nome:n,cpf:E(n).cpf||"",end:E(n).end||"",tel:""}));arVai("mandado",d)}
 function aoItem(a,S){const o=S[a.k]||{},on=!!o.on,fav=AOFAV.includes(a.k);
-  const si=a.semInt&&a.semInt(o),op=on?(a.faltam===arFaltam?aoOpcoes(a).sort((x,y)=>(y.t==="ars")-(x.t==="ars")):aoOpcoes(a)).filter(f=>!si||(f.k!=="parte"&&f.k!=="prazo")).map(f=>{const v=o[f.k]!=null?o[f.k]:(f.k==="parte"?a.p:f.def||"");
+  const guia=on&&a.guia?rtHtml(a.k,o):"",si=a.semInt&&a.semInt(o),op=on?guia+(a.faltam===arFaltam?aoOpcoes(a,o).sort((x,y)=>(y.t==="ars")-(x.t==="ars")):aoOpcoes(a,o)).filter(f=>!si||(f.k!=="parte"&&f.k!=="prazo")).map(f=>{const v=o[f.k]!=null?o[f.k]:(f.k==="parte"?aoVal(a.p,o):f.def||"");
     if(f.t==="ars")return arHtml(a.k,o);
     if(f.t==="chk")return `<label class="ex-aoc"><input type="checkbox" data-aof="${a.k}|${f.k}"${v==="1"?" checked":""}><span>${esc(f.r)}</span></label>`;
     const ctl=f.t==="sel"?`<select class="in" data-aof="${a.k}|${f.k}">${f.op.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
@@ -672,7 +698,8 @@ function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.
   // obrigatório vazio fica azul, como no ofício
   CAT.campos.filter(x=>x.req&&!["serv","atos","mand"].includes(x.t)).forEach(x=>{const e=$("ex_k_"+x.k);if(e)e.classList.toggle("ex-need",!String(CATD[x.k]||"").trim())})}
 async function catGera(acao,bt){
-  const m=$("ex_catmiss"),f=catFaltam();
+  const m=$("ex_catmiss"),f=catFaltam(),br=CAT.barra?CAT.barra(CATD):"";
+  if(br){m.hidden=false;m.textContent=br;m.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(CAT.id==="ato-custas"&&/juizado/i.test((P&&P.classe)||"")){m.hidden=false;m.textContent="Este processo é do Juizado Especial ("+P.classe+"). Lá, as custas de serviço não são cobradas: só nos casos da Tabela XI da Resolução TJGO n. 81/2017.";return}
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";m.scrollIntoView({behavior:"smooth",block:"center"});levaFalta(f);return}
   m.hidden=true;servGuarda();

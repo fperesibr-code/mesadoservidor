@@ -507,7 +507,7 @@ function aoPessoas(){const V=new Set();return ["ativo","passivo"].flatMap(k=>ofi
 function aoNomes(v){const M=v.nom||{};return aoPessoas().filter(x=>M[x.n])}
 function aoOutros(v){return (v.outros||[]).map(x=>({n:aoT(x.nome),q:aoT(x.qual)})).filter(x=>x.n)}
 // "parte autora" (como sempre) ou {intim, desc} quando a escolha é pelo nome
-function aoQuemDe(a,v){if(v.parte!==AO_NOME||!a.i)return v.parte||a.p;
+function aoQuemDe(a,v){if(v.parte!==AO_NOME||!a.i)return v.parte||aoVal(a.p,v);
   const N=aoNomes(v),O=aoOutros(v),todos=aoE([...N.map(x=>x.n),...O.map(x=>x.n+(x.q?" ("+x.q+")":""))]);
   if(O.length)return{intim:"procedo à intimação de "+todos,desc:"Intimação de "+aoE([...N,...O].map(x=>x.n)),nm:1};
   if(!N.length)return{intim:"fica a [parte] intimada",desc:"Parte intimada"};
@@ -565,6 +565,56 @@ function arFaltam(v){const f=[];arLista(v).forEach((x,i,T)=>{const q=T.length>1?
   else if(x.mot==="outro"&&!aoT(x.motOut))f.push("o motivo"+q);
   if(x.dest==="*"&&!aoT(x.destOut))f.push("o nome do destinatário"+q)});
   if(arTem5(v)&&!arLoc(v))f.push("se há saldo de locomoção ou gratuidade");return f}
+
+/* Apelação e recurso inominado: o servidor responde a uma pergunta por vez e o ato sai conforme as respostas (17/12/2026).
+   Rito (v.rito, ou o da classe): C, vara comum (CPC); J, Juizado (Lei 9.099/1995); I, Infância e Juventude (ECA).
+   Fim do caminho (rtFim): rem, remessa; int, intimação para contrarrazões; conc, conclusão (retratação ou admissibilidade);
+   cit, citação da parte ré que ainda não integra o processo (arts. 331, § 1º, e 332, § 4º, do CPC); para, não há remessa a fazer. */
+const RT_RITOS=[["C","Vara comum (apelação)"],["J","Juizado Especial (recurso inominado)"],["I","Infância e Juventude (apelação)"]];
+function rtAuto(){const c=String(AO_P.classe||""),s=String(AO_P.serventia||""),so=!/\bvara\b.*(c[íi]vel|fam[íi]lia)/i.test(s);
+  if(/juizado especial|9\.?099/i.test(c)||(so&&/juizado/i.test(s)))return"J";
+  return sfAreaClasse(c)==="I"||(so&&/inf[âa]ncia/i.test(s))?"I":"C"}
+const rtRito=v=>v.rito||rtAuto();
+const RT_P={
+ mer:()=>({q:"Como foi a sentença?",op:[["com","Com resolução de mérito","Art. 487 do CPC: procedência, improcedência, acordo homologado, prescrição."],["sem","Sem resolução de mérito","Art. 485 do CPC: inépcia, abandono, desistência, ilegitimidade, falta de interesse."],["lim","Improcedência liminar","Art. 332 do CPC: pedido negado antes de citar a parte ré."]]}),
+ ret:()=>({q:"Já houve decisão de retratação, depois da apelação?",op:[["sim","Sim, e manteve a sentença","O recurso segue."],["nao","Ainda não","Os autos vão conclusos para decisão."],["ref","Sim, e mudou a sentença","O juiz se retratou."]]}),
+ adm:()=>({q:"O juiz já decidiu se recebe o recurso?",op:[["sim","Sim, e recebeu","O recurso segue."],["nao","Ainda não","Os autos vão conclusos para o juízo de admissibilidade."],["neg","Sim, e não recebeu","Deserto, fora do prazo ou incabível."]]}),
+ ctr:v=>{const J=rtRito(v)==="J",c=rtRito(v)==="C",op=[["sim","Sim, já apresentou","Sai a remessa."]];
+  if(!(c&&v.mer==="lim"))op.push(["int","Não, e falta intimar","Sai a intimação, com a remessa depois do prazo."]);
+  op.push(["venc","Não, e o prazo já terminou","Sai a remessa, sem contrarrazões."]);
+  if(c&&/^(sem|lim)$/.test(v.mer))op.push(["cit","Não, e a parte ré nem foi citada",v.mer==="lim"?"Sai a citação para responder ao recurso.":"Petição inicial indeferida: sai a citação para responder ao recurso."]);
+  return{q:"A parte "+(J?"recorrida":"apelada")+" apresentou contrarrazões?",nota:"Se já foi intimada e o prazo ainda está correndo, aguarde o fim do prazo.",op}}};
+// perguntas até a primeira sem resposta: [{k,q,op,r}] (r: opção respondida)
+function rtPassos(v){const L=[],r=rtRito(v),add=k=>{const p=Object.assign({k},RT_P[k](v));p.r=p.op.find(o=>o[0]===v[k])||null;L.push(p);return p.r?p.r[0]:""};
+  if(r==="J"){if(add("adm")==="sim")add("ctr");return L}
+  if(r==="C"){const m=add("mer");if(!m)return L;if(m==="com"){add("ctr");return L}}
+  if(add("ret")==="sim")add("ctr");return L}
+const rtResp=(v,k)=>{const p=rtPassos(v).find(x=>x.k===k);return p&&p.r?p.r[0]:""};
+function rtFim(v){const u=rtPassos(v).pop();if(!u.r)return"";return{sim:"rem",venc:"rem",int:"int",cit:"cit",nao:"conc",ref:"para",neg:"para"}[u.r[0]]||""}
+const rtPara=v=>rtResp(v,"adm")==="neg"?"O recurso não foi recebido: não há remessa a fazer agora. Cumpra a decisão e acompanhe o prazo das partes."
+  :"O juiz mudou a sentença: não há remessa a fazer agora. "+(rtRito(v)==="I"?"A remessa depende de pedido expresso da parte ou do Ministério Público, em 5 dias da intimação (art. 198, VIII, do ECA).":"Cumpra a decisão que retomou o processo.");
+function rtNome(v){const J=rtRito(v)==="J";return{rem:J?"Remessa à Turma Recursal":"Remessa ao Tribunal",int:"Intimação para contrarrazões",cit:"Citação para responder à apelação",conc:J?"Conclusão para juízo de admissibilidade":"Conclusão para juízo de retratação"}[rtFim(v)]||""}
+const RT_ECA="da Lei n. 8.069/1990 (Estatuto da Criança e do Adolescente, ECA)",RT_JEC="da Lei n. 9.099/1995",RT_CPC="do Código de Processo Civil (CPC)",RT_TJ="ao Tribunal de Justiça do Estado de Goiás";
+function rtTexto(v,P){const r=rtRito(v),f=rtFim(v),mv=x=>expMov(x)?" (mov. "+expMov(x)+")":"",lim=r==="C"&&v.mer==="lim",ret=rtResp(v,"ret")==="sim";
+  const F=r==="J"?(expMov(v.mov)?["interposto recurso inominado"+mv(v.mov),"recebido o recurso"+mv(v.movAdm)]:["recebido o recurso inominado"+mv(v.movAdm)]):["interposta apelação"+mv(v.mov)];if(ret)F.push("mantida a sentença em juízo de retratação"+mv(v.movRet));
+  if(f==="conc"){
+    if(r==="J")return`Nos termos dos arts. 42 e 43 ${RT_JEC}, interposto recurso inominado${mv(v.mov)}, faço os autos conclusos para decisão quanto ao juízo de admissibilidade do recurso.`;
+    return`Nos termos do art. ${r==="I"?"198, VII, "+RT_ECA:(lim?"332, § 3º, ":"485, § 7º, ")+RT_CPC}, interposta apelação${mv(v.mov)}${r==="I"?"":lim?" contra sentença de improcedência liminar do pedido":" contra sentença sem resolução de mérito"}, faço os autos conclusos para decisão quanto ao juízo de retratação.`}
+  if(f==="int"){const b=r==="J"?`do art. 42, § 2º, ${RT_JEC} e do art. 203, § 4º, ${RT_CPC}`:r==="I"?`do art. 198, II, ${RT_ECA} e do art. 203, § 4º, ${RT_CPC}`:`dos arts. 203, § 4º, ${ret?"485, § 7º, ":""}e 1.010, § 1º, ${RT_CPC}`;
+    return`Nos termos ${b}, ${aoE(F)}, ${aoIntim(P)} para, em ${aoPz(v,r==="C"?15:10)}, apresentar contrarrazões.`}
+  if(f==="cit")return`Nos termos do art. ${lim?"332, § 4º":"331, § 1º"}, ${RT_CPC}, ${aoE(F)}, providencio a citação da parte ré para responder ao recurso, no prazo de 15 (quinze) dias.`;
+  F.push(v.ctr==="sim"?"apresentadas as contrarrazões"+mv(v.movCtr):"decorrido"+(v.fim?" em "+aoDataBR(v.fim)+",":"")+" sem manifestação"+(v.fim?",":"")+" o prazo de contrarrazões");
+  const b=r==="J"?`do art. 42, § 2º, ${RT_JEC} e do art. 203, § 4º, ${RT_CPC}`:r==="I"?`do art. 198, VIII, ${RT_ECA} e do art. 130, XXXIV, ${CNPFJ}`:(ret?`dos arts. ${lim?"332, §§ 3º e 4º":"485, § 7º"}, e 1.010, § 3º, `:"do art. 1.010, § 3º, ")+`${RT_CPC} e do art. 130, XXXIV, ${CNPFJ}`;
+  return`Nos termos ${b}, ${aoE(F)}, remeto os autos ${r==="J"?"à Turma Recursal":RT_TJ}.`}
+function rtDepois(v){const r=rtRito(v),f=rtFim(v),J=r==="J",tj=J?"à Turma Recursal":RT_TJ;
+  if(f==="conc")return J?"Recebido o recurso, os autos serão remetidos à Turma Recursal depois das contrarrazões ou do fim do prazo para apresentá-las."
+    :`Mantida a sentença, os autos serão remetidos ${tj} depois das contrarrazões ou do fim do prazo para apresentá-las.`;
+  if(f==="int"||f==="cit")return`Decorrido o prazo, com ou sem contrarrazões, os autos serão remetidos ${tj}${r==="C"?", independentemente de juízo de admissibilidade (art. 1.010, § 3º, do CPC)":""}.`;
+  return`Retornando o processo ${J?"da Turma Recursal":"do Tribunal"}, as partes serão intimadas para requerer o que for de direito.`}
+function rtDesc(v){const r=rtRito(v),f=rtFim(v);
+  if(f==="conc")return r==="J"?"Recurso inominado interposto: conclusos para juízo de admissibilidade":`Apelação interposta: conclusos para juízo de retratação (art. ${r==="I"?"198, VII, ECA":v.mer==="lim"?"332, § 3º":"485, § 7º"})`;
+  if(f==="cit")return"Expedição de mandado: citação da parte ré para responder à apelação";
+  return f==="rem"?(v.ctr==="sim"?"Contrarrazões apresentadas":"Prazo de contrarrazões vencido")+": autos remetidos "+(r==="J"?"à Turma Recursal":"ao TJGO (apelação)"):""}
 
 // i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
 const AO=[
@@ -691,10 +741,17 @@ const AO=[
   t:(d)=>`Nos termos do art. 130, XLVII, ${CNPFJ}, esgotado${d.fim?" em "+aoDataBR(d.fim):""} o prazo sem resposta, providencio a expedição de novo ofício${d.mov?", reiterando os termos do ofício de mov. "+expMov(d.mov):", reiterando os termos do anterior"}.`,
   s:"Não havendo resposta em 15 (quinze) dias, os autos irão à conclusão (art. 130, XLVII, \"a\", do CNPFJ).",
   c:[{k:"mov",r:"Mov. do ofício reiterado",t:"in",ph:"opcional",meia:1},{k:"fim",r:"Fim do prazo do ofício",t:"data",d:"opcional",calc:{m:"fim",dias:10,meio:"outro",quem:"Destinatário do ofício",nota:"Use a data em que o destinatário recebeu o ofício e o prazo que o ofício fixou."}}],dsx:"Reiterado ofício sem resposta"},
- {k:"remessa-tribunal",n:"Remessa ao Tribunal",
-  c:[{k:"fim",r:"Fim do prazo de contrarrazões",t:"data",d:"opcional",calc:{m:"fim",dias:15,quem:"Parte apelada"}}],
-  t:d=>`Nos termos do art. 1.010, § 3º, do Código de Processo Civil (CPC) e do art. 130, XXXIV, ${CNPFJ}, interposta apelação e decorrido${d.fim?" em "+aoDataBR(d.fim):""} o prazo de contrarrazões, remeto os autos ao Tribunal de Justiça do Estado de Goiás.`,
-  s:"Retornando o processo do Tribunal, as partes serão intimadas para requerer o que for de direito.",dsx:"Autos remetidos ao TJGO (apelação)"},
+ // guiado por perguntas (RT_*, acima): remessa, intimação para contrarrazões, conclusão ou citação, conforme as respostas
+ {k:"remessa-tribunal",n:"Remessa ao Tribunal ou à Turma Recursal",i:1,guia:1,p:v=>rtRito(v)==="J"?"parte recorrida":"parte apelada",pz:v=>rtRito(v)==="C"?15:10,fx:"Prazo para contrarrazões",
+  pzd:v=>rtRito(v)==="C"?"30 para Fazenda, MP e Defensoria":"o da lei",
+  semInt:v=>rtFim(v)!=="int",pend:v=>/^(|para)$/.test(rtFim(v)),barra:v=>rtFim(v)==="para"?rtPara(v):"",faltam:v=>rtFim(v)?[]:['a resposta da pergunta "'+rtPassos(v).pop().q+'"'],reg:v=>rtRito(v)==="I"?"eca":"uteis",
+  nx:rtNome,t:rtTexto,s:rtDepois,dsx:rtDesc,ds:v=>"a apresentar contrarrazões; depois, remessa "+(rtRito(v)==="J"?"à Turma Recursal":"ao TJGO"),
+  c:[{k:"mov",r:"Mov. do recurso",t:"in",ph:"opcional",meia:1,se:v=>/^(rem|int|cit|conc)$/.test(rtFim(v))},
+   {k:"movRet",r:"Mov. da decisão que manteve a sentença",t:"in",ph:"opcional",meia:1,se:v=>rtFim(v)&&rtResp(v,"ret")==="sim"},
+   {k:"movAdm",r:"Mov. da decisão que recebeu o recurso",t:"in",ph:"opcional",meia:1,se:v=>rtFim(v)&&rtResp(v,"adm")==="sim"},
+   {k:"movCtr",r:"Mov. das contrarrazões",t:"in",ph:"opcional",meia:1,se:v=>rtFim(v)==="rem"&&v.ctr==="sim"},
+   {k:"fim",r:"Fim do prazo de contrarrazões",t:"data",d:"opcional",se:v=>rtFim(v)==="rem"&&v.ctr==="venc",calc:v=>({m:"fim",dias:rtRito(v)==="C"?15:10,reg:rtRito(v)==="I"?"eca":"uteis",quem:rtRito(v)==="J"?"Parte recorrida":"Parte apelada"})}],
+  sin:"apelação, recurso inominado, contrarrazões, contrarrazoar, juízo de retratação, juízo de admissibilidade, conclusão, conclusos, sem resolução de mérito, com resolução de mérito, improcedência liminar, indeferimento da inicial, turma recursal, TJGO, segundo grau, 2º grau, juizado, remeter, remessa"},
  {k:"suspensao-partes",n:"Suspensão a pedido das partes",
   c:[{k:"fim",r:"Último dia da suspensão",t:"data",d:"opcional",futuro:1,calc:{m:"susp",n:6,un:"meses",lim:[6,"meses"]}}],
   t:d=>`Nos termos do art. 313, II e § 4º, do Código de Processo Civil (CPC) e do art. 130, XIII, ${CNPFJ}, suspendo o curso do processo pelo prazo requerido pelas partes, ${d.fim?"até "+aoDataBR(d.fim)+", observado o limite de":"limitado a"} 6 (seis) meses.`,
@@ -719,18 +776,19 @@ const AO=[
 const AO_AR=()=>AO.find(a=>a.k==="carta-endereco");
 AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR"));
 // opções de cada ato marcado: quem é intimado, prazo e campos próprios (mov. etc.)
-function aoOpcoes(a){const L=[];
-  if(a.p&&(a.i||a.sel))L.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(a.p,a.i).concat(a.i?[AO_NOME]:[])});
-  if(a.i)L.push({k:"prazo",r:"Prazo, em dias",t:"num",def:String(a.pz),d:"o do modelo; mude se a decisão fixou outro"});
-  (a.c||[]).forEach(f=>L.push(f));return L}
-function aoMarcados(d){const S=d.atos||{};return AO.filter(a=>S[a.k]&&S[a.k].on).map(a=>({a,v:Object.assign({parte:a.p,prazo:a.pz!=null?String(a.pz):""},S[a.k])}))}
-function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));
+const aoVal=(x,v)=>typeof x==="function"?x(v||{}):x,aoNome=(a,v)=>(a.nx&&a.nx(v))||a.n;
+function aoOpcoes(a,v){const L=[],p=aoVal(a.p,v);
+  if(a.p&&(a.i||a.sel))L.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(p,a.i).concat(a.i?[AO_NOME]:[])});
+  if(a.i)L.push({k:"prazo",r:"Prazo, em dias",t:"num",def:String(aoVal(a.pz,v)),d:aoVal(a.pzd,v)||"o do modelo; mude se a decisão fixou outro"});
+  (a.c||[]).forEach(f=>{if(!f.se||f.se(v||{}))L.push(f)});return L}
+function aoMarcados(d){const S=d.atos||{};return AO.filter(a=>S[a.k]&&S[a.k].on).map(a=>({a,v:Object.assign({parte:aoVal(a.p,S[a.k]),prazo:a.pz!=null?String(aoVal(a.pz,S[a.k])):""},S[a.k])}))}
+function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a,v).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));
   aoMarcados(d).forEach(({a,v})=>{if(a.i&&!(a.semInt&&a.semInt(v))&&v.parte===AO_NOME&&!aoNomes(v).length&&!aoOutros(v).length)f.push("quem é intimado ("+a.n+")");if(a.faltam)a.faltam(v).forEach(x=>f.push(x))});return f}
 function aoBlocos(a,v,varios){const B=[];
-  if(varios)B.push({t:"secao",texto:a.n});
+  if(varios)B.push({t:"secao",texto:aoNome(a,v)});
   (a.ts?a.ts(v,aoQuemDe(a,v)):[a.t(v,aoQuemDe(a,v))]).forEach(texto=>B.push({t:"par",texto}));
-  (a.c||[]).forEach(f=>{if(f.calc&&v[f.k]&&v[f.k+"Ct"])B.push({t:"par",texto:v[f.k+"Ct"]})}); // contagem do prazo, se pedida
-  if(a.i&&!(a.semInt&&a.semInt(v)))B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,a.pz)});
+  (a.c||[]).forEach(f=>{if(f.calc&&(!f.se||f.se(v))&&v[f.k]&&v[f.k+"Ct"])B.push({t:"par",texto:v[f.k+"Ct"]})}); // contagem do prazo, se pedida
+  if(a.i&&!(a.semInt&&a.semInt(v)))B.push({t:"prazo",rotulo:String(a.fx||"Prazo para manifestação").toUpperCase(),texto:a.fxt?a.fxt(v):aoPz(v,aoVal(a.pz,v))});
   if(a.s)B.push({t:"par",texto:typeof a.s==="function"?a.s(v):a.s});return B}
 // descrição da movimentação: "Autora intimada sobre..." ou, pelo nome, "Intimação de Fulano para..."
 function aoDs(a,v){const q=aoQuemDe(a,v),ds=typeof a.ds==="function"?a.ds(v):a.ds;
@@ -740,14 +798,16 @@ function aoDs(a,v){const q=aoQuemDe(a,v),ds=typeof a.ds==="function"?a.ds(v):a.d
 EXP_DOCS.push({id:"ato-ordinatorio",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · escolher na lista",
   titulo:"Ato ordinatório",sub:"",quem:"servidor",
   campos:[{k:"atos",r:"Atos",t:"atos",req:1,d:"busque pelo nome e marque; com mais de um, saem em seções no mesmo documento"}],
-  subf(d){return aoMarcados(d).map(x=>x.a.n).join(" · ")},
-  arqf(d){const M=aoMarcados(d);return "Ato ordinatorio"+(M.length?" - "+ofiSemAcento(M.map(x=>x.a.n).join(" e ")).slice(0,70):"")},
+  subf(d){return aoMarcados(d).map(x=>aoNome(x.a,x.v)).join(" · ")},
+  arqf(d){const M=aoMarcados(d);return "Ato ordinatorio"+(M.length?" - "+ofiSemAcento(M.map(x=>aoNome(x.a,x.v)).join(" e ")).slice(0,70):"")},
   faltam:aoFaltam,pre(d,P){AO_P=P||{}},
+  // resposta que não leva a ato nenhum: a tela explica em vez de gerar
+  barra(d){const x=aoMarcados(d).find(({a,v})=>a.barra&&a.barra(v));return x?x.a.barra(x.v):""},
   blocos(d,c,P){AO_P=P||{};const M=aoMarcados(d),B=[{t:"quadro",linhas:[["Autos n.",P.autos,1],["Serventia",P.serventia],["Procedimento",P.classe]]}];
     M.forEach(({a,v})=>aoBlocos(a,v,M.length>1).forEach(b=>B.push(b)));return B},
   desc(d){const M=aoMarcados(d);if(!M.length)return"";
-    if(M.length===1){const {a,v}=M[0];return ((typeof a.dsx==="function"?a.dsx(v):a.dsx)||aoDs(a,v)).slice(0,80)}
-    let s="Atos: "+M.map(x=>x.a.n.toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>x.a.n.toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
+    if(M.length===1){const {a,v}=M[0];if(a.pend&&a.pend(v))return"";return ((typeof a.dsx==="function"?a.dsx(v):a.dsx)||aoDs(a,v)).slice(0,80)}
+    let s="Atos: "+M.map(x=>aoNome(x.a,x.v).toLowerCase()).join("; ");if(s.length>80)s="Atos ordinatórios ("+M.length+"): "+M.map(x=>aoNome(x.a,x.v).toLowerCase()).join("; ");return s.length>80?s.slice(0,79)+"…":s}});
 /* ---------- certidão de remessa à Central de Intimação Remota ---------- */
 // d.cir: [{pos, qual, nome, fones:[], mails:[], fin}]. Campo em branco não sai no documento.
 const CIR_POS=["Parte autora","Parte ré","Perito","Outro"];
