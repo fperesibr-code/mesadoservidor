@@ -24,14 +24,14 @@ function expQuadro(P,cpf){
 function expAssin(quem,c,P){
   if(quem==="juiz")return {t:"assin",pessoas:[{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]};
   return {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:quem==="ordem"?"Assinado eletronicamente, por ordem da autoridade judicial":"Assinado eletronicamente"}]}}
-// mandados: quem assina é escolha obrigatória, a cada mandado (d.quemAss). Por ordem, o documento traz o servidor e a
-// declaração de que assina por ordem do juiz, com o nome dele (na citação, art. 250, VI, do CPC). cuida: aviso quando é por ordem.
+// mandados: quem assina é escolha obrigatória, a cada mandado (d.quemAss). Por ordem, o mandado ao cartório traz
+// o servidor e o nome do juiz; o do oficial, só a declaração na linha final (na citação, art. 250, VI, do CPC). cuida: aviso quando é por ordem.
 const ASS_OP=["Selecione","O juiz","Servidor da Secretaria, por ordem do juiz"];
 const assQuem=d=>d.quemAss===ASS_OP[1]?"juiz":d.quemAss===ASS_OP[2]?"ordem":"";
 const assCampo=cuida=>({k:"quemAss",r:"Quem assina este mandado",t:"sel",op:ASS_OP,req:1,av:d=>assQuem(d)==="ordem"?cuida||"":""});
 const assFalta=d=>assQuem(d)?[]:["quem assina o mandado (o juiz ou o servidor, por ordem)"];
 function assPessoa(d,c,P){const q=assQuem(d),j=P.magCargo||"Juiz de Direito";
-  return q==="juiz"?{nome:P.magNome,cargo:j,obs:"Assinado eletronicamente"}:q==="ordem"?{nome:c.nome,cargo:c.cargo,por:`Por ordem de ${P.magNome}, ${j}`,obs:`Assinado eletronicamente, por ordem de ${P.magNome}, ${j}`}:null}
+  return q==="juiz"?{nome:P.magNome,cargo:j,obs:"Assinado eletronicamente"}:q==="ordem"?{nome:c.nome,cargo:c.cargo,obs:`Assinado eletronicamente, por ordem de ${P.magNome}, ${j}`}:null}
 // descrição da movimentação em até 80 caracteres, cortada em palavra; n destinatários: "... e mais 1" no fim
 function expDesc80(t,n){const f=n>1?" e mais "+(n-1):"",m=80-f.length;
   return (t.length<=m?t:t.slice(0,m+1).replace(/\s+\S*$/,""))+f}

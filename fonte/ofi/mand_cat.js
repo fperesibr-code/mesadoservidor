@@ -139,7 +139,8 @@ function sfSpec(def,c,P,d,data){
   return {estilo:"sf",dens:[...DOC_DENS,{S:10.5,LH:4.65,K:.35}],cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:def.titulo,sub:def.sub||"",
     numeroRef:sfFrase(def.titulo),autos:P.autos,
     meta:{tipo:def.nome.replace(/\s*·\s*/g," - "),serventia:P.serventia,classe:P.classe},
-    sf:{linhas,dests,dq:sfDestaques(def,d),ordem:"Ordem Judicial: o Juízo da Comarca de "+sfComarca(c)+" "+sfTok(ev(S.ordem),d),secoes,comp,d100:SF_T.d100,fecho:SF_T.fecho,ass:assPessoa(d,c,P)}}}
+    sf:{linhas,dests,dq:sfDestaques(def,d),ordem:"Ordem Judicial: o Juízo da Comarca de "+sfComarca(c)+" "+sfTok(ev(S.ordem),d),secoes,comp,d100:SF_T.d100,// sem nome nem cargo no fim: o Projudi já põe a assinatura eletrônica. Por ordem, a declaração do art. 250, VI, do CPC vai na mesma linha
+      fecho:assQuem(d)==="ordem"?`Documento datado e assinado eletronicamente, por ordem ${sfFem(P)?"da juíza":"do juiz"}.`:SF_T.fecho}}}
 // orientações da audiência, conforme a forma (presencial ou por videoconferência)
 function sfOrient(d,S){const o=[],loc=sfSemPonto(d.audLocal),modo=S.presencial?"Presencial":(d.audModo||"Presencial");
   if(/video/i.test(modo)){o.push(`A audiência será por videoconferência${loc?", pelo seguinte link de acesso: "+loc:""}.`);
@@ -221,9 +222,8 @@ function sfPags(o,D){
   o.sf.secoes.forEach(sc=>{cabe(18);cor(15);let x=L;if(sc.ic){icone(sc.ic,L,y-3.7,4.6);x=L+6.5}txt(sc.tit,x,y,"b",11);y+=Math.max(6.2*K+1,5.4);
     (sc.pars||[]).forEach(p=>{cor(25);rico(p,L,W,S,LH);y+=1.6*K});
     (sc.itens||[]).forEach(it=>{cabe(LH*2);cor(25);txt("•",L+2.2,y,"n",S);rico(it,L+7,W-7,S,LH);y+=1.1*K});y+=4*K});
-  cabe(o.sf.ass?24:12);cor(60);{const ls=ofiQuebra(o.sf.d100,"i",8.5,W);ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,tw=i<ls.length-1&&n?(W-ofiLarg(l,"i",8.5))*OFI_MM/n:0;
+  cabe(12);cor(60);{const ls=ofiQuebra(o.sf.d100,"i",8.5,W);ls.forEach((l,i)=>{const n=(l.match(/ /g)||[]).length,tw=i<ls.length-1&&n?(W-ofiLarg(l,"i",8.5))*OFI_MM/n:0;
     cs+=`BT /F3 8.5 Tf ${tw.toFixed(3)} Tw ${X(L)} ${Y(y)} Td (${ofiEsc(ofiWin(l))}) Tj ET\n`;y+=3.8})}y+=5*K;
-  if(o.sf.ass){const a=o.sf.ass;y+=1.5*K;cor(15);txt(a.nome,CX,y,"b",11,"c");y+=4.6;txt(a.cargo,CX,y,"n",10,"c");y+=4.6;if(a.por){txt(a.por,CX,y,"n",10,"c");y+=4.6}}
   cabe(6);cor(15);txt(o.sf.fecho,CX,y,"b",10,"c");
   pagina();
   const n=pages.length,autC=ofiAutosCurto(o.autos);
@@ -271,7 +271,6 @@ function sfHtml(o){
     (sc.pars||[]).forEach(p=>H.push(`<p ${SF_HJ}>${sfHs(sfHr(p))}</p>`));
     if((sc.itens||[]).length)H.push(`<ul style="margin-bottom:6px; margin-top:4px">${sc.itens.map(x=>`<li ${SF_HJ}>${sfHs(sfHr(x))}</li>`).join("")}</ul>`)});
   H.push(sfVao(6),`<p ${SF_HJ}>${sfHs(`<em>${ofiHesc(o.sf.d100)}</em>`,12)}</p>`);
-  if(o.sf.ass){const a=o.sf.ass;H.push(`<p style="text-align:center">${sfHs(`<strong>${ofiHesc(a.nome)}</strong><br />${ofiHesc(a.cargo)}${a.por?"<br />"+ofiHesc(a.por):""}`)}</p>`)}
   H.push(`<p style="text-align:center">${sfHs(`<strong>${ofiHesc(o.sf.fecho)}</strong>`)}</p>`);
   return H.join("\n")+"\n"}
 
