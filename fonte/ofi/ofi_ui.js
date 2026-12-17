@@ -301,6 +301,7 @@ $("ex_add").addEventListener("click",()=>{CARDS.push(novoCard());desenha();$("ex
 // O #ex_tipo continua guardando o tipo, escondido: quem troca de documento por código muda o valor e dispara "change".
 const TP_IC={ofi:'<path d="M4 6h16v12H4z"/><path d="m4.5 7 7.5 6 7.5-6"/>',mand:'<path d="M12 3 5 6v5c0 4.6 2.9 8 7 10 4.1-2 7-5.4 7-10V6z"/><path d="m9 12 2.2 2.2L15.2 10"/>',ato:'<path d="M6 3h9l4 4v14H6z"/><path d="M9.5 12h6M9.5 16h6M15 3v4h4"/>',
   cert:'<circle cx="12" cy="9" r="5.5"/><path d="m8.6 13.6-1.4 7 4.8-2.6 4.8 2.6-1.4-7"/>',rem:'<path d="M3 12h14M12 6.5l5.5 5.5-5.5 5.5M21 5v14"/>',alv:'<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.4"/><path d="M6 10v4M18 10v4"/>',
+  cur:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.4c2.1.7 3.5 2.7 3.5 5.6"/>',
   edi:'<path d="M4 10v4h3l8 4.5v-13L7 10zM18.5 9.5a4 4 0 0 1 0 5"/><path d="M8 14.5 9.5 20"/>',pen:'<rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 14.8v2.2"/>',auto:'<path d="M4 4h16v16H4z"/><path d="M13 4 10 20M4 12h7.5"/>'};
 // o: opções [tipo, nome, explicação, origem do ofício]; p: a pergunta. Com uma opção só, o clique já escolhe.
 const TIPOS=[
@@ -321,6 +322,8 @@ const TIPOS=[
    ["edital-incerto","Pessoa em local incerto","O nome é conhecido, o endereço não."],["edital-incertos","Interessados incertos","Não se sabe quem são, como na usucapião."]]},
  {n:"Termo de penhora",s:"Imóvel, veículo, quotas, rosto dos autos",i:"pen",p:"O que foi penhorado?",o:[
    ["penhora-imovel","Imóvel",""],["penhora-veiculo","Veículo",""],["penhora-quotas","Quotas ou ações de sociedade",""],["penhora-diversos","Outros bens e direitos",""],["penhora-rosto","Rosto dos autos de outro processo","O executado tem algo a receber em outra ação. Vai para o juízo de lá."]]},
+ {n:"Termo de curatela",s:"Provisória ou definitiva",i:"cur",p:"Qual curatela?",o:[
+   ["curatela-prov","Provisória","Uma decisão nomeou, com o processo em andamento."],["curatela-def","Definitiva","A sentença decretou a interdição e nomeou."]]},
  {n:"Auto",s:"Adjudicação ou divisão de terras",i:"auto",p:"Qual auto?",o:[["adjudicacao","Adjudicação","O bem fica com o exequente ou outro legitimado."],["auto","Divisão de terras","Com as folhas de pagamento."]]}];
 // documento novo no catálogo que ainda não ganhou lugar acima não some da tela
 (function(){const tem=new Set(TIPOS.flatMap(t=>t.o.map(o=>o[0])).concat("ofi-junta")),f=EXP_DOCS.filter(d=>!tem.has(d.id));

@@ -269,7 +269,7 @@ function docPags(o,D){
       cor(25);y=top+h+7*K},
     assin(b){y+=6*K;for(let i=0;i<b.pessoas.length;i+=2){const par2=b.pessoas.slice(i,i+2),col=par2.length===2?W/2:W;
       cabe(b.pessoas.some(p=>p.manuscrita)?26:18);let yy=y;
-      par2.forEach((p,j)=>{const cx=par2.length===2?L+col*j+col/2:CX;let ly=yy;
+      par2.forEach((p,j)=>{const cx=par2.length===2?L+col*j+col/2:CX;let ly=yy+(!p.manuscrita&&par2.some(q=>q.manuscrita)?9:0); // nomes na mesma linha
         if(p.manuscrita){ly+=9;cor(25);linha(cx-30,ly-4.2,cx+30,ly-4.2,.25)}
         cor(25);txt(p.nome,cx,ly,"b",11,"c");ly+=4.8;txt(p.cargo,cx,ly,"n",10,"c");ly+=4.4;
         cor(95);txt(p.obs||(p.manuscrita?"Assinatura manuscrita ou eletrônica":"Assinado eletronicamente"),cx,ly,"i",8.5,"c")});

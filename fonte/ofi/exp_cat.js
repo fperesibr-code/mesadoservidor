@@ -14,7 +14,7 @@ function expRef(mov,arq){const m=expMov(mov),a=String(arq||"").trim();
 // campo com mais de um valor (f.mais): o primeiro em d[k], os outros em d[k+"Mais"]
 function expTodos(d,k){return [d[k],...(d[k+"Mais"]||[])].map(x=>String(x||"").trim()).filter(Boolean)}
 // o último parágrafo não se separa da data e da assinatura: ninguém assina numa página em branco
-function expFecho(B){const u=B[B.length-1];if(u&&u.t==="par")B.splice(B.length-1,0,{t:"junto",mm:Math.ceil(String(u.texto).length/95)*5+21,mk:14});return B}
+function expFecho(B,ass){const u=B[B.length-1];if(u&&u.t==="par")B.splice(B.length-1,0,{t:"junto",mm:Math.ceil(String(u.texto).length/95)*5+(ass||21),mk:14});return B}
 function expPonto(s){return String(s||"").trim().replace(/\s*\.?$/,".")}
 function expData(c,d){return [c.cidade,ofiDataExtenso(d)].filter(Boolean).join(", ")+"."}
 function expQuadro(P,cpf){
@@ -259,6 +259,37 @@ const EXP_DOCS=[
   if(v("obs")){B.push({t:"secao",texto:"Observação"});expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
   return expFecho(B)},
  desc(d){const a=ofiAutosCurto(String(d.rsAutos||"").trim());return expDesc80("Termo de penhora no rosto dos autos"+(a?" "+a:"")+(expMov(d.mov)?` (decisão de mov. ${expMov(d.mov)})`:""),1)}},
+
+// termos de curatela, provisória e definitiva: conteúdo dos modelos do Projudi da vara, no padrão do gerador.
+// Assinam o juiz (eletrônica) e a pessoa curadora (à mão ou eletrônica), lado a lado.
+...[["prov","provisória","decisão"],["def","definitiva","sentença"]].map(([k,tipo,ato])=>({id:"curatela-"+k,arq:"Termo de curatela "+(k==="prov"?"provisoria":"definitiva"),grupo:"Curatela",
+ nome:"Termo de curatela · "+tipo,titulo:"Termo de curatela "+tipo,sub:"",quem:"juiz",obsFim:1,
+ ...(k==="def"?{aviso:"Primeiro a sentença é registrada no Registro Civil; só depois a pessoa curadora assina o termo (art. 93, parágrafo único, da Lei n. 6.015/1973). O mandado de registro está em Mandado, Cartório."}:{}),
+ campos:[
+  {k:"mov",r:`Mov. da ${ato} que nomeou`,t:"in",ph:k==="prov"?"ex.: 6":"ex.: 60",req:1,meia:1},
+  k==="prov"?{k:"arq",r:"Arq. da decisão",t:"in",ph:"opcional; ex.: 2",meia:1}:{k:"movReg",r:"Mov. do registro da sentença",t:"in",ph:"ex.: 72",d:"em branco, o termo não fala do registro",meia:1},
+  {k:"cdNome",r:"Pessoa curadora",t:"in",lista:1,req:1,meia:1},{k:"cdCpf",r:"CPF da pessoa curadora",t:"in",req:1,meia:1},
+  {k:"curNome",r:"Pessoa curatelada",t:"in",lista:1,req:1,meia:1},{k:"curCpf",r:"CPF da pessoa curatelada",t:"in",req:1,meia:1},
+  {k:"limites",r:`Limites fixados na ${ato}`,t:"ta",lin:80,ph:"opcional: copie os limites que o juiz fixou",d:`em branco, o termo remete à ${ato}`},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"}],
+ // o Ministério Público pode ser o autor, mas não é quem assume a curatela
+ pre(d,P){const E=P.ends||{},um=v=>{const L=ofiLista(v).filter(Boolean);return L.length===1&&!/minist[ée]rio p[úu]blico/i.test(L[0])?L[0]:""},
+   pe=(n,c,v)=>{const x=um(v);if(d[n]==null&&x){d[n]=x;if(d[c]==null&&(E[x]||{}).cpf)d[c]=E[x].cpf}};pe("cdNome","cdCpf",P.ativo);pe("curNome","curCpf",P.passivo)},
+ blocos(d,c,P){const v=x=>String(d[x]||"").trim(),B=[{t:"quadro",linhas:expQuadro(P)}],pr=k==="prov";
+  B.push({t:"quadro",linhas:[["Pessoa curadora",v("cdNome")+", CPF n. "+v("cdCpf"),1],["Pessoa curatelada",v("curNome")+", CPF n. "+v("curCpf"),1],
+   ["Nomeação",(pr?"Decisão":"Sentença")+" de "+expRef(d.mov,pr?d.arq:"")],...(v("movReg")?[["Registro da sentença",expRef(d.movReg)]]:[])]});
+  B.push({t:"par",texto:`Por este termo, a pessoa curadora presta o compromisso de bem e fielmente desempenhar o encargo${pr?"":" e assume a administração dos bens da pessoa curatelada"}, nos termos do art. 759${pr?"":", § 2º,"} do Código de Processo Civil (CPC).`});
+  B.push({t:"secao",texto:"Limites"});
+  expParas(d.limites).forEach(x=>B.push({t:"par",texto:expPonto(x)}));
+  B.push({t:"par",texto:`${v("limites")?`Esses são os limites fixados na ${ato} (art. ${pr?"749, parágrafo único":"755, I"}, do CPC).`:`A curatela observa os limites fixados na ${ato} (art. ${pr?"749, parágrafo único":"755, I"}, do CPC). Por isso, este termo deve ser apresentado com a cópia dela.`} A curatela alcança apenas atos patrimoniais e negociais, e não o direito ao próprio corpo, à sexualidade, ao matrimônio, à privacidade, à educação, à saúde, ao trabalho e ao voto (art. 85, caput e § 1º, da Lei n. 13.146/2015).`});
+  B.push({t:"secao",texto:"Deveres e duração"});
+  B.push({t:"par",texto:`A pessoa curadora deve zelar pelos interesses da pessoa curatelada e prestar contas ${pr?"de sua administração sempre que o juízo determinar":"todos os anos, com o balanço do período (art. 84, § 4º, da Lei n. 13.146/2015), ressalvado o art. 1.783 do Código Civil (CC)"}. Dependem de autorização judicial prévia, entre outros atos, a venda de bens, a transação e a aceitação de herança (arts. 1.748, 1.750 e 1.781 do ${pr?"Código Civil":"CC"}).`});
+  B.push({t:"par",texto:pr?"A curatela provisória vigora até a sentença ou nova decisão. A pessoa curadora pode ser removida nas hipóteses legais (art. 761 do CPC)."
+   :"A curatela pode ser levantada quando cessar a causa que a determinou, e a pessoa curadora pode ser removida nas hipóteses legais (arts. 756 e 761 do CPC)."});
+  B.push({t:"par",negrito:true,texto:"Depois da assinatura do juiz, a pessoa curadora deve assinar este termo, à mão ou eletronicamente, e juntá-lo aos autos em 5 (cinco) dias (art. 759 do CPC)."});
+  return expFecho(B,32)},
+ assin:(d,c,P)=>[{t:"assin",pessoas:[{nome:d.cdNome||"",cargo:"Pessoa curadora",manuscrita:true,obs:"Assinatura manuscrita ou eletrônica"},{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]}],
+ desc(d){return expDesc80(`Termo de curatela ${tipo}`+(String(d.cdNome||"").trim()?" de "+String(d.cdNome).trim():"")+(expMov(d.mov)?` (${ato} de mov. ${expMov(d.mov)})`:""),1)}})),
 
 {id:"adjudicacao",arq:"Auto de adjudicacao",grupo:"Expropriação",nome:"Auto de adjudicação",
  titulo:"Auto de adjudicação",sub:"Art. 877 do Código de Processo Civil",quem:"adj",
