@@ -311,7 +311,7 @@ const TIPOS=[
    ["mandado-cartorio","Cartório","Averbar ou registrar o que foi decidido: divórcio, interdição, paternidade, usucapião."]]},
  {n:"Ato ordinatório",s:"Intimar, dar vista, cobrar custas, arquivar",i:"ato",p:"O que você vai fazer?",o:[
    ["ato-ordinatorio","Escolher na lista","Réplica, laudo, AR devolvido, arquivamento e outros."],["ato-custas","Cobrar custas de serviço","Locomoção, postagem, pesquisa em sistemas."],["ato-generico","Escrever o meu texto","Para o que não está na lista."]]},
- {n:"Certidão",s:"Narrativa, crédito, protesto e outras",i:"cert",o:[["certidao"]]},
+ {n:"Certidão",s:"UHD, narrativa, crédito, protesto e outras",i:"cert",o:[["certidao"]]},
  {n:"Remessa",s:"Enviar a uma Central ou ao CEJUSC",i:"rem",o:[["remessa"]]},
  {n:"Alvará",s:"Liberar valor ou autorizar um ato",i:"alv",p:"O valor está em conta judicial?",o:[
    ["alvara-hibrido","Sim, está em conta judicial","Alvará híbrido, para a transferência bancária."],["alvara-autorizacao","Não, está em outro lugar","INSS, FGTS, banco, restituição de imposto ou outra autorização."]]},
