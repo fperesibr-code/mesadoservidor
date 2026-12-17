@@ -306,7 +306,9 @@ const TIPOS=[
    ["ofi","Sim, uma decisão mandou","Tenha em mãos o número do mov.","dec"],
    ["ofi","Não, é da própria Secretaria","Ato ordinatório. Não serve para bloqueio, levantamento de valores, restrição de bens ou quebra de sigilo.","ord"],
    ["ofi","É para a Junta Médica","Perícia em ação acidentária, determinada por decisão.","junta"]]},
- {n:"Mandado",s:"Para o oficial de justiça cumprir",i:"mand",o:[["mandado"]]},
+ {n:"Mandado",s:"Para o oficial de justiça ou para o cartório",i:"mand",p:"Quem vai cumprir este mandado?",o:[
+   ["mandado","Oficial de justiça","Citar, intimar, penhorar, avaliar, despejar e outras diligências."],
+   ["mandado-cartorio","Cartório","Averbar ou registrar o que foi decidido: divórcio, interdição, paternidade, usucapião."]]},
  {n:"Ato ordinatório",s:"Intimar, dar vista, cobrar custas, arquivar",i:"ato",p:"O que você vai fazer?",o:[
    ["ato-ordinatorio","Escolher na lista","Réplica, laudo, AR devolvido, arquivamento e outros."],["ato-custas","Cobrar custas de serviço","Locomoção, postagem, pesquisa em sistemas."],["ato-generico","Escrever o meu texto","Para o que não está na lista."]]},
  {n:"Certidão",s:"Narrativa, crédito, protesto e outras",i:"cert",o:[["certidao"]]},

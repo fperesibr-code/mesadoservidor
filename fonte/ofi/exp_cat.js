@@ -1163,6 +1163,158 @@ const CERTIDAO={id:"certidao",grupo:"Certidões",nome:"Certidão · escolher na 
       `<div class="ex-sv"><label><input type="radio" name="ex_mitem" data-mitem="${x.k}"${d.mItem===x.k?" checked":""}><span><b>${e(x.n)}</b><span class="ex-src">${e(x.p)}</span></span></label></div>`).join("")}</div>`}};
 // no menu, as certidões ficam onde estavam: depois dos alvarás
 {const u=EXP_DOCS.map(x=>x.grupo).lastIndexOf("Alvará");EXP_DOCS.splice(u+1,0,CERTIDAO)}
+/* ---------- mandados ao cartório: um item só, no esquema das certidões (def.resolve) ----------
+   Mandado ao Registro Civil ou ao Registro de Imóveis, para averbar ou registrar o que foi decidido. Assina o juiz.
+   Requisitos: Lei 6.015/1973 (arts. 92, 93, 97, 109, 225, 226, 248 e 250), arts. 9º e 10 do Código Civil, arts. 98, § 1º, IX,
+   755, § 3º, e 1.012, § 1º, VI, do CPC. Na tela, também o Código de Normas do Foro Extrajudicial de Goiás.
+   g: cartório; n: nome; p: para que serve; at: atenção (só na tela); cl: classes em que é sugerido; pede: o que o cartório costuma exigir. */
+const MC_ESC="Selecione",MC_T=(d,k)=>String(d[k]||"").trim(),MC_S=(d,k)=>MC_T(d,k)===MC_ESC?"":MC_T(d,k);
+const MC_DT=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v||"").trim());return m?m[3]+"/"+m[2]+"/"+m[1]:""};
+const MC_L=L=>L.filter(x=>Array.isArray(x[1])?x[1].length:String(x[1]||"").trim());
+const MC_REG=(o)=>[
+  {k:"matric",r:"Matrícula do registro de "+o,t:"in",ph:"32 números, na certidão atual",d:"ou livro, folha e termo, abaixo"},
+  {k:"lft",r:"Livro, folha e termo",t:"in",ph:"ex.: livro B-12, folha 34, termo 567",d:"se a certidão for antiga"}];
+const MC_REGF=(d,o)=>MC_T(d,"matric")||MC_T(d,"lft")?[]:["a matrícula do registro de "+o+", ou livro, folha e termo"];
+const MC_REGQ=d=>MC_L([["Matrícula",d.matric,1],["Livro, folha e termo",d.lft,1]]);
+const MC_NOMES=["Os dois continuam com o nome que usam hoje","Um volta a usar o nome de solteiro","Os dois voltam a usar o nome de solteiro"];
+const MC_PAT=["Incluir o pai ou a mãe","Excluir o pai ou a mãe","Excluir um e incluir outro"];
+const MC_CANC=["Penhora","Arresto","Sequestro","Averbação da execução (art. 828 do CPC)","Indisponibilidade","Hipoteca","Outra restrição"];
+const MC_ITENS=[
+ {k:"divorcio",g:"Registro Civil",n:"Averbação de divórcio",cl:/divorcio|separacao/,arq:"Mandado de averbacao de divorcio",tit:"Mandado de averbação",sub:"Divórcio",
+  p:"averbar o divórcio no registro de casamento",
+  at:"vai ao cartório em que o casamento foi registrado. É ele que comunica o divórcio aos cartórios de nascimento.",
+  c:()=>[{k:"conj1",r:"Cônjuge",t:"in",lista:1,req:1,meia:1},{k:"conj2",r:"Outro cônjuge",t:"in",lista:1,req:1,meia:1},...MC_REG("casamento"),
+   {k:"nomes",r:"Nome depois do divórcio",t:"sel",op:[MC_ESC,...MC_NOMES],req:1},
+   {k:"nomeNovo",r:"Como fica o nome",t:"in",ph:"ex.: Maria Silva Souza volta a se chamar Maria Silva",off:d=>!/volta/.test(d.nomes||"")}],
+  pre(d,P){const A=ofiLista(P.ativo).filter(Boolean),B=ofiLista(P.passivo).filter(Boolean);if(d.conj1==null&&A[0])d.conj1=A[0];if(d.conj2==null&&(B[0]||A[1]))d.conj2=B[0]||A[1]},
+  falta:d=>[...MC_REGF(d,"casamento"),...(MC_S(d,"nomes")?[]:["como ficam os nomes depois do divórcio"]),...(/volta/.test(d.nomes||"")&&!MC_T(d,"nomeNovo")?["como fica o nome"]:[])],
+  ato:"a averbação do divórcio no registro de casamento indicado abaixo",
+  corpo(d){const B=[{t:"secao",texto:"Registro de casamento"},{t:"quadro",linhas:[["Cônjuges",[d.conj1,d.conj2].filter(Boolean),1],...MC_REGQ(d)]},
+    {t:"secao",texto:"Nome depois do divórcio"}];
+   B.push({t:"par",texto:/volta/.test(d.nomes||"")?expPonto(d.nomeNovo||"[como fica o nome]"):"Os dois cônjuges continuam com o nome que usam atualmente."});return B},
+  base:"art. 10, I, do Código Civil e art. 97 da Lei n. 6.015/1973",desc:()=>"Mandado de averbação de divórcio"},
+ {k:"interdicao",g:"Registro Civil",n:"Registro de interdição (curatela)",cl:/interdicao|curatela/,arq:"Mandado de registro de interdicao",tit:"Mandado de registro",sub:"Interdição",imediato:1,
+  p:"registrar a sentença que decretou a interdição e nomeou curador",
+  at:"vai ao Registro Civil da sede da comarca em que mora a pessoa curatelada (1ª circunscrição, se houver mais de um), no Livro E. O termo de compromisso só é assinado depois do registro. Não precisa esperar o trânsito em julgado.",
+  c:()=>[{k:"curNome",r:"Pessoa curatelada",t:"in",lista:1,req:1,meia:1},{k:"curCpf",r:"CPF da pessoa curatelada",t:"in",meia:1},
+   {k:"curNasc",r:"Data de nascimento",t:"data",meia:1},{k:"curCiv",r:"Estado civil e nome do cônjuge",t:"in",ph:"ex.: casado com Fulana de Tal",meia:1},
+   {k:"curProf",r:"Profissão",t:"in",meia:1},{k:"curNat",r:"Naturalidade",t:"in",ph:"cidade e UF",meia:1},
+   {k:"curEnd",r:"Endereço da pessoa curatelada",t:"in"},
+   {k:"curReg",r:"Registro de nascimento ou de casamento",t:"in",ph:"cartório, data e matrícula"},
+   {k:"curInt",r:"Lugar em que está internada ou acolhida",t:"in",ph:"só se for o caso"},
+   {k:"cdNome",r:"Quem foi nomeado para a curatela",t:"in",lista:1,req:1,meia:1},{k:"cdCpf",r:"CPF de quem foi nomeado",t:"in",meia:1},
+   {k:"cdCiv",r:"Estado civil de quem foi nomeado",t:"in",meia:1},{k:"cdProf",r:"Profissão de quem foi nomeado",t:"in",meia:1},{k:"cdEnd",r:"Endereço de quem foi nomeado",t:"in"},
+   {k:"reqNome",r:"Quem pediu a interdição",t:"in",lista:1,req:1,meia:1},{k:"causa",r:"Causa da interdição",t:"in",ph:"como está na sentença",req:1,meia:1},
+   {k:"limites",r:"Limites da curatela",t:"ta",lin:90,req:1,ph:"copie da sentença os limites que o juiz fixou"}],
+  pre(d,P){const A=ofiLista(P.ativo).filter(Boolean),B=ofiLista(P.passivo).filter(Boolean),E=P.ends||{};
+   if(d.curNome==null&&B[0]){d.curNome=B[0];const e=E[B[0]]||{};if(e.cpf&&d.curCpf==null)d.curCpf=e.cpf;if(e.end&&d.curEnd==null)d.curEnd=e.end}if(d.reqNome==null&&A[0])d.reqNome=A[0]},
+  pede:[["curNasc","data de nascimento"],["curCiv","estado civil"],["curProf","profissão"],["curNat","naturalidade"],["curEnd","endereço da pessoa curatelada"],["curReg","registro de nascimento ou de casamento"],["cdCiv","estado civil de quem foi nomeado"],["cdProf","profissão de quem foi nomeado"],["cdEnd","endereço de quem foi nomeado"]],
+  ato:"o registro, no Livro E, da sentença que decretou a interdição da pessoa indicada abaixo",
+  corpo:d=>[{t:"secao",texto:"Pessoa curatelada"},{t:"quadro",linhas:MC_L([["Nome",d.curNome,1],["CPF",d.curCpf],["Nascimento",MC_DT(d.curNasc)],["Estado civil",d.curCiv],["Profissão",d.curProf],["Naturalidade",d.curNat],["Domicílio e residência",d.curEnd],["Registro anterior",d.curReg],["Internação ou acolhimento",d.curInt]])},
+   {t:"secao",texto:"Curatela"},{t:"quadro",linhas:MC_L([["Pessoa nomeada",d.cdNome,1],["CPF",d.cdCpf],["Estado civil",d.cdCiv],["Profissão",d.cdProf],["Domicílio e residência",d.cdEnd],["Requerente",d.reqNome],["Causa",d.causa]])},
+   {t:"secao",texto:"Limites da curatela"},...expParas(d.limites||"[limites fixados na sentença]").map(x=>({t:"par",texto:expPonto(x)}))],
+  base:"art. 9º, III, do Código Civil, art. 92 da Lei n. 6.015/1973 e art. 755, § 3º, do Código de Processo Civil (CPC)",
+  fim:"Feito o registro, o cartório deve comunicá-lo a este juízo, para a assinatura do termo de compromisso pela pessoa nomeada (art. 93, parágrafo único, da Lei n. 6.015/1973).",
+  desc:()=>"Mandado de registro de interdição"},
+ {k:"filiacao",g:"Registro Civil",n:"Averbação de paternidade ou maternidade",cl:/paternidade|maternidade|filiacao/,arq:"Mandado de averbacao de filiacao",tit:"Mandado de averbação",sub:"Filiação",
+  p:"incluir ou excluir o pai ou a mãe no registro de nascimento",
+  at:"vai ao cartório em que o nascimento foi registrado.",
+  c:d=>[{k:"filNome",r:"Nome atual do filho ou da filha",t:"in",lista:1,req:1},...MC_REG("nascimento"),{k:"patTipo",r:"O que a sentença mandou fazer",t:"sel",op:[MC_ESC,...MC_PAT],req:1},
+   {k:"patSai",r:"Quem sai do registro",t:"in",ph:"nome, e dizer se os avós também saem",off:x=>!/xcluir/.test(x.patTipo||"")},
+   {k:"patEntra",r:"Quem entra no registro",t:"in",ph:"nome, CPF e naturalidade",off:x=>!/ncluir/.test(x.patTipo||"")},
+   {k:"patAvos",r:"Avós que entram no registro",t:"in",ph:"nome dos pais de quem entra",off:x=>!/ncluir/.test(x.patTipo||"")},
+   {k:"filNovo",r:"Nome que o filho ou a filha passa a usar",t:"in",ph:"em branco, o nome não muda"}],
+  falta:d=>{const t=MC_S(d,"patTipo");return[...MC_REGF(d,"nascimento"),...(t?[]:["o que a sentença mandou fazer"]),...(/xcluir/.test(t)&&!MC_T(d,"patSai")?["quem sai do registro"]:[]),...(/ncluir/.test(t)&&!MC_T(d,"patEntra")?["quem entra no registro"]:[])]},
+  pede:[["patAvos","nome dos avós",d=>/ncluir/.test(d.patTipo||"")]],
+  ato:"a averbação da filiação no registro de nascimento indicado abaixo",
+  corpo(d){const t=MC_S(d,"patTipo");return[{t:"secao",texto:"Registro de nascimento"},{t:"quadro",linhas:[["Nome no registro",d.filNome,1],...MC_REGQ(d)]},
+   {t:"secao",texto:"O que muda no registro"},{t:"quadro",linhas:MC_L([["Sai do registro",/xcluir/.test(t)?d.patSai:""],["Entra no registro",/ncluir/.test(t)?d.patEntra:""],["Avós que entram",/ncluir/.test(t)?d.patAvos:""],["Nome que passa a usar",MC_T(d,"filNovo")||"Sem alteração",1]])}]},
+  base:"art. 97 da Lei n. 6.015/1973",desc:()=>"Mandado de averbação de filiação"},
+ {k:"retificacao",g:"Registro Civil",n:"Retificação de registro",cl:/retificacao|restauracao|suprimento|registro civil/,arq:"Mandado de retificacao de registro",tit:"Mandado de retificação",sub:"Registro civil",
+  p:"corrigir nascimento, casamento ou óbito, quando a correção foi decidida em juízo",
+  at:"o mandado precisa dizer exatamente o que muda e em que sentido, e mencionar o trânsito em julgado. Se o cartório for de outra comarca, o juiz de lá precisa pôr o \"cumpra-se\" (art. 109, §§ 4º e 5º, da Lei n. 6.015/1973).",
+  c:()=>[{k:"retTipo",r:"Registro a corrigir",t:"sel",op:[MC_ESC,"Nascimento","Casamento","Óbito"],req:1,meia:1},{k:"retNome",r:"Pessoa registrada",t:"in",lista:1,req:1,meia:1},...MC_REG("nascimento, casamento ou óbito"),
+   {k:"retDe",r:"Onde está escrito",t:"ta",lin:60,req:1,ph:"copie do registro o trecho errado"},{k:"retPara",r:"Passa a constar",t:"ta",lin:60,req:1,ph:"copie da sentença o texto certo"}],
+  falta:d=>[...(MC_S(d,"retTipo")?[]:["o registro a corrigir"]),...MC_REGF(d,"nascimento, casamento ou óbito")],
+  ato:d=>`a retificação do registro de ${(MC_S(d,"retTipo")||"[nascimento, casamento ou óbito]").toLowerCase()} indicado abaixo`,
+  corpo:d=>[{t:"secao",texto:"Registro a corrigir"},{t:"quadro",linhas:[["Pessoa registrada",d.retNome,1],["Registro",MC_S(d,"retTipo")],...MC_REGQ(d)]},
+   {t:"secao",texto:"Correção"},{t:"quadro",linhas:[["Onde está escrito",d.retDe],["Passa a constar",d.retPara,1]]}],
+  base:"art. 109, § 4º, da Lei n. 6.015/1973",desc:()=>"Mandado de retificação"},
+ {k:"usucapiao",g:"Registro de Imóveis",n:"Registro de usucapião",cl:/usucapiao/,arq:"Mandado de registro de usucapiao",tit:"Mandado de registro",sub:"Usucapião",imovel:1,
+  p:"registrar a sentença que declarou a propriedade por usucapião",
+  at:"o próprio mandado tem que trazer os dados da matrícula: imóvel descrito por inteiro e qualificação completa de quem adquiriu. Imóvel rural pede memorial assinado por profissional, com ART e coordenadas (arts. 176, 225, § 3º, e 226 da Lei n. 6.015/1973).",
+  c:()=>[{k:"usuQuem",r:"Quem adquiriu, com a qualificação",t:"ta",lin:80,req:1,ph:"nome, nacionalidade, estado civil e regime de bens, profissão, CPF, RG e endereço; o mesmo do cônjuge"},
+   {k:"usuImo",r:"Descrição do imóvel",t:"ta",lin:110,req:1,ph:"copie do memorial: área, medidas, limites, confrontações e localização; urbano: rua, número e inscrição municipal; rural: nome e código no CCIR"},
+   {k:"usuAnt",r:"Matrícula ou transcrição anterior",t:"in",ph:"em branco, sai que não foi informada",meia:1},{k:"usuMem",r:"Memorial e planta",t:"in",ph:"ex.: mov. 1, arqs. 5 e 6",meia:1}],
+  pede:[["usuMem","onde estão o memorial e a planta"]],
+  ato:"o registro da sentença que declarou a aquisição, por usucapião, do imóvel descrito abaixo",
+  corpo:d=>[{t:"secao",texto:"Quem adquiriu"},...expParas(d.usuQuem||"[qualificação]").map(x=>({t:"par",texto:expPonto(x)})),
+   {t:"secao",texto:"Imóvel"},...expParas(d.usuImo||"[descrição]").map(x=>({t:"par",texto:expPonto(x)})),
+   {t:"quadro",linhas:MC_L([["Registro anterior",MC_T(d,"usuAnt")||"Não informado nos autos"],["Memorial e planta",MC_T(d,"usuMem")?expRef(d.usuMem):""]])}],
+  base:"arts. 167, I, 28, e 226 da Lei n. 6.015/1973",desc:()=>"Mandado de registro de usucapião"},
+ {k:"cancelamento",g:"Registro de Imóveis",n:"Cancelamento de penhora ou outra restrição",cl:/execucao|cumprimento|embargos de terceiro/,arq:"Mandado de cancelamento de restricao",tit:"Mandado de cancelamento",sub:"Restrição em imóvel",imovel:1,interl:1,
+  p:"dar baixa na matrícula do imóvel",
+  at:"se a restrição foi lançada pela CNIB, a baixa é feita na própria CNIB, sem mandado.",
+  c:()=>[{k:"cnTipo",r:"O que será cancelado",t:"sel",op:[MC_ESC,...MC_CANC],req:1,meia:1},{k:"cnOutra",r:"Qual restrição",t:"in",off:d=>!/^Outra/.test(d.cnTipo||""),meia:1},
+   {k:"cnMat",r:"Matrícula do imóvel",t:"in",ph:"ex.: 12.345",req:1,meia:1},{k:"cnAto",r:"Registro ou averbação a cancelar",t:"in",ph:"ex.: R-4 ou AV-7",meia:1},
+   {k:"cnDono",r:"Proprietário na matrícula",t:"in",lista:1},
+   {k:"cnExt",r:"Extensão",t:"sel",op:["Cancelamento total","Cancelamento parcial"],meia:1},{k:"cnPar",r:"O que continua valendo",t:"in",off:d=>!/parcial/.test(d.cnExt||""),meia:1}],
+  falta:d=>[...(MC_S(d,"cnTipo")?[]:["o que será cancelado"]),...(/^Outra/.test(d.cnTipo||"")&&!MC_T(d,"cnOutra")?["qual restrição"]:[]),...(/parcial/.test(d.cnExt||"")&&!MC_T(d,"cnPar")?["o que continua valendo"]:[])],
+  pede:[["cnAto","número do registro ou da averbação a cancelar"]],
+  ato:"o cancelamento, na matrícula indicada abaixo, da restrição lançada por ordem deste juízo",
+  corpo:d=>[{t:"secao",texto:"Restrição a cancelar"},{t:"quadro",linhas:MC_L([["Matrícula do imóvel",d.cnMat,1],["Restrição",/^Outra/.test(d.cnTipo||"")?d.cnOutra:MC_S(d,"cnTipo"),1],["Registro ou averbação",d.cnAto],["Proprietário",d.cnDono],["Extensão",/parcial/.test(d.cnExt||"")?"Parcial. Continua valendo: "+MC_T(d,"cnPar"):"Total"]])}],
+  base:"arts. 248 e 250, I, da Lei n. 6.015/1973",desc:d=>{const t=/^Outra/.test(d.cnTipo||"")?"restrição":MC_S(d,"cnTipo").replace(/\s*\(.*$/,"").toLowerCase()||"restrição";return"Mandado de cancelamento de "+t+(MC_T(d,"cnMat")?", matrícula "+MC_T(d,"cnMat"):"")}}];
+const MC_GRAT=["Sim, o ato é gratuito","Não, a parte paga os emolumentos"];
+const mcItem=d=>MC_ITENS.find(x=>x.k===(d||{}).mItem)||null;
+const mcInterl=(x,d)=>!!x.interl&&/^Decis/.test(d.atoTipo||"");
+function mcPede(d){const x=mcItem(d);if(!x)return"";const L=(x.pede||[]).filter(([k,,se])=>(!se||se(d))&&!MC_T(d,k)).map(y=>y[1]);
+  return L.length?"O cartório costuma pedir e está em branco: "+L.join("; ")+". O mandado sai assim mesmo.":""}
+function mcCampos(d){const x=mcItem(d),L=[{k:"_mand",t:"mand",r:"Mandado"}];if(!x)return L;
+  const im=x.imovel;
+  if(x.interl)L.push({k:"atoTipo",r:"O que mandou cancelar",t:"sel",op:["Sentença","Decisão interlocutória"]});
+  L.push({k:"mov",r:x.interl?"Mov. da sentença ou da decisão":"Mov. da sentença",t:"in",ph:"ex.: 60",req:1,meia:1},{k:"dtSent",r:x.interl?"Data da sentença ou da decisão":"Data da sentença",t:"data",req:1,meia:1});
+  if(x.k==="divorcio")L.push({k:"imed",r:"O juiz mandou averbar sem esperar o trânsito em julgado",t:"chk"});
+  L.push({k:"dtTrans",r:x.interl?"Data do trânsito em julgado ou do fim do prazo de recurso":"Data do trânsito em julgado",t:"data",d:x.imediato?"opcional":"",req:x.imediato||x.k==="divorcio"?0:1,calc:{m:"transito"},meia:1},
+    {k:"movTrans",r:"Mov. da certidão do trânsito",t:"in",ph:"ex.: 66",meia:1});
+  L.push({k:"cart",r:"Cartório",t:"in",req:1,ph:im?"ex.: Registro de Imóveis de Hidrolândia/GO":"ex.: Registro Civil das Pessoas Naturais de Hidrolândia/GO"});
+  L.push(...x.c(d));
+  L.push({k:"grat",r:"A parte tem gratuidade da justiça?",t:"sel",op:[MC_ESC,...MC_GRAT],req:1},
+    {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais a sentença mandou",av:mcPede});
+  return L}
+function mcBlocos(x,d,c,P){
+  const B=[{t:"quadro",linhas:expQuadro(P)}],dec=mcInterl(x,d),q=dec?"decisão":"sentença",tr=MC_DT(d.dtTrans),mt=expMov(d.movTrans),im=x.k==="divorcio"&&d.imed;
+  let sit=tr?(dec?`contra a qual não cabe mais recurso desde ${tr}`:`transitada em julgado em ${tr}`)+(mt?` (mov. ${mt})`:""):"";
+  const ato=typeof x.ato==="function"?x.ato(d):x.ato;
+  B.push({t:"par",texto:`Em cumprimento à ${q} de ${expRef(d.mov)||"mov. [X]"}, proferida em ${MC_DT(d.dtSent)||"[data]"} por ${P.magNome||"[magistrado]"}${sit?" e "+sit:""}, este mandado determina ${ato}, nos termos ${/^arts/.test(x.base)?"dos":"do"} ${x.base}.`});
+  if(!tr&&x.imediato)B.push({t:"par",texto:"A sentença que decreta a interdição produz efeitos desde a publicação, ainda que sujeita a recurso (art. 1.012, § 1º, VI, do CPC)."});
+  if(!tr&&im)B.push({t:"par",texto:"A averbação foi determinada independentemente do trânsito em julgado."});
+  // o cartório entra como primeira linha do primeiro quadro, para o mandado não ficar cheio de caixas soltas
+  const C=x.corpo(d),q1=C[1]&&C[1].t==="quadro"?C[1]:null,lc=["Cartório",d.cart||"",1];
+  if(q1)q1.linhas=[lc,...q1.linhas];else C.unshift({t:"quadro",linhas:[lc]});
+  B.push(...C);
+  if(MC_T(d,"obs")){B.push({t:"secao",texto:"Observação"});expParas(d.obs).forEach(y=>B.push({t:"par",texto:expPonto(y)}))}
+  B.push({t:"secao",texto:"Emolumentos e resposta"});
+  const g=MC_S(d,"grat"),cpc=/Processo Civil/.test(x.base)?"CPC)":"Código de Processo Civil)";
+  B.push({t:"par",texto:/^Sim/.test(g)?`A parte tem a gratuidade da justiça, que alcança os emolumentos deste ato (art. 98, § 1º, IX, do ${cpc}.`:"Os emolumentos são pagos pela parte interessada, diretamente ao cartório."});
+  if(x.fim)B.push({t:"par",texto:x.fim});
+  B.push({t:"par",texto:`${x.fim?"A comunicação":"Cumprido o mandado, o comprovante"} deve ser ${x.fim?"enviada":"enviado"} a este juízo${c.email?" pelo e-mail "+c.email+" ou":""} por Malote Digital, com o número dos autos.`});
+  return B}
+const MC_DEF=x=>x._def||(x._def={id:"mandado-cartorio",arq:x.arq,grupo:"Mandados",nome:"Mandado · "+x.n,titulo:x.tit,sub:x.sub,quem:"juiz",d100:1,campos:[],blocos:(d,c,P)=>mcBlocos(x,d,c,P)});
+const MANDCART={id:"mandado-cartorio",grupo:"Mandados",nome:"Mandado ao cartório · escolher na lista",titulo:"Mandado",quem:"juiz",
+  get campos(){return mcCampos(MC_CUR)},
+  pre(d,P){MC_CUR=d;const x=mcItem(d);if(x&&x.pre)x.pre(d,P)},blocos(){return[]},
+  resolve(d){const x=mcItem(d);if(!x)throw new Error("escolha o mandado na lista");return MC_DEF(x)},
+  arqf(d){const x=mcItem(d);return x?x.arq:"Mandado"},
+  desc(d){const x=mcItem(d);return x?expDesc80(x.desc(d)+(x.imovel?"":" ao Registro Civil")+(expMov(d.mov)?` (mov. ${expMov(d.mov)})`:""),1):""},
+  faltam(d){const x=mcItem(d);if(!x)return["o mandado (escolha na lista)"];
+    return[...(x.falta?x.falta(d):[]),...(x.k==="divorcio"&&!d.imed&&!MC_T(d,"dtTrans")?["data do trânsito em julgado"]:[]),...(MC_S(d,"grat")?[]:["se a parte tem gratuidade da justiça"])]},
+  picker(d,P){const e=ofiHesc,x=mcItem(d),cl=expNorm((P||{}).classe);
+    if(x&&!d._mLista)return `<p class="fl">Mandado ao cartório</p><div class="ex-serv"><div class="ex-sv"><label><input type="radio" checked disabled><span><strong>${e(x.n)}</strong></span></label><button type="button" class="btn ghost" data-mtroca="1" style="margin-left:auto">Trocar</button></div></div>`+
+      `<p class="small"><b>Serve para:</b> ${e(x.p)}.</p><p class="small"><b>Atenção:</b> ${e(x.at)}</p>`;
+    return ["Registro Civil","Registro de Imóveis"].map(g=>`<p class="fl">${g}${g==="Registro Civil"?'<span class="ex-req">escolha um mandado</span>':""}</p><div class="ex-serv ex-certs">${MC_ITENS.filter(y=>y.g===g).map(y=>
+      `<div class="ex-sv"><label><input type="radio" name="ex_mitem" data-mitem="${y.k}"${d.mItem===y.k?" checked":""}><span><b>${e(y.n)}</b>${cl&&y.cl.test(cl)?' <span class="ex-src">· combina com a classe</span>':""}<span class="ex-src">${e(y.p)}</span></span></label></div>`).join("")}</div>`).join("")}};
+let MC_CUR={};
+EXP_DOCS.push(MANDCART);
 function expDoc(id){return EXP_DOCS.find(x=>x.id===id)}
 // monta o documento inteiro: cabeçalho, quadro, corpo, data e assinatura
 function expSpec(def,c,P,d,data){
