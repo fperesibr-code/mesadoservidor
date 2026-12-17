@@ -446,8 +446,8 @@ const EXP_DOCS=[
  titulo:"Certidão",sub:"",quem:"servidor",livre:1,
  campos:[{k:"sub",r:"Assunto",t:"in",ph:"ex.: Decurso de prazo para contestar",d:"sai abaixo do título e no nome do arquivo"},
   {k:"texto",r:"Texto da certidão",t:"ta",ins:1,lin:140,req:1,
-   ph:"Certifico que ... (escreva só o que vem depois de \"Certifico que\"). Linha em branco começa outro parágrafo."}],
- blocos(d,c,P){const ps=expParas(d.texto);if(ps[0]&&!/^certifico\b/i.test(ps[0]))ps[0]="Certifico que "+ps[0]; // quem já começou com "Certifico" fica como escreveu
+   ph:"Escreva a certidão inteira, começando por \"Certifico que\". Linha em branco começa outro parágrafo."}],
+ blocos(d,c,P){const ps=expParas(d.texto); // sai como o servidor escreveu, com o "Certifico que" dele (pedido do Franco, 17/12/2026)
   return [{t:"quadro",linhas:expQuadro(P)},...ps.map(s=>({t:"par",texto:expPonto(s)}))]}},
 
 {id:"ato-generico",arq:"Ato ordinatorio",grupo:"Atos ordinatórios",nome:"Ato ordinatório · texto livre",
