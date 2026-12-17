@@ -47,48 +47,51 @@
 #ex_root .ex-av{color:#9b0040}
 @media (prefers-color-scheme:dark){#ex_root .ex-miss,#ex_root .ex-av{color:#ff8fb6}}
 @media (max-width:640px){#ex_root .ex-arl,#ex_root .ex-nmo{grid-template-columns:minmax(0,1fr)}#ex_root .ex-nmo .ex-x{justify-self:end}#ex_root .ex-arl .ex-ar2{grid-column:auto}#ex_root .ex-aop{padding-left:0}#ex_root .ex-modo.ex-fases{display:grid;grid-template-columns:1fr 1fr;width:auto}#ex_root .ex-fases button{padding:8px 6px;line-height:1.2}#ex_root .ex-cl{grid-template-columns:minmax(0,1fr) auto}#ex_root .ex-clr{grid-column:1}#ex_root .ex-cl .in,#ex_root .ex-cl .ta{grid-column:1/-1;grid-row:2}#ex_root .ex-cl .ex-x{grid-column:2;grid-row:1}#ex_root .ex-cln{grid-column:1/-1;grid-row:3}#ex_root .ex-cl .ex-endav{grid-column:1/-1}#ex_root .ex-cq select{flex:1 1 100%}#ex_root .ex-dml,#ex_root .ex-dml2,#ex_root .ex-pr,#ex_root .ex-g4,#ex_root .ex-g3{grid-template-columns:1fr}#ex_root .ex-of>header{flex-wrap:wrap}#ex_root .ex-st{width:100%;margin-left:38px}}
+#ex_root .ex-passo{margin:22px 0 0;scroll-margin-top:150px}#ex_root #ex_out,#ex_root .ex-of,#ex_root #ex_cat,#ex_root #ex_cfgbox{scroll-margin-top:150px}
+#ex_root .ex-h{display:flex;align-items:center;gap:12px;margin:0 0 12px;font:700 20px/1.25 "Public Sans",system-ui,sans-serif;color:var(--ink)}#ex_root .ex-h>span{flex:none;width:34px;height:34px;border-radius:99px;display:grid;place-items:center;font-size:17px;background:light-dark(#1351b4,#2f6bd3);color:#fff}#ex_root .ex-h b{font:inherit}
+#ex_root .ex-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#ex_root .ex-tile{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:76px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:400 14px/1.35 "Public Sans",system-ui,sans-serif;cursor:pointer}
+#ex_root .ex-tile:hover,#ex_root .ex-tile:focus-visible{border-color:var(--hot)}#ex_root .ex-tile[aria-pressed="true"]{border-color:var(--hot);background:var(--tint)}
+#ex_root .ex-tile b{display:block;font-size:17px;font-weight:700;line-height:1.25}#ex_root .ex-tile small{display:block;margin-top:2px;font-size:13.5px;color:var(--soft)}#ex_root .ex-tile svg{flex:none;width:28px;height:28px;fill:none;stroke:var(--hot);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ex_root .ex-perg{margin:18px 0 10px;font-size:17px;font-weight:700}#ex_root #ex_ops .ex-tiles.d2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ex_root .ex-feito{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#ex_root .ex-feito p{margin:0;flex:1 1 220px;min-width:0;font-size:15.5px;line-height:1.4;overflow-wrap:anywhere}#ex_root .ex-feito .btn{min-height:40px;padding:6px 14px;font-size:14px}#ex_root .ex-quem{margin-top:16px}
+#ex_root .ex-dica{margin:0 0 8px;font-size:14.5px;color:var(--soft)}
+#ex_root .ex-psum dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:5px 12px;margin:0;font-size:15px;line-height:1.4}#ex_root .ex-psum dt{color:var(--soft);font-size:14px}#ex_root .ex-psum dd{margin:0;font-weight:600;overflow-wrap:anywhere}#ex_root .ex-psum .row{margin:12px 0 0}
+#ex_root .ex-mais2{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:0 14px}#ex_root .ex-mais2>summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:14.5px}#ex_root .ex-mais2[open]{padding-bottom:14px}
+#ex_root details.box{margin-top:16px}#ex_root #ex_cat .ex-fn{border-top:0;margin-top:0;padding-top:0}#ex_root #ex_p_movbox{padding-top:4px}#ex_root #ex_p_movbox .in{max-width:260px}
+@media (max-width:640px){#ex_root .ex-tiles,#ex_root #ex_ops .ex-tiles.d2{grid-template-columns:minmax(0,1fr)}#ex_root .ex-tiles{gap:8px}#ex_root .ex-tile{min-height:62px;padding:9px 12px}#ex_root .ex-passo,#ex_root #ex_out{scroll-margin-top:90px}#ex_root .ex-psum dl{grid-template-columns:minmax(0,1fr);gap:0}#ex_root .ex-psum dd{margin:0 0 8px}}
 </style>
 <div id="ex_root">
   <h2 class="t2">Gerador de expedientes</h2>
-  <p class="lead">Cole a decisão e monte o ofício ou o auto de divisão em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
-  <label class="fl" for="ex_tipo">Que documento você vai gerar</label><select class="in" id="ex_tipo"></select>
-  <div id="ex_ofq"><p class="fl" id="ex_ofqr">De onde vem este ofício</p><div class="ex-modo ex-fases" role="group" aria-labelledby="ex_ofqr" style="margin-bottom:6px"><button type="button" data-ofq="dec" aria-pressed="true">Cumprimento de decisão</button><button type="button" data-ofq="ord" aria-pressed="false">Ato ordinatório</button><button type="button" data-ofq="junta" aria-pressed="false">Perícia na Junta Médica</button></div><p class="small" id="ex_ofqn" style="margin:0 0 14px" aria-live="polite">Uma decisão ou um despacho mandou oficiar. O mov. é obrigatório e a cópia do ato vai anexa.</p></div>
+  <p class="lead">Três passos: escolha o documento, cole o processo e confira.</p>
+  <select id="ex_tipo" hidden></select>
   <div class="ex-info ex-novo" id="ex_novo" hidden><p id="ex_novotx"></p><div class="row"><button type="button" class="btn ghost" id="ex_novoig"></button><button type="button" class="btn ghost" id="ex_novovt"></button></div></div>
 
-  <details class="box" id="ex_cfgbox">
-    <summary>Dados da serventia <small id="ex_cfgsum">preencha uma vez; fica salvo neste navegador</small></summary>
-    <div class="ex-pr">
-      <div><label class="fl" for="ex_c_comarca">Comarca</label><input class="in" id="ex_c_comarca" data-c="comarca" placeholder="ex.: Comarca de Hidrolândia"></div>
-      <div><label class="fl" for="ex_c_cidade">Cidade da data</label><input class="in" id="ex_c_cidade" data-c="cidade" placeholder="ex.: Hidrolândia"></div>
-    </div>
-    <label class="fl" for="ex_c_vara">Vara ou serventia, como sai no cabeçalho</label><input class="in" id="ex_c_vara" data-c="vara" placeholder="ex.: 1ª Vara Judicial - Cível e Juizado Especial Cível">
-    <label class="fl" for="ex_c_end">Endereço</label><input class="in" id="ex_c_end" data-c="end">
-    <div class="ex-pr">
-      <div><label class="fl" for="ex_c_contato">Telefones e balcão virtual</label><input class="in" id="ex_c_contato" data-c="contato"></div>
-      <div><label class="fl" for="ex_c_whats">WhatsApp da serventia <span class="ex-src">opcional; usado na resposta do perito</span></label><input class="in" id="ex_c_whats" data-c="whats" inputmode="tel" placeholder="número institucional, com DDD"></div>
-      <div><label class="fl" for="ex_c_email">Canal para resposta, padrão</label><input class="in" id="ex_c_email" data-c="email" inputmode="email" placeholder="e-mail institucional da serventia ou Malote Digital"></div>
-    </div>
-    <div class="ex-g4">
-      <div><label class="fl" for="ex_c_magCargo">Magistrado(a) da unidade</label><select class="in" id="ex_c_magCargo" data-c="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
-      <div><label class="fl" for="ex_c_magNome">Nome <span class="ex-src">usado quando nenhuma decisão é colada</span></label><input class="in" id="ex_c_magNome" data-c="magNome"></div>
-    </div>
-    <div class="ex-pr">
-      <div><label class="fl" for="ex_c_nome">Quem assina</label><input class="in" id="ex_c_nome" data-c="nome"></div>
-      <div><label class="fl" for="ex_c_cargosel">Cargo</label><select class="in" id="ex_c_cargosel"><option value="">Escolha o cargo</option><option>Gestor de Escrivania</option><option>Analista Judiciário</option><option>Assistente de Secretaria</option><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Assessor de Juiz</option><option>Assessora de Juiz</option><option value="outro">Outro…</option></select><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="Digite o cargo" style="margin-top:8px" hidden></div>
-    </div>
-    <p class="small" id="ex_c_cargonota" hidden>O cargo vem do cadastro da equipe (campo "Cargo na assinatura"). Para mudar, peça ao gestor.</p>
-    <p class="small" id="ex_c_juiznota" hidden>Com o cargo de Juiz ou Juíza de Direito, assina quem está indicado em "Por ordem", e o ofício sai sem a fórmula "por ordem".</p>
-    <p class="small">O canal para resposta é o padrão dos ofícios; em cada ofício dá para trocar por Malote Digital ou outro. Use o e-mail institucional da serventia, nunca um e-mail pessoal.</p>
-  </details>
+  <section class="ex-passo" id="ex_ps1">
+    <h3 class="ex-h"><span>1</span><b>Escolha o documento</b></h3>
+    <div id="ex_ps1ab"><div class="ex-tiles" id="ex_tiles"></div><div id="ex_ops" hidden></div></div>
+    <div class="ex-feito" id="ex_ps1ok" hidden><p id="ex_ps1tx"></p><button type="button" class="btn ghost" id="ex_ps1tr">Trocar documento</button></div>
+  </section>
 
-  <label class="fl" for="ex_in" id="ex_inrot">Cole a decisão (o texto copiado da tela do Projudi, com o bloco das partes no fim)</label>
-  <textarea id="ex_in" class="ta" placeholder="Cole aqui a decisão ou o despacho que manda oficiar ou lavrar o auto"></textarea>
-  <div class="row"><button type="button" class="btn" id="ex_ler">Ler a decisão</button><button type="button" class="btn ghost" id="ex_manual">Preencher sem decisão</button></div>
-  <p class="small" id="ex_msg" hidden></p>
+  <section class="ex-passo" id="ex_ps2" hidden>
+    <h3 class="ex-h"><span>2</span><b id="ex_inrot">Cole a decisão</b></h3>
+    <div id="ex_ps2ab">
+      <p class="ex-dica" id="ex_indica">Copie o texto inteiro da tela do Projudi. Autos, classe e partes são preenchidos sozinhos.</p>
+      <textarea id="ex_in" class="ta" aria-labelledby="ex_inrot" placeholder="Clique aqui e cole (Ctrl + V)"></textarea>
+      <div class="row"><button type="button" class="btn" id="ex_ler">Continuar</button><button type="button" class="btn ghost" id="ex_manual">Digitar os dados</button></div>
+    </div>
+    <div class="ex-feito" id="ex_ps2ok" hidden><p id="ex_ps2tx"></p><button type="button" class="btn ghost" id="ex_ps2tr">Trocar processo</button></div>
+    <p class="small" id="ex_msg" hidden></p>
+  </section>
 
+
+
+
+  <section class="ex-passo" id="ex_ps3" hidden>
   <div id="ex_out" hidden>
-    <p class="ex-sec">Processo</p>
-    <div class="box">
+    <h3 class="ex-h"><span>3</span><b>Confira e preencha o que falta</b></h3>
+    <div class="box ex-psum" id="ex_psum"></div>
+    <div class="box" id="ex_pbox" hidden>
       <div class="ex-pr">
         <div><label class="fl" for="ex_p_autos">Autos</label><input class="in" id="ex_p_autos" data-p="autos"></div>
         <div><label class="fl" for="ex_p_serventia">Serventia <span class="ex-src">ex.: Vara Cível</span></label><input class="in" id="ex_p_serventia" data-p="serventia" list="ex_servs" autocomplete="off"><datalist id="ex_servs"></datalist></div>
@@ -103,20 +106,22 @@
         <div><label class="fl" for="ex_p_magCargo" id="ex_p_magrot">Por ordem</label><select class="in" id="ex_p_magCargo" data-p="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
         <div><label class="fl" for="ex_p_magNome">Nome <span class="ex-src" id="ex_p_magsrc"></span></label><input class="in" id="ex_p_magNome" data-p="magNome"></div>
       </div>
-      <div class="ex-pr" id="ex_p_movbox"><div><label class="fl" for="ex_p_mov">Mov. da decisão<span class="ex-req">obrigatório</span></label><input class="in" id="ex_p_mov" data-p="mov" inputmode="numeric" placeholder="ex.: 36"></div><div></div></div>
       <p class="small" id="ex_p_src"></p>
-      <div class="ex-info" id="ex_forca" hidden>Esta decisão já tem <b>força de ofício</b> (art. 136 do Código de Normas e Procedimentos do Foro Judicial). Se o destinatário aceitar a própria decisão, o ofício separado é dispensável.</div>
+      <div class="row"><button type="button" class="btn ghost" id="ex_pfecha">Pronto, fechar</button></div>
     </div>
+    <div class="ex-info" id="ex_forca" hidden>Esta decisão já tem <b>força de ofício</b> (art. 136 do Código de Normas e Procedimentos do Foro Judicial). Se o destinatário aceitar a própria decisão, o ofício separado é dispensável.</div>
+    <div class="box" id="ex_p_movbox" style="margin-top:12px"><div><label class="fl" for="ex_p_mov">Mov. da decisão<span class="ex-req">obrigatório</span></label><input class="in" id="ex_p_mov" data-p="mov" inputmode="numeric" placeholder="ex.: 36"></div></div>
     <div id="ex_ofi">
     <p class="ex-sec" id="ex_cnt"></p>
     <div id="ex_cards"></div>
-    <div class="row"><button type="button" class="btn ghost" id="ex_add">+ Outro ofício para estes autos</button><button type="button" class="btn" data-novo="1">Novo ato neste processo</button></div>
+    <div class="row"><button type="button" class="btn ghost" id="ex_add">+ Outro ofício para estes autos</button><button type="button" class="btn ghost" data-novo="1">Novo ato neste processo</button></div>
     </div>
     <div id="ex_cat" hidden>
       <div id="ex_catf"></div>
       <div class="box">
         <div class="ex-fn"><div><label class="fl" for="ex_catarq">Nome do arquivo</label><input class="in" id="ex_catarq"></div>
-          <button type="button" class="btn ghost" id="ex_catver">Ver prévia</button><button type="button" class="btn ghost" id="ex_cathtml">Copiar para o Projudi</button><button type="button" class="btn" id="ex_catpdf">Baixar o PDF</button><button type="button" class="btn" data-novo="1">Novo ato neste processo</button></div>
+          <p class="ex-dica" id="ex_catcomo" style="flex:1 1 100%;margin:0"></p>
+          <button type="button" class="btn ghost" id="ex_catver">Ver prévia</button><button type="button" class="btn ghost" id="ex_cathtml">Copiar para o Projudi</button><button type="button" class="btn" id="ex_catpdf">Baixar o PDF</button><button type="button" class="btn ghost" data-novo="1">Novo ato neste processo</button></div>
         <p class="ex-miss" id="ex_catmiss" hidden></p>
       </div>
     </div>
@@ -172,17 +177,46 @@
         <div class="ex-pr" id="ex_a_dispbox" hidden><div><label class="fl" for="ex_a_dispMov">Mov. da decisão que dispensou a perícia</label><input class="in" id="ex_a_dispMov" data-a="dispMov" inputmode="numeric"></div><div></div></div>
         <p class="small">Assinam o juiz, o perito (art. 597, § 2º, do CPC) e quem lavra o auto, indicado em Dados da serventia.</p>
         <div class="ex-fn"><div><label class="fl" for="ex_a_arquivo">Nome do arquivo do auto <span class="ex-src">cada folha baixa pelo botão do próprio cartão</span></label><input class="in" id="ex_a_arquivo" data-a="arquivo"></div>
-          <button type="button" class="btn ghost" id="ex_a_ver">Ver prévia</button><button type="button" class="btn ghost" id="ex_a_html">Copiar para o Projudi</button><button type="button" class="btn" id="ex_a_baixar">Baixar o auto</button><button type="button" class="btn" data-novo="1">Novo ato neste processo</button></div>
+          <button type="button" class="btn ghost" id="ex_a_ver">Ver prévia</button><button type="button" class="btn ghost" id="ex_a_html">Copiar para o Projudi</button><button type="button" class="btn" id="ex_a_baixar">Baixar o auto</button><button type="button" class="btn ghost" data-novo="1">Novo ato neste processo</button></div>
         <div class="box" style="margin-top:14px"><p class="fl" style="margin:0 0 4px"><b>Auto e folhas num documento só</b></p>
           <p class="small" style="margin:0 0 10px">Cada documento começa em página nova, inteiro, com "Assinado eletronicamente" no fim. Insira uma vez no Projudi e o juiz assina uma vez.</p>
           <div class="row"><button type="button" class="btn ghost" id="ex_j_ver">Ver prévia</button><button type="button" class="btn" id="ex_j_html">Copiar tudo para o Projudi</button><button type="button" class="btn ghost" id="ex_j_baixar">Baixar tudo em PDF</button></div></div>
         <p class="ex-miss" id="ex_a_miss" hidden></p>
       </div>
     </div>
+    <div class="ex-feito ex-quem"><p id="ex_quem"></p><button type="button" class="btn ghost" id="ex_quemtr">Trocar</button></div>
   </div>
+  </section>
 
-  <div class="box" style="margin-top:28px" id="ex_como_cat" hidden>
-    <p class="lt">Como funciona</p>
+  <details class="box" id="ex_cfgbox" hidden>
+    <summary>Dados da serventia <small id="ex_cfgsum">preencha uma vez; fica salvo neste navegador</small></summary>
+    <div class="ex-pr">
+      <div><label class="fl" for="ex_c_comarca">Comarca</label><input class="in" id="ex_c_comarca" data-c="comarca" placeholder="ex.: Comarca de Hidrolândia"></div>
+      <div><label class="fl" for="ex_c_cidade">Cidade da data</label><input class="in" id="ex_c_cidade" data-c="cidade" placeholder="ex.: Hidrolândia"></div>
+    </div>
+    <label class="fl" for="ex_c_vara">Vara ou serventia, como sai no cabeçalho</label><input class="in" id="ex_c_vara" data-c="vara" placeholder="ex.: 1ª Vara Judicial - Cível e Juizado Especial Cível">
+    <label class="fl" for="ex_c_end">Endereço</label><input class="in" id="ex_c_end" data-c="end">
+    <div class="ex-pr">
+      <div><label class="fl" for="ex_c_contato">Telefones e balcão virtual</label><input class="in" id="ex_c_contato" data-c="contato"></div>
+      <div><label class="fl" for="ex_c_whats">WhatsApp da serventia <span class="ex-src">opcional; usado na resposta do perito</span></label><input class="in" id="ex_c_whats" data-c="whats" inputmode="tel" placeholder="número institucional, com DDD"></div>
+      <div><label class="fl" for="ex_c_email">Canal para resposta, padrão</label><input class="in" id="ex_c_email" data-c="email" inputmode="email" placeholder="e-mail institucional da serventia ou Malote Digital"></div>
+    </div>
+    <div class="ex-g4">
+      <div><label class="fl" for="ex_c_magCargo">Magistrado(a) da unidade</label><select class="in" id="ex_c_magCargo" data-c="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
+      <div><label class="fl" for="ex_c_magNome">Nome <span class="ex-src">usado quando nenhuma decisão é colada</span></label><input class="in" id="ex_c_magNome" data-c="magNome"></div>
+    </div>
+    <div class="ex-pr">
+      <div><label class="fl" for="ex_c_nome">Quem assina</label><input class="in" id="ex_c_nome" data-c="nome"></div>
+      <div><label class="fl" for="ex_c_cargosel">Cargo</label><select class="in" id="ex_c_cargosel"><option value="">Escolha o cargo</option><option>Gestor de Escrivania</option><option>Analista Judiciário</option><option>Assistente de Secretaria</option><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Assessor de Juiz</option><option>Assessora de Juiz</option><option value="outro">Outro…</option></select><input class="in" id="ex_c_cargo" data-c="cargo" placeholder="Digite o cargo" style="margin-top:8px" hidden></div>
+    </div>
+    <p class="small" id="ex_c_cargonota" hidden>O cargo vem do cadastro da equipe (campo "Cargo na assinatura"). Para mudar, peça ao gestor.</p>
+    <p class="small" id="ex_c_juiznota" hidden>Com o cargo de Juiz ou Juíza de Direito, assina quem está indicado em "Por ordem", e o ofício sai sem a fórmula "por ordem".</p>
+    <p class="small">O canal para resposta é o padrão dos ofícios; em cada ofício dá para trocar por Malote Digital ou outro. Use o e-mail institucional da serventia, nunca um e-mail pessoal.</p>
+  </details>
+
+  <div id="ex_ajuda" hidden>
+  <details class="box" id="ex_como_cat" hidden>
+    <summary>Dúvidas? Veja como funciona</summary>
     <ul class="small" style="margin:0;padding-left:18px">
       <li>Atos ordinatórios e certidões pedem só os autos e, quando for o caso, a posição da parte. Para os demais documentos, cole a decisão, a capa ou a tela de Responsáveis do Projudi: autos, serventia, classe e partes saem dali.</li>
       <li>No ato ordinatório, marque um ou mais atos da lista. Cada ato marcado vira uma seção do mesmo documento, com as opções que aparecem abaixo dele.</li>
@@ -192,10 +226,10 @@
       <li>O cabeçalho, a serventia e quem assina vêm de Dados da serventia. Confira antes da primeira vez.</li>
       <li>Tudo é feito neste navegador. Nada do que é colado ou preenchido é enviado a lugar nenhum.</li>
     </ul>
-  </div>
+  </details>
 
-  <div class="box" style="margin-top:28px" id="ex_como_auto" hidden>
-    <p class="lt">Como funciona o auto de divisão</p>
+  <details class="box" id="ex_como_auto" hidden>
+    <summary>Dúvidas? Veja como funciona</summary>
     <ul class="small" style="margin:0;padding-left:18px">
       <li>O auto e as folhas de pagamento (uma por quinhão, art. 597, § 1º, do CPC) são documentos distintos, cada um com cabeçalho e assinaturas, porque cada folha segue sozinha ao registro do seu quinhão.</li>
       <li>Saem juntos, em páginas separadas, pelo botão <b>Copiar tudo para o Projudi</b>: uma inserção e uma assinatura do juiz para todo o conjunto. Os botões de cada cartão continuam dando cada documento sozinho.</li>
@@ -204,17 +238,18 @@
       <li>Com o memorial do quinhão colado, a ferramenta lê os vértices, os azimutes, as distâncias e as confrontações, confere o perímetro e a área pelas coordenadas e monta a tabela da linha divisória. Confira os números com o memorial antes de assinar.</li>
       <li>Tudo é feito neste navegador. Nada do que é colado ou preenchido é enviado a lugar nenhum.</li>
     </ul>
-  </div>
-  <div class="box" style="margin-top:28px" id="ex_como_ofi">
-    <p class="lt">Como funciona</p>
+  </details>
+  <details class="box" id="ex_como_ofi">
+    <summary>Dúvidas? Veja como funciona</summary>
     <ul class="small" style="margin:0;padding-left:18px">
-      <li>Marque de onde vem o ofício. <b>Cumprimento de decisão</b> exige o mov. e leva a cópia do ato. <b>Ato ordinatório</b> é o ofício que a Secretaria expede sem decisão que o determine: não pede mov. e cita os arts. 152, VI, e 203, § 4º, do CPC.</li>
-      <li>No cumprimento de decisão, cole o texto dela. A ferramenta acha as ordens de ofício ("oficie-se", "expeça-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício por destinatário. Para mandar o mesmo ofício a mais de um, use <b>Adicionar destinatário</b>: os nomes saem um embaixo do outro no mesmo documento. Ela não avalia condições da decisão: confira se a ordem já pode ser cumprida.</li>
+      <li>Se uma decisão mandou oficiar, o mov. é obrigatório e a cópia do ato vai anexa. Se nenhuma mandou, o ofício sai como ato ordinatório: não pede mov. e cita os arts. 152, VI, e 203, § 4º, do CPC.</li>
+      <li>Havendo decisão, cole o texto dela. A ferramenta acha as ordens de ofício ("oficie-se", "expeça-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício por destinatário. Para mandar o mesmo ofício a mais de um, use <b>Adicionar destinatário</b>: os nomes saem um embaixo do outro no mesmo documento. Ela não avalia condições da decisão: confira se a ordem já pode ser cumprida.</li>
       <li>Autos, serventia, classe, partes e, no cumprimento de decisão, magistrado saem do texto colado. A classe precisa ser a da TPU; se não bater, o campo avisa. Confira tudo antes de assinar.</li>
       <li><b>Baixar PDF</b> dá o arquivo com nome descritivo, para juntar por upload quando o servidor assina. <b>Copiar para o Projudi</b> leva o ofício em HTML para colar no editor, que é o caminho quando quem assina é o magistrado.</li>
       <li>Tudo é feito neste navegador. A decisão colada e os dados preenchidos não são enviados a lugar nenhum.</li>
     </ul>
     <p class="small">Texto impessoal, sem "Vossa Senhoria": o Decreto nº 9.758/2019 veda as formas de tratamento na comunicação com agentes públicos federais, e o mesmo ofício serve a qualquer destinatário. O aviso do Disque 100 (art. 2º da Recomendação CNJ nº 111/2021) sai nos ofícios e editais.</p>
+  </details>
   </div>
 </div>
 </section>
