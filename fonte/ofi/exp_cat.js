@@ -107,6 +107,33 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Este edital será publicado no sítio do Tribunal de Justiça do Estado de Goiás e na Plataforma de Editais do Conselho Nacional de Justiça, com certidão nos autos (art. 257, II, do CPC)."});
   return B}},
 
+// publicação da sentença de interdição (art. 755, § 3º, do CPC): nomes, causa, limites e o que a pessoa pratica sozinha.
+// Sem CPF nem endereço: a lei não pede, e o edital fica na internet.
+{id:"edital-interdicao",arq:"Edital da sentenca de interdicao",grupo:"Editais",d100:1,nome:"Edital · sentença de interdição",
+ titulo:"Edital",sub:"Publicação da sentença de interdição",quem:"ordem",obsFim:1,
+ campos:[
+  {k:"mov",r:"Mov. da sentença",t:"in",ph:"ex.: 60",req:1,meia:1},{k:"dtSent",r:"Data da sentença",t:"data",req:1,meia:1},
+  {k:"curNome",r:"Pessoa curatelada",t:"in",lista:1,req:1,meia:1},{k:"cdNome",r:"Pessoa curadora",t:"in",lista:1,req:1,meia:1},
+  {k:"causa",r:"Causa da interdição",t:"in",ph:"como está na sentença",req:1},
+  {k:"limites",r:"Limites da curatela",t:"ta",lin:90,req:1,ph:"copie da sentença os limites que o juiz fixou"},
+  {k:"sozinha",r:"O que a pessoa curatelada pode fazer sozinha",t:"ta",lin:60,ph:"se a sentença disser, copie aqui",d:"em branco, saem os atos pessoais do art. 85 da Lei n. 13.146/2015"},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"}],
+ aviso:"São três publicações no DJEN, com 10 dias entre uma e outra. O mesmo edital serve para as três.",
+ pre(d,P){const um=v=>{const L=ofiLista(v).filter(Boolean);return L.length===1&&!/minist[ée]rio p[úu]blico/i.test(L[0])?L[0]:""};
+  if(d.curNome==null&&um(P.passivo))d.curNome=um(P.passivo);if(d.cdNome==null&&um(P.ativo))d.cdNome=um(P.ativo)},
+ blocos(d,c,P){const v=k=>String(d[k]||"").trim(),B=[{t:"quadro",linhas:expQuadro(P)}];
+  B.push({t:"par",texto:`${expPorOrdem(P)}e em cumprimento à sentença de ${expRef(d.mov)}, de ${MC_DT(d.dtSent)||"[data]"}, este edital torna pública a interdição da pessoa indicada abaixo, nos termos do art. 755, § 3º, do Código de Processo Civil (CPC).`.replace(/^e em/,"Em")});
+  B.push({t:"secao",texto:"Interdição"},{t:"quadro",linhas:[["Pessoa curatelada",v("curNome"),1],["Pessoa curadora",v("cdNome"),1],["Causa",v("causa")]]});
+  B.push({t:"secao",texto:"Limites da curatela"});expParas(d.limites||"[limites fixados na sentença]").forEach(x=>B.push({t:"par",texto:expPonto(x)}));
+  B.push({t:"secao",texto:"O que a pessoa curatelada pode fazer sozinha"});
+  if(v("sozinha"))expParas(d.sozinha).forEach(x=>B.push({t:"par",texto:expPonto(x)}));
+  else B.push({t:"par",texto:"Os atos pessoais, entre eles os relativos ao próprio corpo, à sexualidade, ao matrimônio, à privacidade, à educação, à saúde, ao trabalho e ao voto, que a curatela não alcança (art. 85, § 1º, da Lei n. 13.146/2015)."});
+  B.push({t:"secao",texto:"Publicação"});
+  // prática da vara (Franco, 17/12/2026): só o diário. O DJEN é também a Plataforma de Editais do CNJ (página do CNJ, Res. 455/2022)
+  B.push({t:"par",texto:"Este edital será publicado no Diário de Justiça Eletrônico Nacional (DJEN), por 3 (três) vezes, com intervalo de 10 (dez) dias (art. 755, § 3º, do CPC)."});
+  return expFecho(B)},
+ desc(d){return expDesc80("Edital da sentença de interdição"+(String(d.curNome||"").trim()?" de "+String(d.curNome).trim():"")+(expMov(d.mov)?` (mov. ${expMov(d.mov)})`:""),1)}},
+
 {id:"penhora-imovel",arq:"Termo de penhora - imovel",grupo:"Penhora",nome:"Termo de penhora · imóvel",
  titulo:"Termo de penhora",sub:"Imóvel, por termo nos autos",quem:"juiz",
  campos:[

@@ -318,8 +318,8 @@ const TIPOS=[
  {n:"Remessa",s:"Enviar a uma Central ou ao CEJUSC",i:"rem",o:[["remessa"]]},
  {n:"Alvará",s:"Liberar valor ou autorizar um ato",i:"alv",p:"O valor está em conta judicial?",o:[
    ["alvara-hibrido","Sim, está em conta judicial","Alvará híbrido, para a transferência bancária."],["alvara-autorizacao","Não, está em outro lugar","INSS, FGTS, banco, restituição de imposto ou outra autorização."]]},
- {n:"Edital de citação",s:"Citar quem não foi encontrado",i:"edi",p:"Quem vai ser citado?",o:[
-   ["edital-incerto","Pessoa em local incerto","O nome é conhecido, o endereço não."],["edital-incertos","Interessados incertos","Não se sabe quem são, como na usucapião."]]},
+ {n:"Edital",s:"Citação ou sentença de interdição",i:"edi",p:"Para que serve o edital?",o:[
+   ["edital-incerto","Citar pessoa em local incerto","O nome é conhecido, o endereço não."],["edital-incertos","Citar interessados incertos","Não se sabe quem são, como na usucapião."],["edital-interdicao","Publicar sentença de interdição","O art. 755, § 3º, do CPC manda dar publicidade."]]},
  {n:"Termo de penhora",s:"Imóvel, veículo, quotas, rosto dos autos",i:"pen",p:"O que foi penhorado?",o:[
    ["penhora-imovel","Imóvel",""],["penhora-veiculo","Veículo",""],["penhora-quotas","Quotas ou ações de sociedade",""],["penhora-diversos","Outros bens e direitos",""],["penhora-rosto","Rosto dos autos de outro processo","O executado tem algo a receber em outra ação. Vai para o juízo de lá."]]},
  {n:"Termo de curatela",s:"Provisória ou definitiva",i:"cur",p:"Qual curatela?",o:[
