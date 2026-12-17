@@ -722,8 +722,8 @@ function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.
 // documento que se envia por e-mail depois de assinado (edital, ao diário): destinatário, assunto, texto e anexos prontos
 function envPinta(){const b=$("ex_catenv"),v=CAT&&CAT.envio?CAT.envio(CATD,{...(P||{}),magCargo:$("ex_p_magCargo").value},cfg):null;b.hidden=!v;b._v=v;if(!v)return;
   const ln=(r,k,x)=>`<div class="ex-envl"><span class="ex-clr">${r}</span><span class="ex-envt">${esc(x)}</span><button type="button" class="btn ghost" data-env="${k}" aria-label="Copiar: ${r.toLowerCase()}">Copiar</button></div>`;
-  b.innerHTML=`<p class="ex-sec">Depois de assinado, envie ao diário</p><div class="box">${ln("Para","para",v.para)}${ln("Assunto","assunto",v.assunto)}${ln("Mensagem","texto",v.texto)}
-    <p class="small" style="margin:10px 0 0"><b>Anexe em PDF os ${v.anexos.length} documentos listados na mensagem.</b> Quando o diário responder, certifique nos autos a edição e a data.</p></div>`}
+  b.innerHTML=`<p class="ex-sec">Deixe o e-mail ao diário em rascunho</p><div class="box"><p class="small" style="margin:0 0 4px">Redija agora o e-mail no Gmail da comarca, com os dados abaixo, e deixe salvo em Rascunhos. Depois que o juiz assinar, quem for expedir abre o rascunho, anexa em PDF os ${v.anexos.length} documentos listados na mensagem e envia.</p>${ln("Para","para",v.para)}${ln("Assunto","assunto",v.assunto)}${ln("Mensagem","texto",v.texto)}
+    <p class="small" style="margin:10px 0 0">Quando o diário responder, certifique nos autos a edição e a data.</p></div>`}
 $("ex_catenv").addEventListener("click",e=>{const b=e.target.closest("[data-env]"),v=$("ex_catenv")._v;if(!b||!v)return;
   autoCopiaTxt(v[b.dataset.env],ok=>{b.textContent=ok?"Copiado":"Copie à mão";setTimeout(()=>{b.textContent="Copiar"},2000)},()=>{b.textContent="Copie à mão"})});
 async function catGera(acao,bt){
