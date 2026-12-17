@@ -35,13 +35,13 @@ function expSocAcoes(d){return /anônima/.test(d.socTipo||"")}
 
 // UHD é palavra feminina: uma, duas, vinte e uma
 function uhdExt(n){return ofiExtenso(n).replace(/\bum$/,"uma").replace(/\bdois$/,"duas").replace(/centos\b/g,"centas")}
-// lê, da decisão colada, o parágrafo que fixou os UHD: quantidade, nome, item da tabela e o próprio trecho.
+// lê, da decisão colada, o parágrafo que fixou os UHD: quantidade, nome, OAB e o próprio trecho.
 // Com mais de um parágrafo (dois nomeados), não adivinha: fica tudo em branco.
 function uhdLe(txt){const L=String(txt||"").split(/\n+/).map(x=>x.replace(/\s+/g," ").trim()).filter(x=>/\bUHDs?\b|unidades? de honor[áa]rios dativos/i.test(x)&&/arbitr|fix|\d/i.test(x));
   if(L.length!==1)return{};const p=L[0],o={trecho:p.replace(/\s*Expe[çc]a-se[^.]*\.?\s*$/i,"")};
   const q=p.match(/(\d{1,3}(?:,\d+)?)\s*(?:\([^)]*\)\s*)?(?:UHDs?\b|unidades? de honor)/i);if(q)o.uhd=String(q[1]).replace(/^0+(?=\d)/,"");
   const n=[...p.matchAll(/\bDr(?:a|\.ª|ª)?\.?\s+((?:[A-ZÀ-Ý][\wÀ-ÿ'-]*)(?:\s+(?:d[aeo]s?\s+|e\s+)?[A-ZÀ-Ý][\wÀ-ÿ'-]*)+)/g)];if(n.length===1)o.advNome=n[0][1];
-  const i=p.match(/\bitem\s+(\d+(?:\.\d+)*)/i);if(i)o.item=i[1];const b=p.match(/\bOAB\s*[\/-]?\s*([A-Z]{2})?[^\d]{0,12}(\d[\d.]*\d)/);if(b)o.advOab="OAB/"+(b[1]||"GO")+" "+b[2];
+  const b=p.match(/\bOAB\s*[\/-]?\s*([A-Z]{2})?[^\d]{0,12}(\d[\d.]*\d)/);if(b)o.advOab="OAB/"+(b[1]||"GO")+" "+b[2];
   return o}
 
 /* ---------- o catálogo ---------- */
@@ -398,32 +398,28 @@ const EXP_DOCS=[
  campos:[
   {k:"advNome",r:"Quem atuou (nome completo)",t:"in",ph:"sem Dr. ou Dra.",req:1,meia:1},
   {k:"advOab",r:"OAB",t:"in",ph:"ex.: OAB/GO 00.000",req:1,meia:1},
-  {k:"assist",r:"Parte assistida",t:"in",lista:1,req:1,meia:1},
   {k:"atu",r:"Atuou como",t:"sel",op:["Selecione","Defesa dativa da parte autora","Defesa dativa da parte ré","Curadoria especial","Ato isolado (audiência ou diligência)"],req:1,meia:1},
+  {k:"assist",r:"Parte assistida",t:"in",lista:1,req:1,meia:1},
   {k:"movNom",r:"Mov. da nomeação",t:"in",ph:"ex.: 6",req:1,meia:1},
   {k:"fases",r:"Atos que praticou",t:"in",ph:"ex.: contestação (mov. 37) e acompanhamento até o fim",req:1,meia:1},
-  {k:"movArb",r:"Mov. do ato que fixou os honorários",t:"in",ph:"ex.: 60",req:1,meia:1},
-  {k:"atoArb",r:"Ato que fixou",t:"sel",op:["Sentença","Decisão"],meia:1},
   {k:"uhd",r:"Quantidade de UHD",t:"in",ph:"ex.: 4",req:1,meia:1},
-  {k:"item",r:"Item da tabela",t:"in",ph:"ex.: 1.4",d:"se a decisão indicar",meia:1},
-  {k:"trecho",r:"Trecho que fixou os honorários",t:"ta",lin:90,req:1,ph:"copie da sentença ou da decisão"},
-  {k:"dtTrans",r:"Data do trânsito em julgado",t:"data",calc:{m:"transito"},meia:1},
-  {k:"movTrans",r:"Mov. da certidão do trânsito",t:"in",ph:"ex.: 66",meia:1},
+  {k:"movArb",r:"Mov. em que foram fixados",t:"in",ph:"ex.: 60",req:1,meia:1},
+  {k:"dtTrans",r:"Data do trânsito em julgado",t:"data",calc:{m:"transito"}},
   {k:"semTrans",r:"O processo ainda não transitou em julgado",t:"chk"},
-  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional",av:d=>d.semTrans?"A Lei estadual n. 9.785/1985 prevê que os honorários são fixados depois do trânsito em julgado. O pagamento pode ser recusado.":""}],
- pre(d,P){const u=uhdLe(P.txt);Object.keys(u).forEach(k=>{if(d[k]==null&&u[k])d[k]=u[k]});d._autos=P.autos||""},
+  {k:"trecho",r:"Trecho que fixou os honorários",t:"ta",lin:90,req:1,ph:"copie da sentença ou da decisão",av:d=>d.semTrans?"A Lei estadual n. 9.785/1985 prevê que os honorários são fixados depois do trânsito em julgado. O pagamento pode ser recusado.":""}],
+ // a parte assistida vem do polo, quando há uma pessoa só nele
+ pre(d,P){const u=uhdLe(P.txt);Object.keys(u).forEach(k=>{if(d[k]==null&&u[k])d[k]=u[k]});
+  const a=d.atu||"",N=(/autora/.test(a)?P.ativo:/ré$|especial/.test(a)?P.passivo:[])||[],L=ofiLista(N).filter(Boolean);
+  if(L.length===1&&(!String(d.assist||"").trim()||d.assist===d._assist)){d.assist=L[0];d._assist=L[0]}},
  faltam:d=>[...(/^Selec/.test(d.atu||"Selec")?["como atuou"]:[]),...(!d.semTrans&&!String(d.dtTrans||"").trim()?["data do trânsito em julgado"]:[]),
    ...(String(d.uhd||"").trim()&&!/^\d{1,3}(,\d+)?$/.test(String(d.uhd).trim())?["quantidade de UHD só com número"]:[])],
- blocos(d,c,P){const v=k=>String(d[k]||"").trim(),B=[{t:"quadro",linhas:expQuadro(P)}],n=v("uhd"),dt=MC_DT(d.dtTrans),at=/^Selec/.test(v("atu"))?"":v("atu");
-  B.push({t:"par",texto:"Certifico, para o pagamento de honorários de advocacia dativa pelo Estado de Goiás (arts. 4º e 10 da Lei estadual n. 9.785/1985), que constam destes autos a nomeação, a atuação e os honorários indicados abaixo."});
-  B.push({t:"secao",texto:"Atuação"});
-  B.push({t:"quadro",linhas:[["Nome",v("advNome"),1],["OAB",v("advOab"),1],["Parte assistida",v("assist")],["Atuou como",at],["Nomeação",expRef(d.movNom)],["Atos praticados",v("fases")]]});
-  B.push({t:"secao",texto:"Honorários"});
-  B.push({t:"quadro",linhas:[["Quantidade",n+(/^\d+$/.test(n)?" ("+uhdExt(+n)+")":"")+(n==="1"?" Unidade":" Unidades")+" de Honorários Dativos (UHD)",1],
-   ["Fixados em",(v("atoArb")||"Sentença")+" de "+expRef(d.movArb)],["Tabela",v("item")?"Item "+v("item").replace(/^item\s+/i,"")+" da tabela anexa à Portaria n. 77/2016 da SEGOV":""],
-   ["Trânsito em julgado",d.semTrans?"Ainda não ocorreu":dt+(expMov(d.movTrans)?" (mov. "+expMov(d.movTrans)+")":"")]].filter(x=>x[1])});
+ blocos(d,c,P){const v=k=>String(d[k]||"").trim(),B=[{t:"quadro",linhas:expQuadro(P)}],n=v("uhd"),at=/^Selec/.test(v("atu"))?"":v("atu");
+  B.push({t:"par",texto:"Certifico, para o pagamento pelo Estado de Goiás (arts. 4º e 10 da Lei estadual n. 9.785/1985), que constam destes autos a atuação e os honorários abaixo."});
+  B.push({t:"secao",texto:"Honorários dativos"});
+  B.push({t:"quadro",linhas:[["Nome",[v("advNome"),v("advOab")].filter(Boolean).join(", "),1],["Atuação",[at,"nomeação em "+expRef(d.movNom)].filter(Boolean).join(", ")],["Parte assistida",v("assist")],["Atos praticados",v("fases")],
+   ["Honorários",n+(/^\d+$/.test(n)?" ("+uhdExt(+n)+")":"")+" UHD, fixadas em "+expRef(d.movArb),1],
+   ["Trânsito em julgado",d.semTrans?"Ainda não ocorreu":MC_DT(d.dtTrans)]]});
   B.push({t:"destaque",rotulo:"Trecho que fixou os honorários",texto:"\""+v("trecho").replace(/\s*\n\s*/g," ").replace(/^["“]|["”]$/g,"")+"\""});
-  expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}));
   return B}},
 {id:"cert-narrativa",arq:"Certidao narrativa",grupo:"Certidões",nome:"Certidão narrativa",
  titulo:"Certidão narrativa",sub:"",quem:"servidor",
@@ -1215,7 +1211,7 @@ const CT_ITENS=[
   nao:"custas e despesas devidas ao Estado, que têm a Certidão de Crédito Judicial do TJGO (Decreto Judiciário n. 5.318/2025). Para protesto, o CPC prevê a do teor da decisão.",
   desc:d=>"Certidão de crédito"+(String(d.valor||"").trim()?" de "+String(d.valor).trim():"")+(expMov(d.movCalc)?", conforme cálculo de mov. "+expMov(d.movCalc):"")},
  {k:"cert-uhd",fs:"CSE",n:"Honorários dativos (UHD)",p:"o advogado ou a advogada dativa pedir ao Estado o pagamento dos honorários",
-  nao:"honorários de sucumbência ou de perito. Pela Portaria n. 77/2016, o Estado também não paga quando a parte assistida venceu e quem perdeu não tem gratuidade, nem quando o processo foi extinto por culpa de quem atuou. Antes de expedir, veja se já não há outra certidão nos autos.",
+  nao:"honorários de sucumbência ou de perito. Antes de expedir, veja se já não há outra certidão nos autos.",
   desc:d=>"Certidão de honorários dativos"+(String(d.uhd||"").trim()?", "+String(d.uhd).trim()+" UHD":"")+(String(d.advNome||"").trim()?", "+String(d.advNome).trim():"")},
  {k:"cert-narrativa",fs:"CSE",n:"Certidão narrativa",p:"contar o andamento do processo, a pedido da parte",
   desc:d=>"Certidão narrativa"+(String(d.situacao||"").trim()?": "+String(d.situacao).trim().replace(/\.$/,""):"")},
@@ -1238,6 +1234,7 @@ const CERTIDAO={id:"certidao",grupo:"Certidões",nome:"Certidão · escolher na 
   arqf(d){const it=ctAtual(d);if(!it)return"Certidao";const a=String(d.sub||"").trim();
     return it.def.arq+(it.def.livre&&a?" - "+ofiSemAcento(a).replace(/[\\\/:*?"<>|]/g,"-").slice(0,60):"")},
   desc(d){const it=ctAtual(d);return it?expDesc80(it.desc(d).replace(/\s*\n\s*/g," "),1).replace(/(\s(d[aeo]s?|[aeo]s?|em|n[ao]s?|para|com|por|mov\.|arq\.))+$/i,""):""},
+  redesenha(k){return k==="atu"},
   faltam(d){const it=ctAtual(d);return it?(it.def.faltam?it.def.faltam(d):[]):["a certidão (escolha na lista)"]},
   picker(d,P){const e=ofiHesc,f=ctFase(d,P),it=ctItem(d,P);
     const fase=`<p class="fl">Fase do processo <span class="ex-src">${d._faseManual?"escolhida à mão":String(P.classe||"").trim()?"pela classe; troque se for outra":"escolha para filtrar a lista"}</span></p>`+
