@@ -201,6 +201,42 @@ const EXP_DOCS=[
    if(String(d.prazo||"").trim())B.push({t:"par",texto:`Conforme a decisão, a sociedade tem o prazo de ${String(d.prazo).trim()} para apresentar balanço especial, na forma da lei; oferecer ${bem} aos demais sócios, observado o direito de preferência legal ou contratual; e, não havendo interesse dos sócios na aquisição, proceder à liquidação ${ac?"das ações":"das quotas"}, depositando em juízo o valor apurado, em dinheiro (art. 861, I a III, do CPC). Para evitar a liquidação, a própria sociedade pode adquiri-las sem redução do capital social e com utilização de reservas, para manutenção em tesouraria (art. 861, § 1º, do CPC).`})}
   return B}},
 
+// penhora no rosto dos autos (art. 860 do CPC): o executado discute um direito em outro processo; o termo é assinado
+// aqui e encaminhado ao juízo destinatário, para averbação com destaque
+{id:"penhora-rosto",arq:"Termo de penhora - rosto dos autos",grupo:"Penhora",nome:"Termo de penhora · no rosto dos autos",
+ titulo:"Termo de penhora",sub:"No rosto dos autos",quem:"juiz",
+ aviso:"Use quando a parte executada tem algo a receber em outro processo. Depois de assinado pelo juiz, encaminhe o termo ao juízo destinatário.",
+ campos:[
+  {k:"mov",r:"Mov. da decisão que determinou a penhora",t:"in",ph:"ex.: 36",req:1,meia:1},
+  {k:"rsAutos",r:"Número do outro processo",t:"in",ph:"o processo em que a penhora será anotada",req:1,meia:1},
+  {k:"rsJuizo",r:"Juízo destinatário",t:"in",ph:"ex.: 2ª Vara Cível da Comarca de Goiânia/GO",req:1},
+  {k:"rsPartes",r:"Partes do outro processo",t:"in",ph:"ex.: Fulano de Tal x Empresa Exemplo Ltda.",d:"opcional; ajuda o outro juízo a conferir"},
+  {k:"rsExec",r:"Executado, titular do direito penhorado",t:"in",lista:1,req:1,meia:1},{k:"rsExecCpf",r:"CPF ou CNPJ do executado",t:"in",meia:1},
+  {k:"rsExeq",r:"Exequente",t:"in",lista:1,req:1,meia:1},{k:"rsExeqCpf",r:"CPF ou CNPJ do exequente",t:"in",meia:1},
+  {k:"rsValor",r:"Valor da penhora",t:"in",ph:"ex.: R$ 25.000,00",d:"o limite que a decisão fixou",req:1,meia:1},
+  {k:"rsCalc",r:"Cálculo do valor",t:"in",ph:"ex.: atualizado até 30/11/2026, mov. 34",d:"opcional",meia:1},
+  {k:"rsDir",r:"Direito penhorado",t:"ta",lin:70,d:"em branco, saem os créditos, bens e direitos que couberem ao executado no outro processo",
+   ph:"ex.: o quinhão que couber ao executado na partilha; o crédito do cumprimento de sentença"},
+  {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais a decisão mandou"}],
+ pre(d,P){const E=P.ends||{},pe=(k,kc,v)=>{const n=(v||[]).map(x=>String(x||"").trim()).filter(Boolean)[0];if(d[k]==null&&n){d[k]=n;if(d[kc]==null&&(E[n]||{}).cpf)d[kc]=E[n].cpf}};
+  pe("rsExec","rsExecCpf",P.passivo);pe("rsExeq","rsExeqCpf",P.ativo);d._autos=P.autos||""},
+ faltam(d){const n=x=>String(x||"").replace(/\D/g,"");return n(d.rsAutos)&&n(d.rsAutos)===n(d._autos)?["o número do outro processo (o informado é o deste mesmo processo)"]:[]},
+ blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}],v=k=>String(d[k]||"").trim();
+  B.push({t:"par",texto:`Em cumprimento à decisão de ${expRef(d.mov)}, fica lavrado o presente termo de penhora nos autos, nos termos dos arts. 838 e 860 do Código de Processo Civil (CPC). Assim, fica penhorado, para garantia da execução e até o limite indicado, o direito que a parte executada discute no processo descrito abaixo.`});
+  B.push({t:"secao",texto:"Processo em que a penhora será averbada"});
+  B.push({t:"quadro",linhas:[["Juízo destinatário",v("rsJuizo"),1],["Autos n.",v("rsAutos"),1],["Partes",v("rsPartes")]].filter(x=>x[1])});
+  B.push({t:"secao",texto:"Penhora"});
+  B.push({t:"quadro",linhas:[["Executado",[v("rsExec"),v("rsExecCpf")?"CPF/CNPJ n. "+v("rsExecCpf"):""].filter(Boolean).join(", "),1],
+   ["Exequente",[v("rsExeq"),v("rsExeqCpf")?"CPF/CNPJ n. "+v("rsExeqCpf"):""].filter(Boolean).join(", ")],
+   ["Direito penhorado",v("rsDir").replace(/\s*\n\s*/g," ")||"Créditos, bens e direitos que forem adjudicados ou que couberem ao executado nesse processo"],
+   ["Limite",v("rsValor"),1],["Cálculo",v("rsCalc")]].filter(x=>x[1])});
+  B.push({t:"par",texto:"Fica a parte executada intimada da penhora (art. 841 do CPC)."});
+  B.push({t:"secao",texto:"Ao juízo destinatário"});
+  B.push({t:"par",texto:`Este juízo solicita a averbação da penhora, com destaque, nos autos indicados acima, para que ela se efetive nos bens que forem adjudicados ou que vierem a caber ao executado, até o limite da penhora (art. 860 do CPC). A confirmação da averbação e a notícia de crédito ou bem disponível devem ser enviadas${c.email?" pelo e-mail "+c.email+" ou":""} por Malote Digital, com o número destes autos.`});
+  if(v("obs")){B.push({t:"secao",texto:"Observação"});expParas(d.obs).forEach(x=>B.push({t:"par",texto:expPonto(x)}))}
+  return B},
+ desc(d){const a=ofiAutosCurto(String(d.rsAutos||"").trim());return expDesc80("Termo de penhora no rosto dos autos"+(a?" "+a:"")+(expMov(d.mov)?` (decisão de mov. ${expMov(d.mov)})`:""),1)}},
+
 {id:"adjudicacao",arq:"Auto de adjudicacao",grupo:"Expropriação",nome:"Auto de adjudicação",
  titulo:"Auto de adjudicação",sub:"Art. 877 do Código de Processo Civil",quem:"adj",
  campos:[

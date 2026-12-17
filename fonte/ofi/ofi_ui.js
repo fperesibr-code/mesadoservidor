@@ -317,8 +317,8 @@ const TIPOS=[
    ["alvara-hibrido","Sim, está em conta judicial","Alvará híbrido, para a transferência bancária."],["alvara-autorizacao","Não, está em outro lugar","INSS, FGTS, banco, restituição de imposto ou outra autorização."]]},
  {n:"Edital de citação",s:"Citar quem não foi encontrado",i:"edi",p:"Quem vai ser citado?",o:[
    ["edital-incerto","Pessoa em local incerto","O nome é conhecido, o endereço não."],["edital-incertos","Interessados incertos","Não se sabe quem são, como na usucapião."]]},
- {n:"Termo de penhora",s:"Imóvel, veículo, quotas e outros bens",i:"pen",p:"O que foi penhorado?",o:[
-   ["penhora-imovel","Imóvel",""],["penhora-veiculo","Veículo",""],["penhora-quotas","Quotas ou ações de sociedade",""],["penhora-diversos","Outros bens e direitos",""]]},
+ {n:"Termo de penhora",s:"Imóvel, veículo, quotas, rosto dos autos",i:"pen",p:"O que foi penhorado?",o:[
+   ["penhora-imovel","Imóvel",""],["penhora-veiculo","Veículo",""],["penhora-quotas","Quotas ou ações de sociedade",""],["penhora-diversos","Outros bens e direitos",""],["penhora-rosto","Rosto dos autos de outro processo","O executado tem algo a receber em outra ação. Vai para o juízo de lá."]]},
  {n:"Auto",s:"Adjudicação ou divisão de terras",i:"auto",p:"Qual auto?",o:[["adjudicacao","Adjudicação","O bem fica com o exequente ou outro legitimado."],["auto","Divisão de terras","Com as folhas de pagamento."]]}];
 // documento novo no catálogo que ainda não ganhou lugar acima não some da tela
 (function(){const tem=new Set(TIPOS.flatMap(t=>t.o.map(o=>o[0])).concat("ofi-junta")),f=EXP_DOCS.filter(d=>!tem.has(d.id));
