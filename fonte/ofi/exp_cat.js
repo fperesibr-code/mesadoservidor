@@ -80,7 +80,7 @@ const EXP_DOCS=[
   B.push({t:"secao",texto:"Advertência"});
   B.push({t:"par",texto:"Não havendo contestação, será decretada a revelia e nomeado curador especial (arts. 72, II, e 257, IV, do CPC). A petição inicial e os documentos podem ser consultados na Secretaria ou pelo Balcão Virtual indicado no cabeçalho."});
   B.push({t:"secao",texto:"Publicação"});
-  B.push({t:"par",texto:"Este edital será publicado no sítio do Tribunal de Justiça do Estado de Goiás e na Plataforma de Editais do Conselho Nacional de Justiça, com certidão nos autos (art. 257, II, do CPC)."});
+  B.push({t:"par",texto:"Este edital será publicado no Diário de Justiça Eletrônico Nacional (DJEN), com certidão nos autos (art. 257, II, do CPC)."});
   return B}},
 
 {id:"edital-incerto",arq:"Edital de citacao - local incerto",grupo:"Editais",d100:1,nome:"Edital de citação · pessoa em local incerto",
@@ -104,7 +104,7 @@ const EXP_DOCS=[
   B.push({t:"secao",texto:"Advertência"});
   B.push({t:"par",texto:"Não havendo contestação, será decretada a revelia e nomeado curador especial (arts. 72, II, e 257, IV, do CPC). A petição inicial e os documentos podem ser consultados na Secretaria ou pelo Balcão Virtual indicado no cabeçalho."});
   B.push({t:"secao",texto:"Publicação"});
-  B.push({t:"par",texto:"Este edital será publicado no sítio do Tribunal de Justiça do Estado de Goiás e na Plataforma de Editais do Conselho Nacional de Justiça, com certidão nos autos (art. 257, II, do CPC)."});
+  B.push({t:"par",texto:"Este edital será publicado no Diário de Justiça Eletrônico Nacional (DJEN), com certidão nos autos (art. 257, II, do CPC)."});
   return B}},
 
 // publicação da sentença de interdição (art. 755, § 3º, do CPC): nomes, causa, limites e o que a pessoa pratica sozinha.
