@@ -419,7 +419,7 @@ const EXP_DOCS=[
 {id:"ofi-junta",arq:"Oficio - Junta Medica",grupo:"Ofícios",d100:1,nome:"Ofício · Junta Médica, ação acidentária",
  titulo:"Ofício",sub:"",quem:"ordem",numera:true,
  campos:[
-  {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
+  {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1,livro:1},
   {k:"mov",r:"Mov. da decisão que determinou a perícia",t:"in",ph:"ex.: 36",req:1,meia:1},
   {k:"codigo",r:"Código de acesso aos autos",t:"in",ph:"ex.: 1A2B3C",meia:1},
   {k:"quesitos",r:"Quesitos além dos do Anexo II",t:"ta",lin:64,ph:"opcional"}],
