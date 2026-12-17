@@ -24,6 +24,14 @@ function expQuadro(P,cpf){
 function expAssin(quem,c,P){
   if(quem==="juiz")return {t:"assin",pessoas:[{nome:P.magNome,cargo:P.magCargo||"Juiz de Direito",obs:"Assinado eletronicamente"}]};
   return {t:"assin",pessoas:[{nome:c.nome,cargo:c.cargo,obs:quem==="ordem"?"Assinado eletronicamente, por ordem da autoridade judicial":"Assinado eletronicamente"}]}}
+// mandados: quem assina é escolha obrigatória, a cada mandado (d.quemAss). Por ordem, o documento traz o servidor e a
+// declaração de que assina por ordem do juiz, com o nome dele (na citação, art. 250, VI, do CPC). cuida: aviso quando é por ordem.
+const ASS_OP=["Selecione","O juiz","Servidor da Secretaria, por ordem do juiz"];
+const assQuem=d=>d.quemAss===ASS_OP[1]?"juiz":d.quemAss===ASS_OP[2]?"ordem":"";
+const assCampo=cuida=>({k:"quemAss",r:"Quem assina este mandado",t:"sel",op:ASS_OP,req:1,av:d=>assQuem(d)==="ordem"?cuida||"":""});
+const assFalta=d=>assQuem(d)?[]:["quem assina o mandado (o juiz ou o servidor, por ordem)"];
+function assPessoa(d,c,P){const q=assQuem(d),j=P.magCargo||"Juiz de Direito";
+  return q==="juiz"?{nome:P.magNome,cargo:j,obs:"Assinado eletronicamente"}:q==="ordem"?{nome:c.nome,cargo:c.cargo,por:`Por ordem de ${P.magNome}, ${j}`,obs:`Assinado eletronicamente, por ordem de ${P.magNome}, ${j}`}:null}
 // descrição da movimentação em até 80 caracteres, cortada em palavra; n destinatários: "... e mais 1" no fim
 function expDesc80(t,n){const f=n>1?" e mais "+(n-1):"",m=80-f.length;
   return (t.length<=m?t:t.slice(0,m+1).replace(/\s+\S*$/,""))+f}
@@ -1389,7 +1397,8 @@ function mcCampos(d){const x=mcItem(d),L=[{k:"_mand",t:"mand",r:"Mandado"}];if(!
   L.push({k:"cart",r:"Cartório",t:"in",req:1,ph:im?"ex.: Registro de Imóveis de Hidrolândia/GO":"ex.: Registro Civil das Pessoas Naturais de Hidrolândia/GO"});
   L.push(...x.c(d));
   L.push({k:"grat",r:"A parte tem gratuidade da justiça?",t:"sel",op:[MC_ESC,...MC_GRAT],req:1},
-    {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais a sentença mandou",av:mcPede});
+    {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais a sentença mandou",av:mcPede},
+    assCampo("Há cartório que só aceita mandado assinado pelo juiz. Confira antes, para o mandado não voltar."));
   return L}
 function mcBlocos(x,d,c,P){
   const B=[{t:"quadro",linhas:expQuadro(P)}],dec=mcInterl(x,d),q=dec?"decisão":"sentença",tr=MC_DT(d.dtTrans),mt=expMov(d.movTrans),im=x.k==="divorcio"&&d.imed;
@@ -1409,15 +1418,15 @@ function mcBlocos(x,d,c,P){
   if(x.fim)B.push({t:"par",texto:x.fim});
   B.push({t:"par",texto:`${x.fim?"A comunicação":"Cumprido o mandado, o comprovante"} deve ser ${x.fim?"enviada":"enviado"} a este juízo${c.email?" pelo e-mail "+c.email+" ou":""} por Malote Digital, com o número dos autos.`});
   return expFecho(B)}
-const MC_DEF=x=>x._def||(x._def={id:"mandado-cartorio",arq:x.arq,grupo:"Mandados",nome:"Mandado · "+x.n,titulo:x.tit,sub:x.sub,quem:"juiz",d100:1,campos:[],blocos:(d,c,P)=>mcBlocos(x,d,c,P)});
+const MC_DEF=x=>x._def||(x._def={id:"mandado-cartorio",arq:x.arq,grupo:"Mandados",nome:"Mandado · "+x.n,titulo:x.tit,sub:x.sub,quem:"juiz",d100:1,campos:[],blocos:(d,c,P)=>mcBlocos(x,d,c,P),assin:(d,c,P)=>[{t:"assin",pessoas:[assPessoa(d,c,P)||expAssin("juiz",c,P).pessoas[0]]}]});
 const MANDCART={id:"mandado-cartorio",grupo:"Mandados",nome:"Mandado ao cartório · escolher na lista",titulo:"Mandado",quem:"juiz",
-  get campos(){return mcCampos(MC_CUR)},
+  quemD:assQuem,get campos(){return mcCampos(MC_CUR)},
   pre(d,P){MC_CUR=d;const x=mcItem(d);if(x&&x.pre)x.pre(d,P)},blocos(){return[]},
   resolve(d){const x=mcItem(d);if(!x)throw new Error("escolha o mandado na lista");return MC_DEF(x)},
   arqf(d){const x=mcItem(d);return x?x.arq:"Mandado"},
   desc(d){const x=mcItem(d);return x?expDesc80(x.desc(d)+(x.imovel?"":" ao Registro Civil")+(expMov(d.mov)?` (mov. ${expMov(d.mov)})`:""),1):""},
   faltam(d){const x=mcItem(d);if(!x)return["o mandado (escolha na lista)"];
-    return[...(x.falta?x.falta(d):[]),...(x.k==="divorcio"&&!d.imed&&!MC_T(d,"dtTrans")?["data do trânsito em julgado"]:[]),...(MC_S(d,"grat")?[]:["se a parte tem gratuidade da justiça"])]},
+    return[...(x.falta?x.falta(d):[]),...(x.k==="divorcio"&&!d.imed&&!MC_T(d,"dtTrans")?["data do trânsito em julgado"]:[]),...(MC_S(d,"grat")?[]:["se a parte tem gratuidade da justiça"]),...assFalta(d)]},
   picker(d,P){const e=ofiHesc,x=mcItem(d),cl=expNorm((P||{}).classe);
     if(x&&!d._mLista)return `<p class="fl">Mandado ao cartório</p><div class="ex-serv"><div class="ex-sv"><label><input type="radio" checked disabled><span><strong>${e(x.n)}</strong></span></label><button type="button" class="btn ghost" data-mtroca="1" style="margin-left:auto">Trocar</button></div></div>`+
       `<p class="small"><b>Serve para:</b> ${e(x.p)}.</p><p class="small"><b>Atenção:</b> ${e(x.at)}</p>`;

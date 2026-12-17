@@ -328,6 +328,10 @@ const TIPOS=[
 let ABERTO=true,TIPO=-1,COLAR=true,PAB=false;
 const tile=(a,n,s,i,on)=>`<button type="button" class="ex-tile" ${a}${on==null?"":` aria-pressed="${on}"`}>${i?`<svg viewBox="0 0 24 24" aria-hidden="true">${TP_IC[i]}</svg>`:""}<span><b>${esc(n)}</b>${s?`<small>${esc(s)}</small>`:""}</span></button>`;
 function tpAtual(){const v=$("ex_tipo").value;for(const t of TIPOS)for(const o of t.o)if(o[0]===v&&(!o[3]||o[3]===OFQ))return [t,o];return [TIPOS[0],TIPOS[0].o[0]]}
+// mandado: depende da escolha de quem assina (CAT.quemD)
+function botoesQuem(){const q=CAT&&(CAT.quemD?CAT.quemD(CATD):CAT.quem),jz=/^(juiz|adj)$/.test(q||""),sv=q==="servidor",or=!!(CAT&&CAT.quemD)&&q==="ordem";
+  $("ex_cathtml").classList.toggle("ghost",!jz&&!or);$("ex_catpdf").classList.toggle("ghost",jz||or);
+  $("ex_catcomo").textContent=jz?"Quem assina é o juiz: copie e cole no editor do Projudi.":sv?"Quem assina é você: baixe o PDF e anexe no Projudi.":or?"Quem assina é você, por ordem do juiz: copie e cole no editor do Projudi, ou baixe o PDF.":""}
 const CURTO={dec:"cumpre uma decisão",ord:"ato ordinatório, sem decisão",junta:"perícia na Junta Médica"};
 function tela(){
   $("ex_ps1ab").hidden=!ABERTO;$("ex_ps1ok").hidden=ABERTO;$("ex_ps2").hidden=$("ex_ps3").hidden=$("ex_ajuda").hidden=ABERTO;
@@ -340,8 +344,7 @@ function tela(){
   if(lido)$("ex_ps2tx").innerHTML=`<b>Autos ${esc(P.autos||"ainda não informados")}</b>`;
   $("ex_p_magbox").hidden=ord;$("ex_forca").hidden=ord||!(P&&P.forca);
   // o que o juiz assina entra pelo editor do Projudi: o botão azul muda conforme quem assina
-  const jz=!!CAT&&/^(juiz|adj)$/.test(CAT.quem);$("ex_cathtml").classList.toggle("ghost",!jz);$("ex_catpdf").classList.toggle("ghost",jz);
-  $("ex_catcomo").textContent=jz?"Quem assina é o juiz: copie e cole no editor do Projudi.":sv?"Quem assina é você: baixe o PDF e anexe no Projudi.":"";
+  botoesQuem();
   procResumo();quemPinta()}
 // processo lido: mostra um resumo para conferir; os campos só abrem para corrigir ou quando falta algo
 function procFalta(){const c=k=>!(P[k]||[]).some(x=>String(x||"").trim());
@@ -412,7 +415,7 @@ function catCampoHtml(f){
   // aviso ao lado do campo (mandados: endereço talvez incompleto); não trava a geração
   const av=f.av?(m=>`<p class="ex-endav" id="ex_av_${f.k}"${m?"":" hidden"}>${esc(m)}</p>`)(f.av(CATD)):"";
   if(f.t==="ta")return rot+`<textarea class="ta" style="min-height:${f.lin||80}px;margin-top:0" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||"")}">${v}</textarea>`+av+(f.ins?czBotao("in|"+f.k,"Calcular um prazo e inserir no texto"):"");
-  if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`;
+  if(f.t==="sel")return rot+`<select class="in" id="${id}" data-k="${f.k}">`+(f.op||[]).map(o=>`<option${o===CATD[f.k]?" selected":""}>${esc(o)}</option>`).join("")+`</select>`+av;
   const extra=(f.t==="num"?' inputmode="numeric"':f.t==="data"?' type="date"':"")+(f.lista?' list="ex_partes" autocomplete="off"':"");
   const cx=`<input class="in" id="${id}" data-k="${f.k}" value="${v}" placeholder="${esc(f.ph||"")}"${extra}${f.off&&f.off(CATD)?" disabled":""}>`;
   if(!f.mais)return rot+cx+(f.calc?czBotao("k|"+f.k):"")+(f.prev?pvHtml("k|"+f.k):"");
@@ -708,10 +711,11 @@ function catFaltam(){const f=[];
     else if(x.livro&&lvAuto("j"))f.push(...lvFalta("j"));
     else if(!String(CATD[x.k]||"").trim())f.push(x.r.toLowerCase().replace(/\b(cpf|cnpj)\b/g,m=>m.toUpperCase()))});
   if(CAT.faltam)CAT.faltam(CATD,cfg).forEach(x=>f.push(x));
+  if(CAT.quemD&&CAT.quemD(CATD)==="ordem"&&ehJuiz(cfg.cargo))f.push("um servidor em Quem assina (Dados da serventia), porque o mandado sai por ordem");
   return f}
 function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.hidden=true;
   // obrigatório vazio fica azul, como no ofício
-  CAT.campos.filter(x=>x.req&&!["serv","atos","mand"].includes(x.t)).forEach(x=>{const e=$("ex_k_"+x.k);if(e)e.classList.toggle("ex-need",!String(CATD[x.k]||"").trim())})}
+  CAT.campos.filter(x=>x.req&&!["serv","atos","mand"].includes(x.t)).forEach(x=>{const e=$("ex_k_"+x.k);if(e)e.classList.toggle("ex-need",/^(Selecione)?$/.test(String(CATD[x.k]||"").trim()))});botoesQuem()}
 async function catGera(acao,bt){
   const m=$("ex_catmiss"),f=catFaltam(),br=CAT.barra?CAT.barra(CATD):"";
   if(br){m.hidden=false;m.textContent=br;m.scrollIntoView({behavior:"smooth",block:"center"});return}
