@@ -63,7 +63,7 @@ function uhdLe(txt){const L=String(txt||"").split(/\n+/).map(x=>x.replace(/\s+/g
 //         mais:"rótulo" permite acrescentar outros valores (expTodos); t "chk" guarda "1" ou ""; off(d) desliga o campo
 const EXP_DOCS=[
 {id:"edital-incertos",arq:"Edital de citacao - interessados incertos",grupo:"Editais",d100:1,nome:"Edital de citação · interessados incertos",
- titulo:"Edital de citação",sub:"Réus e interessados incertos ou desconhecidos",quem:"ordem",
+ titulo:"Edital de citação",sub:"Réus e interessados incertos ou desconhecidos",quem:"juiz",
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
   {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1,prev:"edital"},
@@ -72,7 +72,7 @@ const EXP_DOCS=[
    d:"sai no quadro OBJETO DA AÇÃO"},
   {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o edital precisa dizer"}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
-  B.push({t:"par",texto:`${expPorOrdem(P)}e em cumprimento à decisão de ${expRef(d.mov)}, ficam citados os réus e interessados incertos ou desconhecidos, para, querendo, contestar a ação, nos termos dos arts. 256, I, e 259 do Código de Processo Civil (CPC). A ação tem por objeto o bem ou direito descrito abaixo.`.replace(/^e em/,"Em")});
+  B.push({t:"par",texto:`Conforme a decisão de ${expRef(d.mov)}, ficam citados os réus e interessados incertos ou desconhecidos, para, querendo, contestar a ação, nos termos dos arts. 256, I, e 259 do Código de Processo Civil (CPC). A ação tem por objeto o bem ou direito descrito abaixo.`});
   B.push({t:"secao",texto:"Objeto da ação"},{t:"quadro",linhas:[["Descrição",d.objeto]]});
   if(d.obs)B.push({t:"par",texto:expPonto(d.obs)});
   B.push({t:"secao",texto:"Prazos"});
@@ -84,7 +84,7 @@ const EXP_DOCS=[
   return B}},
 
 {id:"edital-incerto",arq:"Edital de citacao - local incerto",grupo:"Editais",d100:1,nome:"Edital de citação · pessoa em local incerto",
- titulo:"Edital de citação",sub:"Pessoa em local incerto ou não sabido",quem:"ordem",
+ titulo:"Edital de citação",sub:"Pessoa em local incerto ou não sabido",quem:"juiz",
  campos:[
   {k:"mov",r:"Mov. da decisão que determinou o edital",t:"in",ph:"ex.: 36",req:1,meia:1},
   {k:"prazo",r:"Prazo do edital, em dias",t:"num",ph:"ex.: 30",d:"de 20 a 60 (art. 257, III, do CPC)",req:1,meia:1,prev:"edital"},
@@ -96,7 +96,7 @@ const EXP_DOCS=[
   {k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional"}],
  blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)}];
   B.push({t:"secao",texto:"Pessoa citada"},{t:"quadro",linhas:[["Nome",d.nome,1],["CPF/CNPJ n.",d.cpf]]});
-  B.push({t:"par",texto:`${expPorOrdem(P)}e em cumprimento à decisão de ${expRef(d.mov)}, fica citada a pessoa indicada acima, que se encontra em local incerto ou não sabido, para contestar a ação, nos termos do art. 256, II, do Código de Processo Civil (CPC).`.replace(/^e em/,"Em")});
+  B.push({t:"par",texto:`Conforme a decisão de ${expRef(d.mov)}, fica citada a pessoa indicada acima, que se encontra em local incerto ou não sabido, para contestar a ação, nos termos do art. 256, II, do Código de Processo Civil (CPC).`});
   if(d.diligencias)B.push({t:"par",texto:"A citação por edital se dá depois de esgotadas as tentativas de localização: "+expPonto(d.diligencias)});
   if(d.obs)B.push({t:"par",texto:expPonto(d.obs)});
   B.push({t:"secao",texto:"Prazos"});
@@ -110,7 +110,7 @@ const EXP_DOCS=[
 // publicação da sentença de interdição (art. 755, § 3º, do CPC): nomes, causa, limites e o que a pessoa pratica sozinha.
 // Sem CPF nem endereço: a lei não pede, e o edital fica na internet.
 {id:"edital-interdicao",arq:"Edital da sentenca de interdicao",grupo:"Editais",d100:1,nome:"Edital · sentença de interdição",
- titulo:"Edital",sub:"Publicação da sentença de interdição",quem:"ordem",obsFim:1,
+ titulo:"Edital",sub:"Publicação da sentença de interdição",quem:"juiz",obsFim:1,
  campos:[
   {k:"mov",r:"Mov. da sentença",t:"in",ph:"ex.: 60",req:1,meia:1},{k:"dtSent",r:"Data da sentença",t:"data",req:1,meia:1},
   {k:"curNome",r:"Pessoa curatelada",t:"in",lista:1,req:1,meia:1},{k:"cdNome",r:"Pessoa curadora",t:"in",lista:1,req:1,meia:1},
@@ -122,7 +122,7 @@ const EXP_DOCS=[
  pre(d,P){const um=v=>{const L=ofiLista(v).filter(Boolean);return L.length===1&&!/minist[ée]rio p[úu]blico/i.test(L[0])?L[0]:""};
   if(d.curNome==null&&um(P.passivo))d.curNome=um(P.passivo);if(d.cdNome==null&&um(P.ativo))d.cdNome=um(P.ativo)},
  blocos(d,c,P){const v=k=>String(d[k]||"").trim(),B=[{t:"quadro",linhas:expQuadro(P)}];
-  B.push({t:"par",texto:`${expPorOrdem(P)}e em cumprimento à sentença de ${expRef(d.mov)}, de ${MC_DT(d.dtSent)||"[data]"}, este edital torna pública a interdição da pessoa indicada abaixo, nos termos do art. 755, § 3º, do Código de Processo Civil (CPC).`.replace(/^e em/,"Em")});
+  B.push({t:"par",texto:`Conforme a sentença de ${expRef(d.mov)}, de ${MC_DT(d.dtSent)||"[data]"}, este edital torna pública a interdição da pessoa indicada abaixo, nos termos do art. 755, § 3º, do Código de Processo Civil (CPC).`});
   B.push({t:"secao",texto:"Interdição"},{t:"quadro",linhas:[["Pessoa curatelada",v("curNome"),1],["Pessoa curadora",v("cdNome"),1],["Causa",v("causa")]]});
   B.push({t:"secao",texto:"Limites da curatela"});expParas(d.limites||"[limites fixados na sentença]").forEach(x=>B.push({t:"par",texto:expPonto(x)}));
   B.push({t:"secao",texto:"O que a pessoa curatelada pode fazer sozinha"});
