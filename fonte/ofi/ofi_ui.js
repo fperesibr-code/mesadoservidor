@@ -7,6 +7,8 @@ const KEY="mesa_ofi_cfg";
 const CFG_CAMPOS=["comarca","cidade","vara","end","contato","email","whats","magCargo","magNome","nome","cargo"];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){cfg={}}
 let P=null,CARDS=[],seq=0,DL=null,MODO="ofi",A=null,CAT=null,CATD={};
+// De onde vem o ofício: "dec" cumpre decisão (mov. obrigatório), "ord" é ato ordinatório (sem mov.), "junta" é a perícia na Junta Médica (documento do catálogo)
+let OFQ="dec";const ofOrd=()=>MODO==="ofi"&&OFQ==="ord";
 // Na cópia publicada dentro do Claude o navegador não deixa baixar por link: lá se usa o capability "downloads".
 try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DL=d||null;if(DL&&CARDS.length)desenha()}).catch(()=>{})}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -60,7 +62,7 @@ function pintaProc(src){
   const sel=$("ex_p_magCargo");if(P.magCargo&&![...sel.options].some(o=>o.value===P.magCargo))sel.add(new Option(P.magCargo));sel.value=P.magCargo||cfg.magCargo||"Juiz de Direito";P.magCargo=sel.value;
   $("ex_p_magsrc").textContent=src&&P._magLido?"lido da assinatura":"";
   $("ex_p_src").textContent=src?"Autos, serventia, classe e partes copiados do texto colado. Confira antes de gerar; tudo pode ser editado.":"";
-  $("ex_forca").hidden=!P.forca;marcaMov()}
+  $("ex_forca").hidden=!P.forca||ofOrd();marcaMov()}
 // classe: só vale a grafia da TPU; sem lista carregada, não trava
 (function(){const dl=$("ex_tpu");if(dl&&EXP_CLS.length)dl.innerHTML=EXP_CLS.map(c=>`<option value="${esc(c)}">`).join("");
   const ds=$("ex_servs");if(ds)ds.innerHTML=(cfg.servs||[]).map(s=>`<option value="${esc(s)}">`).join("")})();
@@ -108,22 +110,23 @@ function cardHtml(c,i){
     <input class="in" id="ex_dest${c.id}_${j}" data-id="${c.id}" data-mi="${j}" data-f="dest" value="${esc(x.dest)}" placeholder="Nome do destinatário" aria-label="Destinatário ${j+2}">
     <div class="ex-dml"><select class="in" data-id="${c.id}" data-mi="${j}" data-f="envio" aria-label="Forma de envio ao destinatário ${j+2}">${sel(x.envio,ENVIOS)}</select><input class="in" data-id="${c.id}" data-mi="${j}" data-f="destEnd" value="${esc(x.destEnd)}" placeholder="E-mail ou endereço (opcional)" aria-label="E-mail ou endereço do destinatário ${j+2}"></div></div>`).join("")}
   <button type="button" class="btn ghost ex-padd" data-acao="maisdest" data-id="${c.id}">+ Adicionar destinatário</button>
-  <label class="fl" for="ex_as${c.id}">Assunto</label><input class="in" id="ex_as${c.id}" data-id="${c.id}" data-f="assunto" value="${esc(c.assunto)}" placeholder="em branco: Cumprimento de decisão judicial">
+  <label class="fl" for="ex_as${c.id}">Assunto</label><input class="in" id="ex_as${c.id}" data-id="${c.id}" data-f="assunto" value="${esc(c.assunto)}" placeholder="em branco: ${ofOrd()?"Solicitação de providência":"Cumprimento de decisão judicial"}">
   <label class="fl" for="ex_pv${c.id}">Providência solicitada${c.prov?'<span class="ex-src">texto da decisão, pode editar</span>':""}</label><textarea class="ta" style="min-height:120px;margin-top:0" id="ex_pv${c.id}" data-id="${c.id}" data-f="prov" placeholder="O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa">${esc(c.prov)}</textarea>
   <label class="fl" for="ex_in${c.id}">Informações adicionais <span class="ex-src">opcional: código de acesso aos autos, link da audiência, ordem especial</span></label><textarea class="ta" style="min-height:72px;margin-top:0" id="ex_in${c.id}" data-id="${c.id}" data-f="info" placeholder="ex.: Os autos podem ser consultados no Projudi com o código de acesso ...">${esc(c.info)}</textarea>
   <label class="fl" for="ex_pz${c.id}">Prazo para resposta</label><div class="ex-pz"><input class="in" id="ex_pz${c.id}" data-id="${c.id}" data-f="prazo" value="${esc(c.prazo)}" inputmode="numeric" aria-label="Prazo"><select class="in" id="ex_un${c.id}" data-id="${c.id}" data-f="unidade" aria-label="Unidade do prazo">${sel(c.unidade,["dias","horas"])}</select><span id="ex_pzx${c.id}"></span></div>
   <label class="ex-ck"><input type="checkbox" data-id="${c.id}" data-f="semPrazo"${c.semPrazo?" checked":""}><span>Sem prazo para resposta</span></label>
   <label class="fl" for="ex_cn${c.id}">Canal para resposta</label><div class="ex-dml" style="margin-top:0"><select class="in" id="ex_cn${c.id}" data-id="${c.id}" data-f="canal">${sel(c.canal,OFI_CANAIS)}</select><input class="in" style="margin:0" id="ex_cd${c.id}" data-id="${c.id}" data-f="canalDet" value="${esc(c.canalDet)}" aria-label="Detalhe do canal para resposta"></div>
-  <label class="fl" for="ex_ax${c.id}">Anexo</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
+  <label class="fl" for="ex_ax${c.id}">Anexo${ofOrd()?' <span class="ex-src">opcional</span>':""}</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
   <div class="ex-fn"><div><label class="fl" for="ex_fn${c.id}">Nome do arquivo</label><input class="in" id="ex_fn${c.id}" data-id="${c.id}" data-f="arquivo" value="${esc(c.arquivo)}"></div>
     ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn ghost" data-acao="html" data-id="${c.id}">Copiar para o Projudi</button><button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
 function faltam(c){const f=[];
   if(!cfg.comarca||!cfg.vara)f.push("comarca e vara (Dados da serventia)");if(!ofiCanal(c.canal,c.canalDet,cfg.email))f.push("canal para resposta");if(!cfg.cidade)f.push("cidade da data (Dados da serventia)");
   if(!String(cfg.cargo||"").trim())f.push("cargo de quem assina (Dados da serventia)");else if(!/^ju[íi]za?\s+de\s+direito$/i.test(cfg.cargo.trim())&&!String(cfg.nome||"").trim())f.push("quem assina (Dados da serventia)");
-  if(!String(P.autos||"").trim())f.push("número dos autos");if(!String(P.magNome||"").trim())f.push("nome do magistrado");
+  if(!String(P.autos||"").trim())f.push("número dos autos");if(!ofOrd()&&!String(P.magNome||"").trim())f.push("nome do magistrado");
+  if(ofOrd()&&ehJuiz(cfg.cargo))f.push("um servidor em Quem assina (Dados da serventia), porque o ato ordinatório é do servidor");
   if(!clsOk())f.push("a classe como está na TPU (escolha na lista)");
-  if(!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
+  if(!ofOrd()&&!String(P.mov||"").trim())f.push("mov. da decisão");if(!c.numero.trim())f.push("nº do ofício");if(!c.dest.trim())f.push("destinatário");
   if(!c.prov.trim())f.push("providência");c.mais.forEach((x,j)=>{if(!x.dest.trim()&&x.destEnd.trim())f.push("nome do destinatário "+(j+2))});
   if(!c.semPrazo&&!(+c.prazo>0))f.push("prazo (ou marque Sem prazo para resposta)");return f}
 function atualiza(c){
@@ -132,13 +135,13 @@ function atualiza(c){
   ["ex_pz","ex_un"].forEach(k=>{const e=$(k+c.id);if(e)e.disabled=!!c.semPrazo});
   const cd=$("ex_cd"+c.id);if(cd)cd.placeholder=c.canal==="Malote Digital"?"unidade da serventia no malote (opcional)":c.canal==="Outro"?"descreva: Balcão Virtual, endereço, petição nos autos...":cfg.email?cfg.email+" (em branco, sai este)":"e-mail institucional da serventia";
   const n=+c.prazo,x=$("ex_pzx"+c.id);if(x)x.innerHTML=c.semPrazo?"o ofício sai sem a faixa de prazo; o canal para resposta vai no texto":n>0?`sai no PDF como "${n} (${ofiExtenso(n)}) ${c.unidade==="horas"?(n===1?"hora":"horas"):(n===1?"dia":"dias")}"${c.prazoLido?" · <b>encontrado na decisão</b>":" · padrão, ajuste se a decisão fixar outro"}`:"";
-  const ax=$("ex_ax"+c.id);if(ax&&!c._anexoEditado){ax.placeholder=P.mov?`cópia da decisão de mov. ${P.mov}`:"cópia da decisão de mov. ...";}
+  const ax=$("ex_ax"+c.id);if(ax&&!c._anexoEditado){ax.placeholder=ofOrd()?"em branco, o ofício sai sem anexo; ex.: extrato de mov. 120":P.mov?`cópia da decisão de mov. ${P.mov}`:"cópia da decisão de mov. ...";}
   const ds=cardDests(c);$("ex_t"+c.id).textContent=ds.length?ds[0]+(ds.length>1?" e mais "+(ds.length-1):""):"Novo ofício";
   const num=$("ex_num"+c.id);if(num)num.classList.toggle("ex-need",!c.numero.trim());
   const fn=$("ex_fn"+c.id);if(fn&&fn.value!==c.arquivo)fn.value=c.arquivo}
 function desenha(){
   $("ex_cards").innerHTML=CARDS.map(cardHtml).join("");CARDS.forEach(atualiza);
-  const n=CARDS.length,o=CARDS.filter(c=>c._daDecisao).length;
+  const n=CARDS.length,o=ofOrd()?0:CARDS.filter(c=>c._daDecisao).length;
   $("ex_cnt").textContent=o?(o===1?"1 ofício encontrado na decisão":o+" ofícios encontrados na decisão"):(n===1?"Ofício":"Ofícios")}
 const card=id=>CARDS.find(c=>c.id===+id);
 $("ex_cards").addEventListener("input",e=>{const el=e.target;if(!el.dataset.f)return;const c=card(el.dataset.id);if(!c)return;
@@ -158,7 +161,7 @@ $("ex_cards").addEventListener("click",e=>{const b=e.target.closest("[data-acao]
   if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(f.some(x=>/serventia/.test(x)))$("ex_cfgbox").open=true;return}
   m.hidden=true;
   servGuarda();
-  let sp;try{sp=ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value},{...c})}catch(err){m.hidden=false;m.textContent="Não foi possível montar o ofício: "+err.message;return}
+  let sp;try{sp=ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value,ord:ofOrd()},{...c})}catch(err){m.hidden=false;m.textContent="Não foi possível montar o ofício: "+err.message;return}
   const nome=(c.arquivo||"Oficio.pdf").replace(/[\\\/:*?"<>|]/g,"-").replace(/(\.pdf)?$/i,".pdf");
   if(a==="html"){autoCopia(docHtml(sp),nome,b);return}
   let u;try{u=docPdfAjustado(sp)}catch(err){m.hidden=false;m.textContent="Não foi possível gerar o PDF: "+err.message;return}
@@ -174,10 +177,10 @@ let NOVO=null,ESCOLHE=0,NCARDS=0;
 function procTroca(autos){const n=s=>String(s||"").replace(/\D/g,"");novoFecha();
   if(!P||!n(P.autos)||n(P.autos)===n(autos))return;CATD={};CARDS=[];A=null;AOBUSCA="";$("ex_catarq").value="";$("ex_catarq").dataset.auto="1"}
 function novoFecha(){NOVO=null;ESCOLHE=0;$("ex_novo").hidden=true}
-const modoNome=m=>m==="ofi"?"Ofício, com leitura da decisão":m==="auto"?"Auto de divisão e folhas de pagamento":(expDoc(m)||{}).nome||"";
-const novoGuarda=()=>({modo:MODO,catd:CATD,arq:$("ex_catarq").value,auto:$("ex_catarq").dataset.auto});
+const modoNome=m=>m==="ofi"?"Ofício":m==="auto"?"Auto de divisão e folhas de pagamento":(expDoc(m)||{}).nome||"";
+const novoGuarda=()=>({modo:MODO,ofq:OFQ,catd:CATD,arq:$("ex_catarq").value,auto:$("ex_catarq").dataset.auto});
 function novoPinta(){const mv=String(CATD.mov||P.mov||"").trim();
-  $("ex_novotx").innerHTML=`<b>${ESCOLHE?"Novo ato":"Ato"} nos autos ${esc(ofiAutosCurto(P.autos)||"deste processo")}.</b> Serventia, classe, partes e magistrado foram mantidos${mv?`, e também o mov. ${esc(expMov(mv))}: confira se o novo ato cumpre a mesma decisão`:""}.${ESCOLHE?" Escolha o documento na lista acima.":""}`;
+  $("ex_novotx").innerHTML=`<b>${ESCOLHE?"Novo ato":"Ato"} nos autos ${esc(ofiAutosCurto(P.autos)||"deste processo")}.</b> Serventia, classe, partes e magistrado foram mantidos${mv&&!ofOrd()?`, e também o mov. ${esc(expMov(mv))}: confira se o novo ato cumpre a mesma decisão`:""}.${ESCOLHE?" Escolha o documento na lista acima.":""}`;
   $("ex_novoig").hidden=!ESCOLHE||MODO==="auto";$("ex_novoig").textContent="Outro do mesmo tipo: "+(MODO==="ofi"?"Ofício":modoNome(MODO).replace(/ · escolher na lista$/,""));
   $("ex_novovt").textContent=ESCOLHE?"Voltar ao documento anterior":"Voltar a: "+modoNome(NOVO.modo).replace(/ · escolher na lista$/,"");$("ex_novo").hidden=false}
 // Guarda o documento atual (dá para voltar a ele), limpa os campos próprios e leva o mov. da decisão de um tipo para o outro.
@@ -193,7 +196,7 @@ function novoAbre(){const of=MODO==="ofi";ESCOLHE=0;
 $("ex_root").addEventListener("click",e=>{if(e.target.closest("[data-novo]"))novoAto()});
 $("ex_novoig").addEventListener("click",()=>{if(NOVO)novoAbre()});
 $("ex_novovt").addEventListener("click",()=>{if(!NOVO)return;const v=NOVO,cur=novoGuarda(),esc0=ESCOLHE;ESCOLHE=0;NOVO=null;CATD=v.catd;
-  $("ex_catarq").value=v.arq;$("ex_catarq").dataset.auto=v.auto||"1";$("ex_tipo").value=v.modo;$("ex_tipo").dispatchEvent(new Event("change"));
+  $("ex_catarq").value=v.arq;$("ex_catarq").dataset.auto=v.auto||"1";OFQ=v.ofq;$("ex_tipo").value=v.modo==="ofi-junta"?"ofi":v.modo;$("ex_tipo").dispatchEvent(new Event("change"));
   // só guarda o documento novo se ele já tinha sido aberto; senão, some o aviso
   if(esc0)novoFecha();else{NOVO=cur;novoPinta()}});
 // ofícios ordenados na decisão colada, ou um em branco
@@ -207,9 +210,10 @@ $("ex_ler").addEventListener("click",()=>{
   P={autos:r.autos,serventia:r.serventia||"",classe:r.classe,ativo:r.ativo,passivo:r.passivo,magNome:r.magNome||cfg.magNome||"",magCargo:r.magCargo||cfg.magCargo,_magLido:!!r.magNome,forca:r.forca,mov:"",valor:r.valor||"",ends:r.ends||{},txt:t};
   if(MODO==="auto"){msg("");pintaProc(true);$("ex_out").hidden=false;autoInicia();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(CAT){msg("");CATD._areaManual=0;CATD._faseManual=0;pintaProc(true);$("ex_out").hidden=false;catDesenha();$("ex_p_autos").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"});return}
-  CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
-  if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher.")}else msg("");
-  pintaProc(true);$("ex_out").hidden=false;desenha();$("ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
+  if(ofOrd()){msg("");if(!CARDS.length)CARDS=[novoCard()]}
+  else{CARDS=r.ordens.map(o=>Object.assign(novoCard(o),{_daDecisao:true}));
+  if(!CARDS.length){CARDS=[novoCard()];msg("Não encontrei ordem de ofício no texto (\"oficie-se\", \"expeça-se ofício\", \"requisite-se\" e variações). Abri um ofício em branco para preencher. Se nenhuma decisão mandou oficiar, marque Ato ordinatório no alto da página.")}else msg("")}
+  pintaProc(true);$("ex_out").hidden=false;desenha();$(ofOrd()?"ex_p_autos":"ex_p_mov").focus({preventScroll:true});$("ex_out").scrollIntoView({behavior:"smooth",block:"start"})});
 $("ex_manual").addEventListener("click",()=>{procTroca("");
   P={autos:"",serventia:"",classe:"",ativo:[],passivo:[],magNome:cfg.magNome||"",magCargo:cfg.magCargo,forca:false,mov:""};
   msg("");pintaProc(false);$("ex_out").hidden=false;
@@ -221,18 +225,35 @@ $("ex_add").addEventListener("click",()=>{CARDS.push(novoCard());desenha();$("ex
   s.innerHTML="";
   const og=(rot,itens)=>{const o=document.createElement("optgroup");o.label=rot;
     itens.forEach(([v,n])=>{const x=document.createElement("option");x.value=v;x.textContent=n;o.appendChild(x)});s.appendChild(o)};
-  og("Ofício",[["ofi","Ofício, com leitura da decisão"]]);
-  EXP_DOCS.forEach(d=>{(g[d.grupo]=g[d.grupo]||[]).push([d.id,d.nome])});
+  og("Ofício",[["ofi","Ofício"]]);
+  EXP_DOCS.filter(d=>d.id!=="ofi-junta").forEach(d=>{(g[d.grupo]=g[d.grupo]||[]).push([d.id,d.nome])});
   Object.keys(g).forEach(k=>og(k,g[k]));
   og("Divisão de terras",[["auto","Auto de divisão e folhas de pagamento"]])})();
+// Ofício: um item só na lista; aqui se marca de onde ele vem, e só o que cumpre decisão pede o mov.
+const OFQ_NOTA={dec:"Uma decisão ou um despacho mandou oficiar. O mov. é obrigatório e a cópia do ato vai anexa.",
+  ord:"Nenhuma decisão mandou oficiar: o ofício só dá andamento ao processo (arts. 152, VI, e 203, § 4º, do CPC). Não use para o que depende de ordem do juiz, como bloqueio, levantamento de valores, restrição de bens ou quebra de sigilo.",
+  junta:"Perícia médica oficial em ação acidentária, determinada por decisão."};
+function ofqPinta(){const of=$("ex_tipo").value==="ofi",o=ofOrd();$("ex_ofq").hidden=!of;
+  $("ex_ofq").querySelectorAll("[data-ofq]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ofq===OFQ)));$("ex_ofqn").textContent=OFQ_NOTA[OFQ];
+  $("ex_inrot").textContent=o?"Cole um ato do processo, com o bloco das partes no fim (opcional: só preenche autos, classe e partes)":"Cole a decisão (o texto copiado da tela do Projudi, com o bloco das partes no fim)";
+  $("ex_in").placeholder=o?"Cole aqui qualquer decisão, despacho ou sentença do processo, ou clique em Preencher à mão":"Cole aqui a decisão ou o despacho que manda oficiar ou lavrar o auto";
+  $("ex_ler").textContent=o?"Ler o texto":"Ler a decisão";$("ex_manual").textContent=o?"Preencher à mão":"Preencher sem decisão";
+  $("ex_p_magbox").hidden=o;$("ex_forca").hidden=o||!(P&&P.forca)}
+$("ex_ofq").addEventListener("click",e=>{const b=e.target.closest("[data-ofq]");if(!b||b.dataset.ofq===OFQ)return;
+  // o mov. já digitado acompanha a troca entre o ofício e o da Junta Médica
+  if(P){if(OFQ==="junta"&&!String(P.mov||"").trim()&&CATD.mov){P.mov=CATD.mov;$("ex_p_mov").value=P.mov;marcaMov()}
+    if(b.dataset.ofq==="junta"&&!CATD.mov&&P.mov)CATD.mov=P.mov}
+  OFQ=b.dataset.ofq;msg("");
+  if(OFQ==="dec"&&P&&P.txt&&CARDS.every(cardVazio))CARDS=[];
+  $("ex_tipo").dispatchEvent(new Event("change"));if(MODO==="ofi"&&P)desenha()});
 $("ex_tipo").addEventListener("change",()=>{
-  MODO=$("ex_tipo").value;CAT=expDoc(MODO)||null;
-  const au=MODO==="auto";
+  MODO=$("ex_tipo").value;if(MODO==="ofi"&&OFQ==="junta")MODO="ofi-junta";CAT=expDoc(MODO)||null;
+  const au=MODO==="auto";ofqPinta();
   $("ex_ofi").hidden=au||!!CAT;$("ex_auto").hidden=!au;$("ex_cat").hidden=!CAT;
   $("ex_como_auto").hidden=!au;$("ex_como_ofi").hidden=au||!!CAT;$("ex_como_cat").hidden=!CAT;
   $("ex_p_magrot").textContent=(au||(CAT&&CAT.quem!=="ordem"))?"Magistrado(a)":"Por ordem";
   // mov. da decisão só no ofício e no auto: nos documentos do catálogo, cada um pede o mov. que cita
-  $("ex_p_movbox").hidden=!!CAT;
+  $("ex_p_movbox").hidden=!!CAT||ofOrd();
   if(au&&P&&!A)autoInicia();
   if(CAT&&P)catDesenha();
   if(!au&&!CAT&&P&&!CARDS.length){CARDS=cardsDaDecisao();desenha()}

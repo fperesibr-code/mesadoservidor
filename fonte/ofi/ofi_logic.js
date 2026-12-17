@@ -420,27 +420,29 @@ function ofiCanal(tipo,det,padrao){det=String(det||"").trim();const em=det||Stri
   return {linhas:[em],frase:"para "+em}}
 // Ofício: monta a lista de blocos a partir dos campos do formulário.
 // O anexo leva a assinatura junto (junto:36): assinatura sozinha na página, não.
+// p.ord: ofício por ato ordinatório, sem decisão que o determine. Não cita mov., magistrado nem "por ordem", e só tem anexo se for informado.
 function ofiSpec(c,p,f){ // c: config da serventia; p: processo; f: ofício
+  const ord=!!p.ord;
   // quando o próprio magistrado assina (cargo Juiz/Juíza de Direito), sai sem a fórmula "por ordem"
   const juizAssina=/^ju[íi]za?\s+de\s+direito$/i.test(String(c.cargo||"").trim());
   const fem=/ju[íi]za|substituta/i.test(p.magCargo||""),prazo=f.semPrazo?0:+f.prazo||0;
   const prazoTxt=prazo?`${prazo} (${ofiExtenso(prazo)}) ${f.unidade==="horas"?(prazo===1?"hora":"horas"):(prazo===1?"dia":"dias")}`:"";
-  const mov=String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
+  const mov=ord?"":String(p.mov||"").trim(),anexo=(f.anexo||"").trim()||(ord?"":mov?`cópia da decisão de mov. ${mov}`:"cópia da decisão");
   const canal=ofiCanal(f.canal,f.canalDet,c.email);
   const envioDe=x=>[x.envio,(x.destEnd||"").trim()].filter(Boolean).join(": ");
-  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,meta:{tipo:"Ofício",serventia:p.serventia,classe:p.classe,mov:f.mov||p.mov},numeroRef:"Ofício nº "+f.numero,
+  return {cab:{comarca:c.comarca,vara:c.vara,end:c.end,contato:c.contato},titulo:"OFÍCIO Nº "+f.numero,d100:true,meta:{tipo:"Ofício",serventia:p.serventia,classe:p.classe,mov:ord?"":f.mov||p.mov},numeroRef:"Ofício nº "+f.numero,
     autos:p.autos,cidade:c.cidade,data:ofiDataExtenso(f.dataObj),blocos:[
     {t:"quadro",linhas:[["AUTOS",p.autos,1],["SERVENTIA",p.serventia],["CLASSE",p.classe],["POLO ATIVO",ofiLista(p.ativo)],["POLO PASSIVO",ofiLista(p.passivo)]]},
     {t:"dest",nome:f.dest,envio:envioDe(f),mais:(f.mais||[]).filter(x=>String(x.dest||"").trim()).map(x=>({nome:x.dest.trim(),envio:envioDe(x)}))},
-    {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||"Cumprimento de decisão judicial"},
-    {t:"par",texto:juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
+    {t:"rotulo",k:"Assunto:",v:(f.assunto||"").trim()||(ord?"Solicitação de providência":"Cumprimento de decisão judicial")},
+    {t:"par",texto:ord?"Nos termos dos arts. 152, VI, e 203, § 4º, do Código de Processo Civil (CPC), solicito, nos autos acima indicados, a providência a seguir.":juizAssina?`Encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`:`Por ordem ${fem?"da":"do"} ${p.magCargo} ${p.magNome}, encaminho cópia da decisão${mov?" de mov. "+mov:""} dos autos acima indicados e solicito o cumprimento da providência a seguir.`},
     {t:"destaque",rotulo:"Providência solicitada",texto:f.prov},
     ...String(f.info||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean).map((x,i)=>({t:"destaque",rotulo:i?"":"Informações adicionais",texto:x})),
     ...(prazoTxt?[{t:"prazo",junto:62,texto:prazoTxt,obs:"contados do recebimento deste ofício",dir:canal?["RESPOSTA PARA",canal.linhas.filter(Boolean)]:null}]:[]),
     // sem prazo: a faixa não sai e, com ela, sairia o canal de resposta; por isso ele vem no texto
     {t:"par",texto:!prazoTxt?`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${canal?canal.frase:"a este juízo"} e indicar o número dos autos e deste ofício.`:canal?"A resposta, ou a informação sobre eventual impedimento, deve indicar o número dos autos e deste ofício.":"A resposta, ou a informação sobre eventual impedimento, deve ser encaminhada a este juízo e indicar o número dos autos e deste ofício."},
-    {t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36},
-    {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
+    ...(anexo?[{t:"rotulo",k:"Anexo:",v:anexo.replace(/\.?$/,"."),sz:10,junto:36}]:[]),
+    {t:"assin",pessoas:[juizAssina?{nome:p.magNome,cargo:c.cargo,obs:"Assinado eletronicamente"}:{nome:c.nome,cargo:c.cargo,obs:ord?"Assinado eletronicamente":"Assinado eletronicamente, por ordem da autoridade judicial"}]}]}}
 function ofiLista(v){return(Array.isArray(v)?v:String(v||"").split("\n")).map(s=>s.trim()).filter(Boolean)}
 
 /* ---------- o mesmo documento em HTML, para colar no editor do Projudi ---------- */

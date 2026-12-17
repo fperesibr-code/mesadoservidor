@@ -52,6 +52,7 @@
   <h2 class="t2">Gerador de expedientes</h2>
   <p class="lead">Cole a decisão e monte o ofício ou o auto de divisão em PDF leve, com texto pesquisável e o nome do arquivo pronto para anexar no Projudi.</p>
   <label class="fl" for="ex_tipo">Que documento você vai gerar</label><select class="in" id="ex_tipo"></select>
+  <div id="ex_ofq"><p class="fl" id="ex_ofqr">De onde vem este ofício</p><div class="ex-modo ex-fases" role="group" aria-labelledby="ex_ofqr" style="margin-bottom:6px"><button type="button" data-ofq="dec" aria-pressed="true">Cumprimento de decisão</button><button type="button" data-ofq="ord" aria-pressed="false">Ato ordinatório</button><button type="button" data-ofq="junta" aria-pressed="false">Perícia na Junta Médica</button></div><p class="small" id="ex_ofqn" style="margin:0 0 14px" aria-live="polite">Uma decisão ou um despacho mandou oficiar. O mov. é obrigatório e a cópia do ato vai anexa.</p></div>
   <div class="ex-info ex-novo" id="ex_novo" hidden><p id="ex_novotx"></p><div class="row"><button type="button" class="btn ghost" id="ex_novoig"></button><button type="button" class="btn ghost" id="ex_novovt"></button></div></div>
 
   <details class="box" id="ex_cfgbox">
@@ -80,7 +81,7 @@
     <p class="small">O canal para resposta é o padrão dos ofícios; em cada ofício dá para trocar por Malote Digital ou outro. Use o e-mail institucional da serventia, nunca um e-mail pessoal.</p>
   </details>
 
-  <label class="fl" for="ex_in">Cole a decisão (o texto copiado da tela do Projudi, com o bloco das partes no fim)</label>
+  <label class="fl" for="ex_in" id="ex_inrot">Cole a decisão (o texto copiado da tela do Projudi, com o bloco das partes no fim)</label>
   <textarea id="ex_in" class="ta" placeholder="Cole aqui a decisão ou o despacho que manda oficiar ou lavrar o auto"></textarea>
   <div class="row"><button type="button" class="btn" id="ex_ler">Ler a decisão</button><button type="button" class="btn ghost" id="ex_manual">Preencher sem decisão</button></div>
   <p class="small" id="ex_msg" hidden></p>
@@ -98,7 +99,7 @@
         <div><p class="fl">Polo ativo</p><div class="ex-polo" id="ex_p_ativo" data-polo="ativo"></div><button type="button" class="btn ghost ex-padd" data-poloadd="ativo">Adicionar parte</button></div>
         <div><p class="fl">Polo passivo</p><div class="ex-polo" id="ex_p_passivo" data-polo="passivo"></div><button type="button" class="btn ghost ex-padd" data-poloadd="passivo">Adicionar parte</button></div>
       </div>
-      <div class="ex-g4">
+      <div class="ex-g4" id="ex_p_magbox">
         <div><label class="fl" for="ex_p_magCargo" id="ex_p_magrot">Por ordem</label><select class="in" id="ex_p_magCargo" data-p="magCargo"><option>Juiz de Direito</option><option>Juíza de Direito</option><option>Juiz Substituto</option><option>Juíza Substituta</option></select></div>
         <div><label class="fl" for="ex_p_magNome">Nome <span class="ex-src" id="ex_p_magsrc"></span></label><input class="in" id="ex_p_magNome" data-p="magNome"></div>
       </div>
@@ -207,8 +208,9 @@
   <div class="box" style="margin-top:28px" id="ex_como_ofi">
     <p class="lt">Como funciona</p>
     <ul class="small" style="margin:0;padding-left:18px">
-      <li>Cole a decisão. A ferramenta acha as ordens de ofício ("oficie-se", "expeça-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício por destinatário. Para mandar o mesmo ofício a mais de um, use <b>Adicionar destinatário</b>: os nomes saem um embaixo do outro no mesmo documento. Ela não avalia condições da decisão: confira se a ordem já pode ser cumprida.</li>
-      <li>Autos, serventia, classe, partes e magistrado saem do texto colado. A classe precisa ser a da TPU; se não bater, o campo avisa. Confira tudo antes de assinar.</li>
+      <li>Marque de onde vem o ofício. <b>Cumprimento de decisão</b> exige o mov. e leva a cópia do ato. <b>Ato ordinatório</b> é o ofício que a Secretaria expede sem decisão que o determine: não pede mov. e cita os arts. 152, VI, e 203, § 4º, do CPC.</li>
+      <li>No cumprimento de decisão, cole o texto dela. A ferramenta acha as ordens de ofício ("oficie-se", "expeça-se ofício", "requisite-se", "solicite-se" e variações) e monta um ofício por destinatário. Para mandar o mesmo ofício a mais de um, use <b>Adicionar destinatário</b>: os nomes saem um embaixo do outro no mesmo documento. Ela não avalia condições da decisão: confira se a ordem já pode ser cumprida.</li>
+      <li>Autos, serventia, classe, partes e, no cumprimento de decisão, magistrado saem do texto colado. A classe precisa ser a da TPU; se não bater, o campo avisa. Confira tudo antes de assinar.</li>
       <li><b>Baixar PDF</b> dá o arquivo com nome descritivo, para juntar por upload quando o servidor assina. <b>Copiar para o Projudi</b> leva o ofício em HTML para colar no editor, que é o caminho quando quem assina é o magistrado.</li>
       <li>Tudo é feito neste navegador. A decisão colada e os dados preenchidos não são enviados a lugar nenhum.</li>
     </ul>

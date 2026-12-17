@@ -430,30 +430,6 @@ const EXP_DOCS=[
   if(d.quesitos)B.push({t:"par",texto:"Acrescentam-se os seguintes quesitos: "+expPonto(d.quesitos)});
   B.push({t:"par",texto:"Solicito que a data, o horário e o local da perícia sejam informados a este juízo com antecedência, para a intimação das partes (art. 474 do Código de Processo Civil). Concluído o exame, o laudo deve ser encaminhado a este juízo com referência ao número dos autos e deste ofício."});
   if(d.codigo)B.push({t:"par",texto:"Os autos podem ser consultados no Projudi por meio do código de acesso "+d.codigo+"."});
-  return B}},
-
-{id:"ofi-generico",arq:"Oficio",grupo:"Ofícios",d100:1,nome:"Ofício genérico, em HTML",
- titulo:"Ofício",sub:"",quem:"ordem",numera:true,
- campos:[
-  {k:"numero",r:"Número do ofício",t:"in",ph:"ex.: 123/2026",req:1,meia:1},
-  {k:"mov",r:"Mov. do ato judicial",t:"in",ph:"ex.: 36",req:1,meia:1},
-  {k:"destino",r:"Destinatário",t:"in",ph:"ex.: Banco do Brasil S.A., Agência 1234",req:1,mais:"destinatário"},
-  {k:"providencia",r:"Providência",t:"ta",lin:110,req:1,
-   ph:"O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa"},
-  {k:"prazo",r:"Prazo para resposta, em dias",t:"num",ph:"10",meia:1,d:"em branco, saem 10 dias",off:d=>!!d.semPrazo},
-  {k:"canal",r:"Canal para resposta",t:"sel",op:OFI_CANAIS,meia:1},
-  {k:"semPrazo",r:"Sem prazo para resposta",t:"chk"},
-  {k:"resposta",r:"Detalhe do canal",t:"in",ph:"e-mail: em branco, o da serventia; malote: a unidade, se quiser; outro: descreva o canal"}],
- liga(k,d,P,set){if(k==="canal"){d.resposta="";set("resposta","")}}, // trocou o canal: o detalhe do anterior sai
- faltam(d){return d.canal==="Outro"&&!String(d.resposta||"").trim()?["detalhe do canal (qual é o outro canal)"]:[]},
- blocos(d,c,P){const B=[{t:"quadro",linhas:expQuadro(P)},
-   {t:"quadro",linhas:[[expTodos(d,"destino").length>1?"Destinatários":"Destinatário",expTodos(d,"destino"),1]]}];
-  B.push({t:"par",texto:`${expPorOrdem(P)}encaminho cópia do ato judicial de ${expRef(d.mov)}, proferido nos autos indicados acima, para cumprimento da providência abaixo.`.replace(/^encaminho/,"Encaminho")});
-  B.push({t:"secao",texto:"Providência"});
-  B.push({t:"par",texto:expPonto(d.providencia)});
-  const canal=(ofiCanal(d.canal,d.resposta,c.email)||{}).frase||"";
-  if(d.semPrazo)B.push({t:"par",texto:`Eventual resposta, ou a informação sobre impedimento, deve ser encaminhada ${canal?canal.replace(/,$/,""):"a este juízo"}, com referência ao número dos autos e deste ofício.`});
-  else B.push({t:"par",texto:`Solicito que a comprovação do cumprimento, ou a informação sobre eventual impedimento, seja encaminhada${canal?" "+canal:" a este juízo"} no prazo de ${d.prazo||"10"} (${ofiExtenso?ofiExtenso(+(d.prazo||10)):""}) dias, salvo prazo diverso fixado no ato judicial, com referência ao número dos autos e deste ofício.`.replace(/\(\)\s/,"")});
   return B}}
 ];
 
