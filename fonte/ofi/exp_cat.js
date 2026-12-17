@@ -81,7 +81,8 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Não havendo contestação, será decretada a revelia e nomeado curador especial (arts. 72, II, e 257, IV, do CPC). A petição inicial e os documentos podem ser consultados na Secretaria ou pelo Balcão Virtual indicado no cabeçalho."});
   B.push({t:"secao",texto:"Publicação"});
   B.push({t:"par",texto:"Este edital será publicado no Diário de Justiça Eletrônico Nacional (DJEN), com certidão nos autos (art. 257, II, do CPC)."});
-  return B}},
+  return B},
+ desc(d){return expDesc80("Edital de citação de interessados incertos"+(d.prazo?", prazo de "+d.prazo+" dias":"")+(expMov(d.mov)?` (mov. ${expMov(d.mov)})`:""),1)}},
 
 {id:"edital-incerto",arq:"Edital de citacao - local incerto",grupo:"Editais",d100:1,nome:"Edital de citação · pessoa em local incerto",
  titulo:"Edital de citação",sub:"Pessoa em local incerto ou não sabido",quem:"juiz",
@@ -105,7 +106,8 @@ const EXP_DOCS=[
   B.push({t:"par",texto:"Não havendo contestação, será decretada a revelia e nomeado curador especial (arts. 72, II, e 257, IV, do CPC). A petição inicial e os documentos podem ser consultados na Secretaria ou pelo Balcão Virtual indicado no cabeçalho."});
   B.push({t:"secao",texto:"Publicação"});
   B.push({t:"par",texto:"Este edital será publicado no Diário de Justiça Eletrônico Nacional (DJEN), com certidão nos autos (art. 257, II, do CPC)."});
-  return B}},
+  return B},
+ desc(d){return expDesc80("Edital de citação"+(String(d.nome||"").trim()?" de "+String(d.nome).trim():"")+(expMov(d.mov)?` (mov. ${expMov(d.mov)})`:"")+(d.prazo?", "+d.prazo+" dias":""),1)}},
 
 // publicação da sentença de interdição (art. 755, § 3º, do CPC): nomes, causa, limites e o que a pessoa pratica sozinha.
 // Sem CPF nem endereço: a lei não pede, e o edital fica na internet.
@@ -1287,6 +1289,49 @@ const AO_ATALHOS=[{id:"remessa",geral:1,n:"Remessa a Centrais/CEJUSC",sin:"remes
 // no meio do texto (editais, adjudicação, certidão de crédito) fica como está
 EXP_DOCS.forEach(x=>{if(x.livre||x.resolve||x.campos.some(f=>f.k==="obs"))return;
   x.campos.push({k:"obs",r:"Observação",t:"ta",lin:64,ph:"opcional: o que mais o documento precisa dizer. Linha em branco começa outro parágrafo."});x.obsFim=1});
+/* ---------- editais: custas da publicação e envio ao diário ----------
+   Pedido do Franco (17/12/2026): antes de expedir, o servidor vê se há custas. Publicação: Tabela IX, item 16, IV, da Resolução TJGO n. 81/2017.
+   Gratuidade, assinatura do juiz e envio por e-mail: Manual Prático de Rotina da Escrivania Cível, seção Edital, pp. 24 a 26. O diário pede o
+   comprovante e a decisão que mandou expedir (informado pelo Franco). A pergunta vem sozinha; o resto do formulário abre com a resposta.
+   "Ainda não recolheu" troca o edital pela intimação para recolher (cuIntimaDef). Nada disso sai no edital: só na tela e no e-mail. */
+const ED_MAIL="dje@tjgo.jus.br";
+let ED_D={},ED_P={};
+const edCu=x=>({assunto:"a publicação e",re:/publica[çc][ãa]o d[eo]s? edita|custas/i,sub:"Custas da publicação do edital",arq:"Ato ordinatorio - Custas da publicacao do edital",
+  de:"da publicação do edital determinada",desc:"da publicação do edital",serv:()=>"Publicação no Diário da Justiça (Tabela IX, item 16, IV, da Resolução TJGO n. 81/2017).",
+  guia:"A guia é a de publicação no Diário da Justiça Eletrônico. Pode ser emitida no site do TJGO (https://www.tjgo.jus.br/index.php/processos/emissao-de-guias), no menu Processos > Emissão de Guias.",
+  fim:"o edital será expedido e encaminhado para publicação"});
+const edMp=P=>{const L=ofiLista((P||{}).ativo).filter(Boolean);return L.length>0&&L.every(n=>/minist[ée]rio p[úu]blico|defensoria p[úu]blica|fazenda p[úu]blica|^munic[íi]pio d|^estado de/i.test(n))};
+function edCampos(base){const d=ED_D,i=cuI(d),mov=base.filter(f=>f.k==="mov");
+  const C=[{k:"cuCus",r:"Custas da publicação no diário",t:"sel",req:1,op:["Selecione",CU_CUS[3],CU_CUS[2],CU_CUS[1],CU_CUS[4],...(cuJuizado(ED_P)?[CU_CUS[5]]:[]),CU_CUS[6],CU_CUS[7]],d:"confira nos autos se a parte tem gratuidade",meia:i>1&&i!==4&&i!==5&&i!==6}];
+  if(!i)return C;
+  if(i===1)return[...C,...mov,{k:"cuPed",r:"Quem pediu o edital",t:"sel",op:CU_PED,meia:1},{k:"prazo",r:"Prazo, em dias",t:"num",ph:"5",def:"5",meia:1,d:"5 dias, salvo se a decisão fixou outro",prev:"proj"},...base.filter(f=>f.k==="obs")];
+  if(i===2||i===3||i===7)C.push({k:"cuMov",r:{2:"Mov. do comprovante das custas",3:"Mov. em que a gratuidade foi concedida",7:"Mov. da dispensa"}[i],t:"in",ph:"ex.: 12",req:1,meia:1});
+  return[...C,...base]}
+// e-mail ao diário, no padrão da Secretaria: assunto com barras, "Saudações.", voz no plural, sem nome de parte
+function edEnvio(x,d,P,c){const i=cuI(d),v=s=>String(s||"").trim(),m=expMov(d.mov)||"[X]",g=expMov(d.cuMov)||"[X]",it=x.id==="edital-interdicao",ato=it?"Sentença":"Decisão",com=v(c.comarca).replace(/^comarca d[eo]s?\s+/i,"");
+  const an=["Edital assinado "+(/ju[íi]za/i.test(v(P.magCargo))?"pela juíza":"pelo juiz"),`${ato} que determinou a expedição do edital (mov. ${m})`];let sem="";
+  if(i===2)an.push(`Comprovante de recolhimento das custas da publicação (mov. ${g})`);
+  else if(i===3){if(g===m)an[1]=`${ato} que determinou a expedição do edital e concedeu a gratuidade da justiça (mov. ${m})`;else an.push(`Decisão que concedeu a gratuidade da justiça (mov. ${g})`);sem="A parte é beneficiária da gratuidade da justiça, e não há custas a recolher (art. 98, § 1º, III, do CPC)."}
+  else if(i===7){if(g!==m)an.push(`Decisão que dispensou as custas (mov. ${g})`);sem="As custas foram dispensadas na decisão."}
+  else sem={4:"As despesas do ato são pagas ao final, pelo vencido (art. 91 do CPC).",5:"O processo é do Juizado Especial, sem custas em primeiro grau (art. 54 da Lei n. 9.099/1995).",6:"O processo é da Justiça da Infância e da Juventude, isento de custas (art. 141, § 2º, da Lei n. 8.069/1990)."}[i]||"";
+  const tx=["Saudações.",`Solicitamos a publicação, no diário eletrônico, do edital anexo, expedido nos autos n. ${v(P.autos)||"[número]"}${v(P.serventia)?", "+v(P.serventia):""}, Comarca de ${com||"[comarca]"}.`];
+  if(it)tx.push("Por se tratar de sentença de interdição, são necessárias 3 (três) publicações, com intervalo de 10 (dez) dias entre elas (art. 755, § 3º, do CPC).");
+  if(sem)tx.push(sem);
+  tx.push("Anexos:\n"+an.map((a,n)=>`${n+1}. ${a}`+(n===an.length-1?".":";")).join("\n"));
+  tx.push("Solicitamos a confirmação do recebimento e a informação da edição e da data de disponibilização, para certidão nos autos.");
+  return{para:ED_MAIL,assunto:["PUBLICAÇÃO DE EDITAL",v(P.autos),v(P.serventia),com&&"Comarca de "+com].filter(Boolean).join(" | "),texto:tx.join("\n\n"),anexos:an}}
+EXP_DOCS.filter(x=>x.grupo==="Editais").forEach(x=>{const b=Object.assign({},x),cu=edCu(x),campos=x.campos,I=d=>cuIntima(d)?cuIntimaDef(cu):b;
+  Object.defineProperty(x,"campos",{get:()=>edCampos(campos)});
+  Object.assign(x,{quemD:d=>cuIntima(d)?"servidor":"juiz",resolve:I,arqf:d=>I(d).arq,redesenha:k=>k==="cuCus"||k==="cuPed",
+    pre(d,P){ED_D=d;ED_P=P||{};if(d.cuCus==null){if(cuInfancia(P))d.cuCus=CU_CUS[6];else if(edMp(P))d.cuCus=CU_CUS[4]}
+      if(d._cuDe!==d.cuCus){if(d._cuDe!=null){delete d.cuMov;if(cuIntima({cuCus:d._cuDe})!==cuIntima(d))delete d.prazo}d._cuDe=d.cuCus}
+      if(cuIntima(d)&&d.cuPed==null)d.cuPed=CU_PED[x.id==="edital-interdicao"?4:1];if(b.pre)b.pre(d,P)},
+    desc:d=>I(d).desc(d,ED_P),
+    faltam:(d,c)=>[...cuFaltam(d,ED_P),...(!cuIntima(d)&&b.faltam?b.faltam(d,c):[])],
+    nota(d,P){const i=cuI(d),cx=cuTrechos(cu,P),e=ofiHesc;
+      return(cx.length&&i<2?`<details class="ex-cutre" open><summary>Trechos da decisão sobre custas e gratuidade (${cx.length})</summary><ul>${cx.map(t=>`<li>${e(t)}</li>`).join("")}</ul></details>`:"")+
+        (i===1?`<p class="small"><b>O edital ainda não sai.</b> Gere a intimação para recolher as custas. Juntado o comprovante, volte aqui e marque "Já recolheu".</p>`:!i?`<p class="small">Responda para abrir o edital. Sem gratuidade, o diário só publica com o comprovante das custas.</p>`:"")},
+    envio:(d,P,c)=>cuI(d)>1?edEnvio(x,d,P,c):null})});
 /* ---------- certidões: um item só no menu ("escolher na lista") ----------
    A fase sai da classe do processo, com troca à mão (d.cFase, d._faseManual), e filtra as certidões que servem nela.
    Os modelos são os mesmos de antes: saem de EXP_DOCS e viram opções, no esquema da remessa e dos mandados (def.resolve).

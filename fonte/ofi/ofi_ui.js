@@ -666,7 +666,7 @@ function catDesenha(){
   descarrega();
   const partes=[...new Set([...((P&&P.ativo)||[]),...((P&&P.passivo)||[])].map(x=>String(x||"").trim()).filter(Boolean))];
   H.push(`<datalist id="ex_partes">${partes.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`);
-  $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome.replace(/ · escolher na lista$/,""))}</p>`+(CAT.aviso?`<p class="small ex-aviso">${esc(CAT.aviso)}</p>`:"")+`<div class="box">${H.join("")}</div>`+
+  $("ex_catf").innerHTML=`<p class="ex-sec">${esc(CAT.nome.replace(/ · escolher na lista$/,""))}</p>`+(CAT.aviso?`<p class="small ex-aviso">${esc(CAT.aviso)}</p>`:"")+`<div class="box">${H.join("")}${CAT.nota?CAT.nota(CATD,P||{}):""}</div>`+
     (CAT.desc?`<div class="box ex-desc"><label class="fl" for="ex_catdesc">Copie e cole no Projudi, no campo "Descrição da Movimentação" <span class="ex-src">até 80 caracteres</span></label><div class="ex-dl"><input class="in" id="ex_catdesc" readonly><button type="button" class="btn ghost" id="ex_catdesccp">Copiar</button></div></div>`:"");
   if(CAT.campos.some(f=>f.calc&&f.calc.auto)){if(PZ_)$("ex_catf").querySelectorAll("[data-cz]").forEach(b=>czAuto(b.dataset.cz));else czArma()}
   catDescPinta();
@@ -718,7 +718,14 @@ function catFaltam(){const f=[];
   return f}
 function catMarca(){const m=$("ex_catmiss");if(!m.hidden&&!catFaltam().length)m.hidden=true;
   // obrigatório vazio fica azul, como no ofício
-  CAT.campos.filter(x=>x.req&&!["serv","atos","mand"].includes(x.t)).forEach(x=>{const e=$("ex_k_"+x.k);if(e)e.classList.toggle("ex-need",/^(Selecione)?$/.test(String(CATD[x.k]||"").trim()))});botoesQuem()}
+  CAT.campos.filter(x=>x.req&&!["serv","atos","mand"].includes(x.t)).forEach(x=>{const e=$("ex_k_"+x.k);if(e)e.classList.toggle("ex-need",/^(Selecione)?$/.test(String(CATD[x.k]||"").trim()))});botoesQuem();envPinta()}
+// documento que se envia por e-mail depois de assinado (edital, ao diário): destinatário, assunto, texto e anexos prontos
+function envPinta(){const b=$("ex_catenv"),v=CAT&&CAT.envio?CAT.envio(CATD,{...(P||{}),magCargo:$("ex_p_magCargo").value},cfg):null;b.hidden=!v;b._v=v;if(!v)return;
+  const ln=(r,k,x)=>`<div class="ex-envl"><span class="ex-clr">${r}</span><span class="ex-envt">${esc(x)}</span><button type="button" class="btn ghost" data-env="${k}" aria-label="Copiar: ${r.toLowerCase()}">Copiar</button></div>`;
+  b.innerHTML=`<p class="ex-sec">Depois de assinado, envie ao diário</p><div class="box">${ln("Para","para",v.para)}${ln("Assunto","assunto",v.assunto)}${ln("Mensagem","texto",v.texto)}
+    <p class="small" style="margin:10px 0 0"><b>Anexe em PDF os ${v.anexos.length} documentos listados na mensagem.</b> Quando o diário responder, certifique nos autos a edição e a data.</p></div>`}
+$("ex_catenv").addEventListener("click",e=>{const b=e.target.closest("[data-env]"),v=$("ex_catenv")._v;if(!b||!v)return;
+  autoCopiaTxt(v[b.dataset.env],ok=>{b.textContent=ok?"Copiado":"Copie à mão";setTimeout(()=>{b.textContent="Copiar"},2000)},()=>{b.textContent="Copie à mão"})});
 async function catGera(acao,bt){
   const m=$("ex_catmiss"),f=catFaltam(),br=CAT.barra?CAT.barra(CATD):"";
   if(br){m.hidden=false;m.textContent=br;m.scrollIntoView({behavior:"smooth",block:"center"});return}
