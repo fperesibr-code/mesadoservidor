@@ -103,16 +103,17 @@ function lvDe(id){if(!LVR||!P)return null;
   const c=card(id);if(!c)return null;const L=c.lv=c.lv||lvNovo();
   return {id,L,dests:cardDests(c),prazo:c.unidade==="horas"?Math.max(1,Math.ceil((+c.prazo||0)/24)):+c.prazo||0,sp:!!c.semPrazo,poe:v=>{c.numero=v}}}
 const lvDias=x=>String(x.L.dias).trim()===""?x.prazo:+x.L.dias||0,lvServ=x=>x.L.serv||LVR.servDe(P.serventia)||"";
-const lvAuto=id=>{const x=lvDe(id);return !!x&&!x.L.man&&(x.L.n>0||LVR.prox(x.L.bk)>0)};
+const lvAno=x=>x.L.n?x.L.ano:LVR.ano(x.L.data); // depois de numerado, o ano não muda mais
+const lvAuto=id=>{const x=lvDe(id);return !!x&&!x.L.man&&(x.L.n>0||LVR.prox(x.L.bk,x.L.data)>0)};
 // vários ofícios na tela, ainda sem número: cada um mostra o seu na fila
-function lvProx(x){const p=LVR.prox(x.L.bk);if(!p)return 0;let k=0;if(x.id!=="j")for(const c of CARDS){if(c.id===+x.id)break;if(!(c.lv&&(c.lv.n||c.lv.man))&&(!c.lv||c.lv.bk===x.L.bk))k++}return p+k}
+function lvProx(x){const p=LVR.prox(x.L.bk,x.L.data);if(!p)return 0;let k=0;if(x.id!=="j")for(const c of CARDS){if(c.id===+x.id)break;if(!(c.lv&&(c.lv.n||c.lv.man))&&(c.lv?c.lv.bk===x.L.bk&&LVR.ano(c.lv.data)===lvAno(x):x.L.bk===LVR.meu&&LVR.ano()===lvAno(x)))k++}return p+k}
 function lvTexto(x){const L=x.L,d=lvDias(x),livro=L.bk==="gab"?"Livro do Gabinete":"Livro da Secretaria",sv=L.bk==="gab"?"":lvServ(x),
     pz=x.sp?"sem prazo, já como cumprido":`prazo de ${d} ${d===1?"dia útil":"dias úteis"}, vence em ${LVR.vence(L.data,d)}`;
   return L.n?`<b class="ex-lvok">✓ Lançado no ${livro}</b> ${esc(sv?sv+"; "+pz:pz.charAt(0).toUpperCase()+pz.slice(1))}. Se mudar algo, baixe ou copie de novo: o número é o mesmo.`
     :`Entra sozinho no ${livro} quando você baixar ou copiar. ${esc(sv?sv+"; "+pz:pz.charAt(0).toUpperCase()+pz.slice(1))}.`}
 function lvHtml(id){const x=lvDe(id),L=x.L,a=k=>`data-lv="${id}|${k}"`;
-  if(L.man||!(L.n||LVR.prox(L.bk)))return `<div class="ex-lv" id="ex_lv${id}"><label class="fl" for="ex_num${id}">Nº do ofício<span class="ex-req">obrigatório</span></label><div class="ex-lvm"><input class="in" id="ex_num${id}" ${a("num")} value="${esc(L.num||"")}" placeholder="ex.: 124/${new Date().getFullYear()}">${LVR.prox(L.bk)?`<button type="button" class="btn ghost" ${a("auto")}>Pegar do Livro</button>`:""}</div><p class="small">${LVR.prox(L.bk)?"Número digitado à mão não entra no Livro por aqui.":"O Livro de ofícios ainda não carregou. Espere um instante ou digite o número."}</p></div>`;
-  const sv=lvServ(x),ab=L.ab||(L.bk!=="gab"&&!sv),ano=String(L.data).slice(0,4),op=(v,t,s)=>`<option value="${esc(v)}"${v===s?" selected":""}>${esc(t)}</option>`;
+  if(L.man||!(L.n||LVR.prox(L.bk,L.data)))return `<div class="ex-lv" id="ex_lv${id}"><label class="fl" for="ex_num${id}">Nº do ofício<span class="ex-req">obrigatório</span></label><div class="ex-lvm"><input class="in" id="ex_num${id}" ${a("num")} value="${esc(L.num||"")}" placeholder="ex.: 124/${new Date().getFullYear()}">${LVR.prox(L.bk)?`<button type="button" class="btn ghost" ${a("auto")}>Pegar do Livro</button>`:""}</div><p class="small">${LVR.prox(L.bk)?"Número digitado à mão não entra no Livro por aqui.":"O Livro de ofícios ainda não carregou. Espere um instante ou digite o número."}</p></div>`;
+  const sv=lvServ(x),ab=L.ab||(L.bk!=="gab"&&!sv),ano=lvAno(x),op=(v,t,s)=>`<option value="${esc(v)}"${v===s?" selected":""}>${esc(t)}</option>`;
   return `<div class="ex-lv${L.n?" ex-lvj":""}" id="ex_lv${id}"><div class="ex-lvh"><p class="ex-lvn"><span>${L.n?"Nº do ofício":"Próximo número"}</span><b id="ex_lvb${id}">${L.n||lvProx(x)}/${ano}</b></p><p class="ex-lvt" id="ex_lvt${id}" aria-live="polite">${lvTexto(x)}</p></div>
   ${L.dup?`<div class="ex-lvd"><p><b>Já existe o ofício nº ${L.dup.n}</b> deste processo para ${esc(L.dup.dest)}, de ${esc(L.dup.data)}. É o mesmo?</p><div class="row"><button type="button" class="btn" ${a("usa")}>É o mesmo, usar o nº ${L.dup.n}</button><button type="button" class="btn ghost" ${a("outro")}>É outro, pegar número novo</button></div></div>`:""}
   ${ab?`<div class="ex-g3 ex-lvg"><div><label class="fl" for="ex_lvd${id}">Prazo no Livro (dias úteis)</label><input class="in" id="ex_lvd${id}" ${a("dias")} inputmode="numeric" value="${esc(L.dias)}" placeholder="${x.prazo}"${x.sp?" disabled":""}></div><div><label class="fl" for="ex_lve${id}">Data do envio</label><input class="in" type="date" id="ex_lve${id}" ${a("data")} value="${esc(L.data)}"></div>
@@ -120,7 +121,7 @@ function lvHtml(id){const x=lvDe(id),L=x.L,a=k=>`data-lv="${id}|${k}"`;
     ${L.n?"":`<div><label class="fl" for="ex_lvk${id}">Livro</label><select class="in" id="ex_lvk${id}" ${a("bk")}>${op("sec","Secretaria",L.bk)}${op("gab","Gabinete",L.bk)}</select></div>`}</div>`:""}
   <div class="ex-lvb">${L.ab||!ab?`<button type="button" class="ex-x" ${a("ab")}>${L.ab?"Fechar":"Mudar prazo, data ou serventia"}</button>`:""}${L.n?"":`<button type="button" class="ex-x" ${a("man")}>Já tenho o número</button>`}</div></div>`}
 function lvPinta(id){const e=$("ex_lv"+id);if(e)e.outerHTML=lvHtml(id)}
-function lvSo(id){const x=lvDe(id),t=$("ex_lvt"+id);if(!x||!t)return;t.innerHTML=lvTexto(x);$("ex_lvb"+id).textContent=(x.L.n||lvProx(x))+"/"+String(x.L.data).slice(0,4);const d=$("ex_lvd"+id);if(d){d.placeholder=x.prazo;d.disabled=x.sp}}
+function lvSo(id){const x=lvDe(id),t=$("ex_lvt"+id);if(!x||!t)return;t.innerHTML=lvTexto(x);$("ex_lvb"+id).textContent=(x.L.n||lvProx(x))+"/"+lvAno(x);const d=$("ex_lvd"+id);if(d){d.placeholder=x.prazo;d.disabled=x.sp}}
 // botão parado enquanto o Livro responde: clique repetido não pega dois números
 async function lvEspera(b,fn){const t=b.textContent;b.disabled=true;b.textContent="Lançando no Livro...";try{return await fn()}finally{b.disabled=false;b.textContent=t}}
 function ofAviso(t){const m=$("ex_ofav");m.hidden=!t;m.textContent=t||""}
@@ -128,20 +129,20 @@ const lvTodos=()=>[...CARDS.map(c=>c.id),...(CAT&&CAT.id==="ofi-junta"?["j"]:[])
 if(LVR)LVR.aoMudar=()=>{if(P)lvTodos().forEach(id=>$("ex_lvt"+id)?lvSo(id):$("ex_lv"+id)&&!lvDe(id).L.man&&lvPinta(id))};
 const lvMuda=id=>{if(id==="j"){catMarca();if($("ex_catarq").dataset.auto!=="0")$("ex_catarq").value=expNomeArquivo(CAT,P||{},CATD)}else CARDS.forEach(atualiza)};
 $("ex_root").addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.lv;if(!k)return;const [id,f]=k.split("|"),x=lvDe(id),v=e.target.value;
-  if(f==="num"){x.L.num=v;x.poe(v)}else if(f==="dias")x.L.dias=v.replace(/\D/g,"").slice(0,3);else if(f==="data"){if(v){x.L.data=v;if(x.L.n)x.poe(x.L.n+"/"+v.slice(0,4))}}lvSo(id);lvMuda(id)});
+  if(f==="num"){x.L.num=v;x.poe(v)}else if(f==="dias")x.L.dias=v.replace(/\D/g,"").slice(0,3);else if(f==="data"){if(v)x.L.data=v}lvSo(id);lvMuda(id)});
 $("ex_root").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.lv;if(!k)return;const [id,f]=k.split("|"),x=lvDe(id);if(f==="serv"||f==="bk"){x.L[f]=e.target.value;x.L.ab=1;lvPinta(id);lvMuda(id);const s=$((f==="serv"?"ex_lvs":"ex_lvk")+id);if(s)s.focus({preventScroll:true})}});
 let LVVAI=null; // o botão que ficou esperando a resposta sobre o ofício parecido
 $("ex_root").addEventListener("click",e=>{const b=e.target.closest("button[data-lv]");if(!b)return;const [id,f]=b.dataset.lv.split("|"),x=lvDe(id),L=x.L;
   if(f==="ab")L.ab=L.ab?0:1;else if(f==="man"){L.man=1;L.dup=null;x.poe(L.num||"")}else if(f==="auto"){L.man=0;x.poe("")}
-  else if(f==="usa"){L.n=L.dup.n;x.poe(L.dup.n+"/"+L.dup.ano);L.sig=lvSig(x);L.dup=null}else if(f==="outro"){L.novo=1;L.dup=null}
+  else if(f==="usa"){L.n=L.dup.n;L.ano=L.dup.ano;L.k=L.dup.k;x.poe(L.n+"/"+L.ano);L.sig=lvSig(x);L.dup=null}else if(f==="outro"){L.novo=1;L.dup=null}
   lvPinta(id);lvMuda(id);if(f==="man")$("ex_num"+id).focus();if((f==="usa"||f==="outro")&&LVVAI){const v=LVVAI;LVVAI=null;const q=v();if(q)q.click()}});
 const lvDados=x=>({data:x.L.data,serv:lvServ(x),proc:P.autos,dias:lvDias(x),sp:x.sp,dests:x.dests}),lvSig=x=>JSON.stringify(lvDados(x));
 function lvFalta(id){const x=lvDe(id),f=[];if(x.L.bk!=="gab"&&!lvServ(x))f.push("serventia do Livro de ofícios");return f}
 // garante número e registro antes de gerar. Devolve "" se deu certo, "espera" se perguntou algo, ou a mensagem de erro.
 async function lvGarante(id,botao){const x=lvDe(id),L=x.L;
   if(!L.n){if(!L.novo){const s=LVR.parecidos(L.bk,P.autos,x.dests)[0];if(s){L.dup=s;LVVAI=botao;lvPinta(id);$("ex_lv"+id).scrollIntoView({behavior:"smooth",block:"center"});return "espera"}}
-    try{const d=lvDados(x),s=lvSig(x);L.n=await LVR.registra(L.bk,d);L.sig=s;x.poe(L.n+"/"+d.data.slice(0,4))}catch(e){return "Não foi possível reservar o número no Livro. Confira a internet e clique de novo."}}
-  else if(L.sig!==lvSig(x)){const s=lvSig(x);try{await LVR.atualiza(L.bk,L.n,lvDados(x));L.sig=s}catch(e){return "O ofício tem o nº "+L.n+", mas o Livro não foi atualizado com a mudança. Confira a internet e clique de novo."}}
+    try{const d=lvDados(x),s=lvSig(x);const q=await LVR.registra(L.bk,d);L.n=q.n;L.ano=q.ano;L.k=q.k;L.sig=s;x.poe(q.n+"/"+q.ano)}catch(e){return "Não foi possível reservar o número no Livro. Confira a internet e clique de novo."}}
+  else if(L.sig!==lvSig(x)){const s=lvSig(x);try{await LVR.atualiza(L.bk,L.k,lvDados(x));L.sig=s}catch(e){return "O ofício tem o nº "+L.n+", mas o Livro não foi atualizado com a mudança. Confira a internet e clique de novo."}}
   LVR.aoMudar();lvPinta(id);lvMuda(id);return ""}
 
 /* ----- cartões ----- */
