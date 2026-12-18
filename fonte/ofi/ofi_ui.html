@@ -61,7 +61,15 @@
 #ex_root .ex-feito{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#ex_root .ex-feito p{margin:0;flex:1 1 220px;min-width:0;font-size:15.5px;line-height:1.4;overflow-wrap:anywhere}#ex_root .ex-feito .btn{min-height:40px;padding:6px 14px;font-size:14px}#ex_root .ex-quem{margin-top:16px}
 #ex_root .ex-dica{margin:0 0 8px;font-size:14.5px;color:var(--soft)}
 #ex_root .ex-psum dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:5px 12px;margin:0;font-size:15px;line-height:1.4}#ex_root .ex-psum dt{color:var(--soft);font-size:14px}#ex_root .ex-psum dd{margin:0;font-weight:600;overflow-wrap:anywhere}#ex_root .ex-psum .row{margin:12px 0 0}
-#ex_root .ex-mais2{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:0 14px}#ex_root .ex-mais2>summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:14.5px}#ex_root .ex-mais2[open]{padding-bottom:14px}
+#ex_root .ex-mais2{margin:6px 0 0}#ex_root .ex-mais2>.ex-sec{margin:22px 0 2px;padding-top:14px;border-top:1px dashed var(--line)}
+#ex_root .ex-st[data-ok="2"]{color:light-dark(#9a5b00,#f0b44c)}
+#ex_root .ex-cfd{max-width:640px;width:calc(100% - 24px);max-height:calc(100dvh - 32px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid #d18a00;border-radius:10px;padding:0;box-shadow:0 18px 48px -18px rgba(0,0,0,.5)}#ex_root .ex-cfd[open]{display:flex;flex-direction:column}#ex_root .ex-cfd::backdrop{background:rgba(15,20,30,.55)}
+#ex_root .ex-cfh{padding:18px 22px 6px}#ex_root .ex-cfh p{margin:0;font-size:14.5px;line-height:1.45}#ex_root .ex-cfh .ex-cfti{font-weight:700;font-size:18px;margin-bottom:4px}
+#ex_root #ex_cflist{overflow:auto;padding:4px 22px;flex:1 1 auto}
+#ex_root .ex-cfi{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}#ex_root .ex-cfi:last-child{border-bottom:0}#ex_root .ex-cfi input{width:19px;height:19px;margin:2px 0 0;flex:none;cursor:pointer}#ex_root .ex-cfi:has(input:checked) .ex-cfv{opacity:.6}
+#ex_root .ex-cfk{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font:700 12px "Public Sans",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}#ex_root .ex-cft{font-weight:600;letter-spacing:0;text-transform:none;font-size:12.5px;color:light-dark(#1351b4,#8fb4ff)}#ex_root .ex-cft.ex-cfw{color:light-dark(#9a5b00,#f0b44c)}#ex_root .ex-cft.ex-cfw::before{content:"⚠ "}
+#ex_root .ex-cfv{display:block;margin-top:3px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}#ex_root .ex-cfpv{white-space:pre-wrap}
+#ex_root .ex-cff{padding:12px 22px 18px;border-top:1px solid var(--line)}#ex_root .ex-cff p{margin:0 0 10px;font-size:13.5px;color:var(--soft)}#ex_root .ex-cff .row{display:flex;gap:10px;flex-wrap:wrap}#ex_root .ex-cff .btn:disabled{opacity:.45;cursor:not-allowed}
 #ex_root .ex-lv{margin:14px 0 4px;padding:12px 14px;border:1.5px solid var(--hot);border-radius:10px;background:var(--tint)}#ex_root .ex-lv p{margin:0}#ex_root .ex-lvh{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}#ex_root .ex-lvn span{display:block;font-size:13px;font-weight:600;color:var(--soft)}#ex_root .ex-lvn b{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}#ex_root .ex-lvt{flex:1 1 260px;font-size:14.5px;line-height:1.45}#ex_root .ex-lvok{display:block;color:light-dark(#17663f,#7fd0a4)}
 #ex_root .ex-lvb{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px}#ex_root .ex-lvb .ex-x{color:var(--hot)}#ex_root .ex-lvg{gap:0 12px}#ex_root .ex-lvd{margin:10px 0 4px;padding:10px 12px;border-left:4px solid #f0b23a;background:var(--card)}#ex_root .ex-lvd .row{margin:8px 0 0}#ex_root .ex-lvm{display:flex;flex-wrap:wrap;gap:8px}#ex_root .ex-lvm .in{flex:1 1 180px;margin:0}
 #ex_root details.box{margin-top:16px}#ex_root #ex_cat .ex-fn{border-top:0;margin-top:0;padding-top:0}#ex_root #ex_p_movbox{padding-top:4px}#ex_root #ex_p_movbox .in{max-width:260px}
@@ -121,6 +129,11 @@
     <p class="ex-sec" id="ex_cnt"></p>
     <div id="ex_cards"></div>
     <p class="ex-info" id="ex_ofav" hidden></p>
+    <dialog class="ex-cfd" id="ex_cfdlg" aria-labelledby="ex_cfti">
+      <div class="ex-cfh"><p class="ex-cfti" id="ex_cfti">Confira o ofício antes de gerar</p><p><span id="ex_cfnum"></span>É isto que vai sair no documento. Compare com a decisão e marque cada item.</p></div>
+      <div id="ex_cflist"></div>
+      <div class="ex-cff"><p id="ex_cfcnt" aria-live="polite"></p><div class="row"><button type="button" class="btn" id="ex_cfok" disabled>Conferi</button><button type="button" class="btn ghost" id="ex_cfno">Voltar e corrigir</button></div></div>
+    </dialog>
     <div class="row"><button type="button" class="btn ghost" id="ex_add">+ Outro ofício para estes autos</button><button type="button" class="btn ghost" data-novo="1">Novo ato neste processo</button></div>
     </div>
     <div id="ex_cat" hidden>

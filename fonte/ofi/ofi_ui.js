@@ -173,13 +173,13 @@ function cardHtml(c,i){
   <label class="fl" for="ex_pv${c.id}">Providência solicitada${c.prov?'<span class="ex-src">texto da decisão, pode editar</span>':""}</label><textarea class="ta" style="min-height:120px;margin-top:0" id="ex_pv${c.id}" data-id="${c.id}" data-f="prov" placeholder="O que o destinatário deve fazer, com os dados para identificar o bem, a conta, o registro ou a pessoa">${esc(c.prov)}</textarea>
   <label class="fl" for="ex_pz${c.id}">Prazo para resposta</label><div class="ex-pz"><input class="in" id="ex_pz${c.id}" data-id="${c.id}" data-f="prazo" value="${esc(c.prazo)}" inputmode="numeric" aria-label="Prazo"><select class="in" id="ex_un${c.id}" data-id="${c.id}" data-f="unidade" aria-label="Unidade do prazo">${sel(c.unidade,["dias","horas"])}</select><span id="ex_pzx${c.id}"></span></div>
   <label class="ex-ck"><input type="checkbox" data-id="${c.id}" data-f="semPrazo"${c.semPrazo?" checked":""}><span>Sem prazo para resposta</span></label>
-  <details class="ex-mais2" id="ex_mais${c.id}"${c._mais?" open":""}><summary>Mais opções: canal para resposta, assunto, informações adicionais, anexo e nome do arquivo</summary>
+  <div class="ex-mais2" id="ex_mais${c.id}"><p class="ex-sec">Resposta, assunto e anexo</p>
   <label class="fl" for="ex_cn${c.id}">Canal para resposta</label><div class="ex-dml" style="margin-top:0"><select class="in" id="ex_cn${c.id}" data-id="${c.id}" data-f="canal">${sel(c.canal,OFI_CANAIS)}</select><input class="in" style="margin:0" id="ex_cd${c.id}" data-id="${c.id}" data-f="canalDet" value="${esc(c.canalDet)}" aria-label="Detalhe do canal para resposta"></div>
   <label class="fl" for="ex_as${c.id}">Assunto</label><input class="in" id="ex_as${c.id}" data-id="${c.id}" data-f="assunto" value="${esc(c.assunto)}" placeholder="em branco: ${ofOrd()?"Solicitação de providência":"Cumprimento de decisão judicial"}">
   <label class="fl" for="ex_in${c.id}">Informações adicionais <span class="ex-src">opcional: código de acesso aos autos, link da audiência, ordem especial</span></label><textarea class="ta" style="min-height:72px;margin-top:0" id="ex_in${c.id}" data-id="${c.id}" data-f="info" placeholder="ex.: Os autos podem ser consultados no Projudi com o código de acesso ...">${esc(c.info)}</textarea>
   <label class="fl" for="ex_ax${c.id}">Anexo${ofOrd()?' <span class="ex-src">opcional</span>':""}</label><input class="in" id="ex_ax${c.id}" data-id="${c.id}" data-f="anexo" value="${esc(c.anexo)}">
   <label class="fl" for="ex_fn${c.id}">Nome do arquivo</label><input class="in" id="ex_fn${c.id}" data-id="${c.id}" data-f="arquivo" value="${esc(c.arquivo)}">
-  </details>
+  </div>
   <div class="ex-fn">
     ${DL?"":`<button type="button" class="btn ghost" data-acao="ver" data-id="${c.id}">Ver prévia</button>`}<button type="button" class="btn ghost" data-acao="html" data-id="${c.id}">Copiar para o Projudi</button><button type="button" class="btn" data-acao="baixar" data-id="${c.id}">Baixar PDF</button></div>
   <p class="ex-miss" id="ex_m${c.id}" hidden></p></div></article>`}
@@ -194,7 +194,7 @@ function faltam(c){const f=[];
   if(!c.semPrazo&&!(+c.prazo>0))f.push("prazo (ou marque Sem prazo para resposta)");return f}
 function atualiza(c){
   const st=$("ex_s"+c.id);if(!st)return;
-  const f=faltam(c);const mm=$("ex_m"+c.id);if(mm&&!f.length&&/^Antes/.test(mm.textContent))mm.hidden=true;st.textContent=f.length?"Falta preencher "+f.length:"Pronto para conferir";st.dataset.ok=f.length?"0":"1";
+  const f=faltam(c);const mm=$("ex_m"+c.id);if(mm&&!f.length&&/^Antes/.test(mm.textContent))mm.hidden=true;const cf=!f.length&&c._cf===cfSig(c);st.textContent=f.length?"Falta preencher "+f.length:cf?"✓ Conferido":"Falta conferir";st.dataset.ok=f.length?"0":cf?"1":"2";
   ["ex_pz","ex_un"].forEach(k=>{const e=$(k+c.id);if(e)e.disabled=!!c.semPrazo});
   const cd=$("ex_cd"+c.id);if(cd)cd.placeholder=c.canal==="Malote Digital"?"unidade da serventia no malote (opcional)":c.canal==="Outro"?"descreva: Balcão Virtual, endereço, petição nos autos...":cfg.email?cfg.email+" (em branco, sai este)":"e-mail institucional da serventia";
   const n=+c.prazo,x=$("ex_pzx"+c.id);if(x)x.innerHTML=c.semPrazo?"o ofício sai sem a faixa de prazo; o canal para resposta vai no texto":n>0?`sai no PDF como "${n} (${ofiExtenso(n)}) ${c.unidade==="horas"?(n===1?"hora":"horas"):(n===1?"dia":"dias")}"${c.prazoLido?" · <b>encontrado na decisão</b>":" · padrão, ajuste se a decisão fixar outro"}`:"";
@@ -203,6 +203,35 @@ function atualiza(c){
   if(LVR)lvSo(c.id);const num=$("ex_num"+c.id);if(num)num.classList.toggle("ex-need",!c.numero.trim());
   [["ex_dest",c.dest],["ex_pv",c.prov]].forEach(([k,v])=>{const e=$(k+c.id);if(e)e.classList.toggle("ex-need",!v.trim())});
   const fn=$("ex_fn"+c.id);if(fn&&fn.value!==c.arquivo)fn.value=c.arquivo}
+/* ----- conferência obrigatória antes de baixar ou copiar ----- */
+// Vale para aquele ofício com aqueles dados: mudou qualquer campo, pede de novo.
+const cfSig=c=>JSON.stringify([c.dest,c.envio,c.destEnd,c.mais,c.prov,c.prazo,c.unidade,c.semPrazo,c.canal,c.canalDet,c.assunto,c.info,c.anexo]);
+let CFV=null; // {id, a}: o ofício e o botão que esperam a conferência
+function cfItens(c){const it=[],lido=c._daDecisao&&!ofOrd(),tag=(t,w)=>`<span class="ex-cft${w?" ex-cfw":""}">${t}</span>`;
+  const ds=[{dest:c.dest,envio:c.envio,destEnd:c.destEnd},...c.mais].filter(x=>String(x.dest||"").trim());
+  it.push({k:ds.length>1?"Destinatários":"Destinatário",t:lido?tag("lido da decisão, confira"):"",v:ds.map(x=>`<b>${esc(x.dest)}</b><br>${esc(x.envio)} · ${String(x.destEnd||"").trim()?esc(x.destEnd):"sem e-mail ou endereço"}`).join("<br><br>")});
+  it.push({k:"Providência solicitada",t:lido?tag("lido da decisão, confira"):"",v:`<span class="ex-cfpv">${esc(c.prov.trim())}</span>`});
+  const n=+c.prazo,un=c.unidade==="horas"?(n===1?"hora":"horas"):(n===1?"dia":"dias");
+  it.push({k:"Prazo para resposta",t:c.semPrazo?"":c.prazoLido&&lido?tag("encontrado na decisão"):tag("padrão do app: confira se a decisão fixou outro",1),v:c.semPrazo?"Sem prazo para resposta":`<b>${n} (${ofiExtenso(n)}) ${un}</b>`});
+  const cn=ofiCanal(c.canal,c.canalDet,cfg.email);it.push({k:"Resposta",t:"",v:esc(c.canal)+(cn?": "+esc(cn.frase.replace(/^(para|pelo seguinte canal:|pelo)\s*/,"").replace(/,$/,"")):"")});
+  it.push({k:"Assunto",t:c.assunto.trim()?"":tag("em branco, sai o padrão"),v:esc(c.assunto.trim()||(ofOrd()?"Solicitação de providência":"Cumprimento de decisão judicial"))});
+  const ax=c.anexo.trim()||(ofOrd()?"":String(P.mov||"").trim()?`cópia da decisão de mov. ${String(P.mov).trim()}`:"cópia da decisão");
+  it.push({k:"Anexo",t:"",v:ax?esc(ax):"Sem anexo"});
+  if(c.info.trim())it.push({k:"Informações adicionais",t:"",v:`<span class="ex-cfpv">${esc(c.info.trim())}</span>`});
+  return it}
+function cfAbre(c,a){const d=$("ex_cfdlg"),it=cfItens(c);CFV={id:c.id,a};
+  $("ex_cfnum").textContent=CARDS.length>1?"Ofício "+(CARDS.indexOf(c)+1)+" de "+CARDS.length+". ":"";
+  $("ex_cflist").innerHTML=it.map((x,i)=>`<label class="ex-cfi"><input type="checkbox" data-xcf="${i}"><span><span class="ex-cfk">${x.k}${x.t}</span><span class="ex-cfv">${x.v}</span></span></label>`).join("");
+  const ok=$("ex_cfok");ok.textContent=a==="html"?"Conferi, copiar para o Projudi":"Conferi, baixar o PDF";cfConta();
+  if(d.showModal){d.showModal();$("ex_cflist").scrollTop=0}else if(confirm("Conferiu destinatário, providência, prazo, resposta, assunto e anexo deste ofício?"))cfOk()}
+function cfConta(){const t=[...$("ex_cflist").querySelectorAll("input[data-xcf]")],m=t.filter(x=>x.checked).length;
+  $("ex_cfok").disabled=m<t.length;$("ex_cfcnt").textContent=m<t.length?`Marque cada item depois de conferir: ${m} de ${t.length}.`:"Tudo conferido."}
+function cfOk(){const v=CFV;CFV=null;const d=$("ex_cfdlg");if(d.open)d.close();const c=v&&card(v.id);if(!c)return;c._cf=cfSig(c);atualiza(c);
+  const b=$("ex_cards").querySelector(`[data-acao="${v.a}"][data-id="${c.id}"]`);if(b)b.click()}
+$("ex_cflist").addEventListener("change",cfConta);
+$("ex_cfok").addEventListener("click",cfOk);
+$("ex_cfno").addEventListener("click",()=>{const v=CFV;CFV=null;$("ex_cfdlg").close();const e=v&&$("ex_card"+v.id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"})});
+$("ex_cfdlg").addEventListener("close",()=>{CFV=null});
 function desenha(){
   $("ex_cards").innerHTML=CARDS.map(cardHtml).join("");CARDS.forEach(atualiza);
   const n=CARDS.length,o=ofOrd()?0:CARDS.filter(c=>c._daDecisao).length;
@@ -213,7 +242,6 @@ $("ex_cards").addEventListener("input",e=>{const el=e.target;if(!el.dataset.f)re
   if(k==="dest"&&!c._nomeEditado)c.arquivo=cardArq(c);
   if(k==="arquivo")c._nomeEditado=true;if(k==="anexo")c._anexoEditado=!!el.value.trim();if(k==="prazo"||k==="unidade")c.prazoLido=false;
   atualiza(c)});
-$("ex_cards").addEventListener("toggle",e=>{const c=e.target.id&&card(e.target.id.replace("ex_mais",""));if(c)c._mais=e.target.open},true);
 $("ex_cards").addEventListener("change",e=>{const el=e.target;if(el.tagName==="SELECT"&&el.dataset.f){const c=card(el.dataset.id);
   if(el.dataset.f==="canal"){c.canalDet="";$("ex_cd"+c.id).value=""}(el.dataset.mi!=null?c.mais[+el.dataset.mi]:c)[el.dataset.f]=el.value;atualiza(c)}});
 $("ex_cards").addEventListener("click",async e=>{const b=e.target.closest("[data-acao]");if(!b||b.disabled)return;const c=card(b.dataset.id);if(!c)return;
@@ -223,8 +251,9 @@ $("ex_cards").addEventListener("click",async e=>{const b=e.target.closest("[data
     if(!c._nomeEditado)c.arquivo=cardArq(c);$("ex_card"+c.id).outerHTML=cardHtml(c,CARDS.indexOf(c));atualiza(c);
     const q=$("ex_dest"+c.id+(a==="maisdest"?"_"+(c.mais.length-1):""));if(q)q.focus({preventScroll:a==="rmdest"});return}
   const f=faltam(c),m=$("ex_m"+c.id);
-  if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";if(!ofiCanal(c.canal,c.canalDet,cfg.email)){const d=$("ex_mais"+c.id);if(d)d.open=true}levaFalta(f);return}
+  if(f.length){m.hidden=false;m.textContent="Antes de gerar, preencha: "+f.join(", ")+".";levaFalta(f);return}
   m.hidden=true;
+  if(a!=="ver"&&c._cf!==cfSig(c)){cfAbre(c,a);return}
   servGuarda();
   if(a!=="ver"&&lvAuto(c.id)){const r=await lvEspera(b,()=>lvGarante(c.id,()=>document.querySelector(`#ex_cards [data-acao="${a}"][data-id="${c.id}"]`)));if(r){if(r!=="espera"){m.hidden=false;m.textContent=r}return}}
   let sp;try{sp=ofiSpec(cfg,{...P,magCargo:$("ex_p_magCargo").value,ord:ofOrd()},{...c,numero:c.numero||"(prévia, sem número)"})}catch(err){m.hidden=false;m.textContent="Não foi possível montar o ofício: "+err.message;return}
