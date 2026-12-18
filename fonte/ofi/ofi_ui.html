@@ -40,7 +40,7 @@
 #ex_root .ex-modo{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px;background:var(--card);margin:4px 0 18px}
 #ex_root .ex-modo button{border:0;background:none;border-radius:99px;padding:8px 16px;font:600 14px "Public Sans",system-ui,sans-serif;color:var(--soft);cursor:pointer;min-height:36px}
 #ex_root .ex-modo button[aria-pressed="true"]{background:var(--chip);color:var(--ink)}
-#ex_root .ex-modo.ex-fases{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;border-radius:22px;margin:4px 0 14px}#ex_root .ex-fases button[aria-pressed="true"]{background:light-dark(#1351b4,#2f6bd3);color:#fff}#ex_root .ex-certs{gap:12px}#ex_root .ex-certs label .ex-src{display:block;margin:2px 0 0;font-size:13px}
+#ex_root .ex-servbt{margin:-6px 0 14px}#ex_root .ex-modo.ex-fases{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;border-radius:22px;margin:4px 0 14px}#ex_root .ex-fases button[aria-pressed="true"]{background:light-dark(#1351b4,#2f6bd3);color:#fff}#ex_root .ex-certs{gap:12px}#ex_root .ex-certs label .ex-src{display:block;margin:2px 0 0;font-size:13px}
 #ex_root .ex-ars,#ex_root .ex-nm{flex:1 1 100%}#ex_root .ex-ar{border-left:3px solid var(--line);padding:0 0 0 12px;margin:0 0 10px}#ex_root .ex-arl{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px}#ex_root .ex-arl label.ex-aoo{max-width:none;min-width:0}#ex_root .ex-arl .in{width:100%}#ex_root .ex-ardica{margin:8px 0 0}#ex_root .ex-arq{margin:12px 0 0;padding:10px 14px 14px;border:1px solid var(--line);border-left:4px solid var(--hot);background:var(--soft2)}#ex_root .ex-arq .fl{margin:0 0 4px}#ex_root .ex-arbs{display:flex;flex-wrap:wrap;gap:8px}#ex_root .ex-arbs [aria-pressed="true"]{border-color:var(--hot);background:var(--tint)}#ex_root .ex-arq p.small{margin:8px 0}#ex_root .ex-armand{min-height:38px;padding:8px 14px;font-size:14px}#ex_root .ex-arl .ex-ar2{grid-column:span 2}#ex_root .ex-aoo select.in{padding-right:30px;text-overflow:ellipsis}
 #ex_root .ex-nm{display:grid;gap:6px;border-left:3px solid var(--line);padding-left:12px}#ex_root .ex-nm .ex-padd{justify-self:start}#ex_root .ex-nmo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}#ex_root .ex-nmo .in{margin:0;padding:5px 8px;font-size:14px}
 #ex_root [hidden]{display:none!important}
@@ -110,6 +110,7 @@
         <div><label class="fl" for="ex_p_autos">Autos</label><input class="in" id="ex_p_autos" data-p="autos"></div>
         <div><label class="fl" for="ex_p_serventia">Serventia <span class="ex-src">ex.: Vara Cível</span></label><input class="in" id="ex_p_serventia" data-p="serventia" list="ex_servs" autocomplete="off"><datalist id="ex_servs"></datalist></div>
       </div>
+      <div class="ex-modo ex-fases ex-servbt" id="ex_servbt" role="group" aria-label="Escolher a serventia" hidden></div>
       <label class="fl" for="ex_p_classe">Classe <span class="ex-src">digite parte do nome e escolha na lista da TPU</span></label><input class="in" id="ex_p_classe" data-p="classe" list="ex_tpu" autocomplete="off" placeholder="ex.: execução de título extrajudicial"><datalist id="ex_tpu"></datalist>
       <p class="ex-miss" id="ex_p_clsav" hidden></p>
       <div class="ex-pr">

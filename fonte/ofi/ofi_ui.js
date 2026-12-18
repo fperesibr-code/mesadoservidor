@@ -63,7 +63,7 @@ setTimeout(()=>{tela();const i=EXT&&EXT.abre?TIPOS.findIndex(t=>t.n===EXT.abre):
 /* ----- processo ----- */
 function pintaProc(src){
   if(P.classe&&expClasse(P.classe))P.classe=expClasse(P.classe);
-  ["autos","serventia","classe","magNome","mov"].forEach(k=>$("ex_p_"+k).value=P[k]||"");clsMarca();
+  ["autos","serventia","classe","magNome","mov"].forEach(k=>$("ex_p_"+k).value=P[k]||"");clsMarca();servBt();
   poloDesenha("ativo");poloDesenha("passivo");
   const sel=$("ex_p_magCargo");if(P.magCargo&&![...sel.options].some(o=>o.value===P.magCargo))sel.add(new Option(P.magCargo));sel.value=P.magCargo||cfg.magCargo||"Juiz de Direito";P.magCargo=sel.value;
   $("ex_p_magsrc").textContent=src&&P._magLido?"lido da assinatura":"";
@@ -77,6 +77,11 @@ function clsMarca(){const av=$("ex_p_clsav");if(!av)return;const ok=clsOk();av.h
   if(!ok)av.textContent="Esta classe não está na lista da TPU. Escolha uma das opções que aparecem ao digitar."}
 $("ex_p_classe").addEventListener("change",()=>{const c=expClasse($("ex_p_classe").value);if(c){$("ex_p_classe").value=c;P.classe=c}clsMarca()});
 $("ex_p_classe").addEventListener("blur",clsMarca);
+// serventias para escolher com um clique: as que quem embute informar (EXT.serventias) ou, sem elas, as já usadas
+function servBt(){const el=$("ex_servbt");if(!el)return;const L=(EXT&&Array.isArray(EXT.serventias)&&EXT.serventias.length?EXT.serventias:cfg.servs||[]).slice(0,8),v=String((P&&P.serventia)||"").trim();
+  el.hidden=!L.length;el.innerHTML=L.map(s=>`<button type="button" data-servbt="${esc(s)}" aria-pressed="${s===v}">${esc(s)}</button>`).join("")}
+$("ex_servbt").addEventListener("click",e=>{const b=e.target.closest("[data-servbt]");if(!b)return;const i=$("ex_p_serventia");i.value=b.dataset.servbt;i.dispatchEvent(new Event("input",{bubbles:true}));servBt()});
+$("ex_p_serventia").addEventListener("input",servBt);
 // guarda as serventias já usadas, para aparecerem na lista da próxima vez
 function servGuarda(){const s=String((P&&P.serventia)||"").trim();if(!s)return;const L=cfg.servs||[];
   if(!L.includes(s)){cfg.servs=[s,...L].slice(0,12);salvaCfg();const ds=$("ex_servs");if(ds)ds.innerHTML=cfg.servs.map(x=>`<option value="${esc(x)}">`).join("")}}

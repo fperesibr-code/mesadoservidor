@@ -801,6 +801,7 @@ function rtDesc(v){const r=rtRito(v),f=rtFim(v);
 
 // i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
 // meios do alvará de levantamento: t = como sai no texto; c = na descrição da movimentação
+const ALV_BEN=["Autora ou exequente","Ré ou executada","Ambas as partes","Terceiro"];
 const ALV_MEIO={"SISCONDJ":{t:"no SISCONDJ",c:"SISCONDJ"},"Projudi (Caixa)":{t:"no Projudi, com cumprimento pela Caixa Econômica Federal,",c:"Projudi-Caixa"},"Híbrido":{t:"híbrido",c:"híbrido"}};
 const AO=[
  {k:"arresto",n:"Citação após arresto",i:1,p:"parte exequente",pz:5,fx:"Prazo para promover a citação",
@@ -963,16 +964,18 @@ const AO=[
   pzd:"o que a decisão fixou",fx:"Prazo para cumprir a decisão",pzFim:1,semInt:v=>v.pend!=="Sim",
   sin:"alvará levantamento valores siscondj projudi caixa híbrido assinatura juiz arquivamento",
   c:[{k:"mov",r:"Mov. da decisão que mandou expedir o alvará",t:"in",ph:"ex.: 60",req:1},
-   {k:"ben",r:"Pessoa beneficiária",t:"in",ph:"opcional"},
+   {k:"benQ",r:"Quem recebe o valor",t:"sel",op:["Selecione",...ALV_BEN],req:1},
+   {k:"ben",r:"Nome do terceiro",t:"in",ph:"ex.: Fulano de Tal (perito)",req:1,se:v=>v.benQ==="Terceiro"},
    {k:"meio",r:"Por onde sai o alvará",t:"sel",op:["Selecione",...Object.keys(ALV_MEIO)],req:1},
    {k:"pend",r:"Ainda há alguma providência no processo?",t:"sel",op:["Selecione","Não","Sim"],req:1,
     d:"ex.: a decisão mandou a parte dar andamento"},
    {k:"oque",r:"O que a parte deve fazer, conforme a decisão",t:"in",ph:"ex.: dar andamento à execução quanto ao saldo remanescente",req:1,se:v=>v.pend==="Sim"},
    {k:"cont",r:"Enviar à Contadoria para apuração das custas finais",t:"chk",se:v=>v.meio==="SISCONDJ"&&v.pend==="Não"}],
-  faltam:v=>[["meio","por onde sai o alvará"],["pend","se ainda há providência no processo"]].filter(([k])=>v[k]==="Selecione").map(x=>x[1]+" (alvará de levantamento à assinatura)"),
-  ts:(d,P)=>{const m=d.meio,M=ALV_MEIO[m],mv=expMov(d.mov)||"[X]",b=aoT(d.ben),pend=d.pend==="Sim",R=[],
-    acomp="cabendo à parte beneficiária acompanhar o cumprimento e peticionar nos autos em caso de intercorrência";
-    R.push(`Nos termos dos arts. 152, VI, e 203, § 4º, do Código de Processo Civil (CPC), em cumprimento à decisão de mov. ${mv}, elaboro o alvará${M?" "+M.t:""} para o levantamento dos valores${b?" em favor de "+b:""} e o submeto à assinatura do juiz.`);
+  faltam:v=>[["benQ","quem recebe o valor"],["meio","por onde sai o alvará"],["pend","se ainda há providência no processo"]].filter(([k])=>v[k]==="Selecione").map(x=>x[1]+" (alvará de levantamento à assinatura)"),
+  ts:(d,P)=>{const m=d.meio,M=ALV_MEIO[m],mv=expMov(d.mov)||"[X]",pend=d.pend==="Sim",R=[],q=d.benQ,
+    b=q==="Ambas as partes"?"das partes":q==="Terceiro"?(aoT(d.ben)?"de "+aoT(d.ben):"de [terceiro]"):q===ALV_BEN[0]?"da "+aoRot("ativo"):q===ALV_BEN[1]?"da "+aoRot("passivo"):"",
+    acomp=`cabendo ${q==="Ambas as partes"?"às partes":q==="Terceiro"?"à pessoa beneficiária":"à parte beneficiária"} acompanhar o cumprimento e peticionar nos autos em caso de intercorrência`;
+    R.push(`Nos termos dos arts. 152, VI, e 203, § 4º, do Código de Processo Civil (CPC), em cumprimento à decisão de mov. ${mv}, elaboro o alvará${M?" "+M.t:""} para o levantamento dos valores${b?" em favor "+b:""} e o submeto à assinatura do juiz.`);
     if(m==="Híbrido")R.push("Assinado, o alvará será encaminhado à instituição bancária por endereço eletrônico para cumprimento.");
     if(pend){const q=aoIntim(P),o=aoT(d.oque).replace(/[.;\s]+$/,"");
       R.push(`${q.charAt(0).toUpperCase()+q.slice(1)} para, em ${aoPz(d,15)}, ${o?o.charAt(0).toLowerCase()+o.slice(1):"[providência]"}, conforme a decisão de mov. ${mv}.`)}
