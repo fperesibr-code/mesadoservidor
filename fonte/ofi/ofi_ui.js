@@ -676,7 +676,10 @@ $("ex_catf").addEventListener("input",e=>{const el=e.target;
 $("ex_catf").addEventListener("change",e=>{const el=e.target;
   if(el.dataset&&el.dataset.ao){const S=CATD.atos=CATD.atos||{};const o=S[el.dataset.ao]=S[el.dataset.ao]||{},A=AO.find(a=>a.k===el.dataset.ao);o.on=el.checked;if(A&&A.auto&&!o.parte)o.parte=A.auto();aoRedesenha();
     if(el.checked){const q=$("ex_catf").querySelector(`[data-aof^="${el.dataset.ao}|"]`);const r=el.dataset.ao==="carta-endereco"&&$("ex_catf").querySelector('[data-ar$="|0|mov"]');if(r)r.focus();else if(q)q.focus()}}
-  else if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.type==="checkbox"?(el.checked?"1":""):el.value;catDescPinta();catMarca()}});
+  else if(el.dataset&&el.dataset.aof){const [k,f]=el.dataset.aof.split("|");const S=CATD.atos=CATD.atos||{};(S[k]=S[k]||{})[f]=el.type==="checkbox"?(el.checked?"1":""):el.value;
+    // ato com campos que dependem da resposta (ex.: alvará de levantamento): redesenha e volta ao campo
+    const A=AO.find(a=>a.k===k);if(A&&el.tagName==="SELECT"&&f!=="parte"&&((A.c||[]).some(x=>x.se)||A.semInt)){aoRedesenha();const q=$("ex_catf").querySelector(`[data-aof="${k}|${f}"]`);if(q)q.focus()}
+    catDescPinta();catMarca()}});
 $("ex_catf").addEventListener("toggle",e=>{if(e.target.id==="ex_aotodos")AOTODOS=e.target.open},true);
 $("ex_catf").addEventListener("click",e=>{const b=e.target.closest("[data-aofav]");if(!b||!AOPODE)return;e.preventDefault();
   const k=b.dataset.aofav,antes=AOFAV.slice();AOFAV=AOFAV.includes(k)?AOFAV.filter(x=>x!==k):AOFAV.concat(k);

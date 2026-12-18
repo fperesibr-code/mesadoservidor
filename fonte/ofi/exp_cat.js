@@ -800,6 +800,8 @@ function rtDesc(v){const r=rtRito(v),f=rtFim(v);
   return f==="rem"?(v.ctr==="sim"?"Contrarrazões apresentadas":"Prazo de contrarrazões vencido")+": autos remetidos "+(r==="J"?"à Turma Recursal":"ao TJGO (apelação)"):""}
 
 // i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
+// meios do alvará de levantamento: t = como sai no texto; c = na descrição da movimentação
+const ALV_MEIO={"SISCONDJ":{t:"no SISCONDJ",c:"SISCONDJ"},"Projudi (Caixa)":{t:"no Projudi, com cumprimento pela Caixa Econômica Federal,",c:"Projudi-Caixa"},"Híbrido":{t:"híbrido",c:"híbrido"}};
 const AO=[
  {k:"arresto",n:"Citação após arresto",i:1,p:"parte exequente",pz:5,fx:"Prazo para promover a citação",
   t:(d,P)=>`Nos termos do art. 130, XLIX, "f", ${CNPFJ}, ${aoIntim(P)} para, em ${aoPz(d,5)}, promover a citação da parte executada, sob pena de desconstituição do arresto.`,
@@ -955,16 +957,47 @@ const AO=[
   dsx:d=>d.cont==="1"?"Sem pendências; criada pendência de cálculo da guia final para arquivar":"Trânsito em julgado; sem pendências; autos remetidos ao arquivo definitivo"},
  {k:"alvara-pericia",n:"Alvará de honorários periciais",
   t:()=>`Nos termos do art. 130, XI, ${CNPFJ}, entregue o laudo pericial, providencio a expedição de alvará para levantamento dos honorários periciais, que será submetido à assinatura do juiz.`,
-  s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"}
+  s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"},
+ // alvará de levantamento que a decisão mandou expedir: o fecho depende do meio e de haver pendência (pedido do Franco, 18/12/2026)
+ {k:"alvara-assinatura",n:"Alvará de levantamento à assinatura",i:1,p:"parte autora",auto:()=>aoRot("ativo"),pz:15,
+  pzd:"o que a decisão fixou",fx:"Prazo para cumprir a decisão",pzFim:1,semInt:v=>v.pend!=="Sim",
+  sin:"alvará levantamento valores siscondj projudi caixa híbrido assinatura juiz arquivamento",
+  c:[{k:"mov",r:"Mov. da decisão que mandou expedir o alvará",t:"in",ph:"ex.: 60",req:1},
+   {k:"ben",r:"Pessoa beneficiária",t:"in",ph:"opcional"},
+   {k:"meio",r:"Por onde sai o alvará",t:"sel",op:["Selecione",...Object.keys(ALV_MEIO)],req:1},
+   {k:"pend",r:"Ainda há alguma providência no processo?",t:"sel",op:["Selecione","Não","Sim"],req:1,
+    d:"ex.: a decisão mandou a parte dar andamento"},
+   {k:"oque",r:"O que a parte deve fazer, conforme a decisão",t:"in",ph:"ex.: dar andamento à execução quanto ao saldo remanescente",req:1,se:v=>v.pend==="Sim"},
+   {k:"cont",r:"Enviar à Contadoria para apuração das custas finais",t:"chk",se:v=>v.meio==="SISCONDJ"&&v.pend==="Não"}],
+  faltam:v=>[["meio","por onde sai o alvará"],["pend","se ainda há providência no processo"]].filter(([k])=>v[k]==="Selecione").map(x=>x[1]+" (alvará de levantamento à assinatura)"),
+  ts:(d,P)=>{const m=d.meio,M=ALV_MEIO[m],mv=expMov(d.mov)||"[X]",b=aoT(d.ben),pend=d.pend==="Sim",R=[],
+    acomp="cabendo à parte beneficiária acompanhar o cumprimento e peticionar nos autos em caso de intercorrência";
+    R.push(`Nos termos dos arts. 152, VI, e 203, § 4º, do Código de Processo Civil (CPC), em cumprimento à decisão de mov. ${mv}, elaboro o alvará${M?" "+M.t:""} para o levantamento dos valores${b?" em favor de "+b:""} e o submeto à assinatura do juiz.`);
+    if(m==="Híbrido")R.push("Assinado, o alvará será encaminhado à instituição bancária por endereço eletrônico para cumprimento.");
+    if(pend){const q=aoIntim(P),o=aoT(d.oque).replace(/[.;\s]+$/,"");
+      R.push(`${q.charAt(0).toUpperCase()+q.slice(1)} para, em ${aoPz(d,15)}, ${o?o.charAt(0).toLowerCase()+o.slice(1):"[providência]"}, conforme a decisão de mov. ${mv}.`)}
+    else if(m==="SISCONDJ")R.push((d.cont==="1"?`Não havendo outras pendências, promovo a criação da pendência "Arquivamento e Pedido Contadoria - Cálculo de Guia Final" para o arquivamento dos autos`
+      :"Não havendo outras pendências, remeto os autos ao arquivo definitivo")+", "+acomp+".");
+    else if(m==="Projudi (Caixa)")R.push("Não havendo outras pendências, os autos aguardarão o retorno do cumprimento pela Caixa Econômica Federal no Projudi e, em seguida, serão arquivados.");
+    else if(m==="Híbrido")R.push("Não havendo outras pendências, os autos serão arquivados em seguida, "+acomp+".");
+    return R},
+  dsx:v=>{const M=ALV_MEIO[v.meio],a="Alvará"+(M?" "+M.c:"")+" à assinatura; ";
+    if(v.pend==="Sim"){const n=parseInt(v.prazo,10)||15,q=aoQuemDe(AO.find(x=>x.k==="alvara-assinatura"),v),t=a+(typeof q==="string"?aoQuem(q).toLowerCase():"parte intimada")+" a cumprir a decisão em "+n+" dias";
+      return t.length<=80?t:a+"parte intimada a cumprir a decisão em "+n+" dias"}
+    if(v.meio==="SISCONDJ")return a+(v.cont==="1"?"sem pendências; guia final e arquivo":"sem pendências; autos arquivados");
+    if(v.meio==="Projudi (Caixa)")return a+"aguarda retorno da Caixa e arquivamento";
+    if(v.meio==="Híbrido")return a+"envio ao banco por e-mail e arquivamento";
+    return "Alvará de levantamento inserido para assinatura do juiz"}}
 ];
 const AO_AR=()=>AO.find(a=>a.k==="carta-endereco");
 AO.sort((x,y)=>x.n.localeCompare(y.n,"pt-BR"));
 // opções de cada ato marcado: quem é intimado, prazo e campos próprios (mov. etc.)
 const aoVal=(x,v)=>typeof x==="function"?x(v||{}):x,aoNome=(a,v)=>(a.nx&&a.nx(v))||a.n;
-function aoOpcoes(a,v){const L=[],p=aoVal(a.p,v);
+function aoOpcoes(a,v){const L=[],p=aoVal(a.p,v),C=()=>(a.c||[]).forEach(f=>{if(!f.se||f.se(v||{}))L.push(f)});
+  if(a.pzFim)C(); // ato em que a intimação só aparece depois das perguntas (ex.: alvará de levantamento)
   if(a.p&&(a.i||a.sel))L.push({k:"parte",r:a.i?"Quem é intimado":"Parte",t:"sel",op:aoPartes(p,a.i).concat(a.i?[AO_NOME]:[])});
   if(a.i)L.push({k:"prazo",r:"Prazo, em dias",t:"num",def:String(aoVal(a.pz,v)),d:aoVal(a.pzd,v)||"o do modelo; mude se a decisão fixou outro"});
-  (a.c||[]).forEach(f=>{if(!f.se||f.se(v||{}))L.push(f)});return L}
+  if(!a.pzFim)C();return L}
 function aoMarcados(d){const S=d.atos||{};return AO.filter(a=>S[a.k]&&S[a.k].on).map(a=>({a,v:Object.assign({parte:aoVal(a.p,S[a.k]),prazo:a.pz!=null?String(aoVal(a.pz,S[a.k])):""},S[a.k])}))}
 function aoFaltam(d){const f=[];aoMarcados(d).forEach(({a,v})=>aoOpcoes(a,v).filter(o=>o.req).forEach(o=>{if(!String(v[o.k]||"").trim())f.push(o.r.toLowerCase()+" ("+a.n.toLowerCase()+")")}));
   aoMarcados(d).forEach(({a,v})=>{if(a.i&&!(a.semInt&&a.semInt(v))&&v.parte===AO_NOME&&!aoNomes(v).length&&!aoOutros(v).length)f.push("quem é intimado ("+a.n+")");if(a.faltam)a.faltam(v).forEach(x=>f.push(x))});return f}
