@@ -801,6 +801,9 @@ function rtDesc(v){const r=rtRito(v),f=rtFim(v);
 
 // i: com intimação (parte, prazo e faixa); sem i: ato da própria Secretaria (vista, remessa, concessão)
 // meios do alvará de levantamento: t = como sai no texto; c = na descrição da movimentação
+// declínio de competência
+const DC_TJ=["Sim, redistribuir pelo Projudi","Não, outro tribunal: remeter por malote"];
+const dcDo=j=>!j?"do [juízo competente]":/^(juizado|juízo)/i.test(j)?"do "+j:"do juízo da "+j;
 const ALV_BEN=["Autora ou exequente","Ré ou executada","Ambas as partes","Terceiro"];
 const ALV_MEIO={"SISCONDJ":{t:"no SISCONDJ",c:"SISCONDJ"},"Projudi (Caixa)":{t:"no Projudi, com cumprimento pela Caixa Econômica Federal,",c:"Projudi-Caixa"},"Híbrido":{t:"híbrido",c:"híbrido"}};
 const AO=[
@@ -959,6 +962,20 @@ const AO=[
  {k:"alvara-pericia",n:"Alvará de honorários periciais",
   t:()=>`Nos termos do art. 130, XI, ${CNPFJ}, entregue o laudo pericial, providencio a expedição de alvará para levantamento dos honorários periciais, que será submetido à assinatura do juiz.`,
   s:"Assinado o alvará, a pessoa perita será intimada para o levantamento.",dsx:"Laudo entregue; alvará de honorários periciais inserido"},
+ // declínio de competência: dentro do TJGO, redistribuição pelo Projudi; outro tribunal, remessa por Malote Digital (pedido do Franco, 18/12/2026)
+ {k:"declinio",n:"Declínio de competência: redistribuição ou remessa",
+  sin:"incompetência competência declinou declínio redistribuir redistribuição remessa malote digital outro tribunal justiça federal",
+  c:[{k:"mov",r:"Mov. da decisão que declinou da competência",t:"in",ph:"ex.: 40",req:1},
+   {k:"juizo",r:"Juízo competente",t:"in",ph:"ex.: 1ª Vara Cível da Comarca de Aparecida de Goiânia",req:1},
+   {k:"tj",r:"O juízo competente é do TJGO?",t:"sel",op:["Selecione",...DC_TJ],req:1},
+   {k:"fim",r:"Fim do prazo de recurso contra a decisão",t:"data",d:"opcional; preenchida, entra no texto",calc:{m:"fim",dias:15,quem:"Partes"}}],
+  faltam:v=>v.tj==="Selecione"?["se o juízo competente é do TJGO (declínio de competência)"]:[],
+  t:d=>{const j=aoT(d.juizo),dt=aoDataBR(d.fim),pre=`Nos termos dos arts. 152, VI, e 203, § 4º, do Código de Processo Civil (CPC), em cumprimento à decisão de mov. ${expMov(d.mov)||"[X]"}, que declinou da competência em favor ${dcDo(j)}${dt?", decorrido o prazo sem recurso em "+dt:""}, `;
+    return d.tj===DC_TJ[1]?pre+"remeto os autos ao juízo competente por meio do Malote Digital. Confirmado o recebimento, os autos serão baixados no Projudi."
+      :pre+"promovo a redistribuição dos autos pelo Projudi."},
+  dsx:v=>{const j=aoT(v.juizo)||"juízo competente",a=v.tj===DC_TJ[1]?"Autos remetidos por malote ":"Autos redistribuídos ",pr=/^(juizado|juízo)/i.test(j)?"ao ":"à ",f=" por declínio de competência";
+    const k=j.replace(/ da Comarca de /i," de "),L=[a+pr+j+f,a+pr+k+f,a+pr+j,a+pr+k];const t=L.find(x=>x.length<=80);
+    return t||L[3].slice(0,80).replace(/[\s,]+\S*$/,"")}},
  // alvará de levantamento que a decisão mandou expedir: o fecho depende do meio e de haver pendência (pedido do Franco, 18/12/2026)
  {k:"alvara-assinatura",n:"Alvará de levantamento à assinatura",i:1,p:"parte autora",auto:()=>aoRot("ativo"),pz:15,
   pzd:"o que a decisão fixou",fx:"Prazo para cumprir a decisão",pzFim:1,semInt:v=>v.pend!=="Sim",
